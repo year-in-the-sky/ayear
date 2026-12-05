@@ -133,6 +133,10 @@ def main():
             wahl.append(e)
     wahl.sort(key=lambda e: e["t"])
     jahr = wahl[0]["t"].year if wahl else ""
+    if not jahr:                                  # keine Ereignisse: Jahr aus dem Dateinamen (..._2028_...)
+        import re
+        m = re.search(r"_(\d{4})(?:_|\.)", pathlib.Path(a.out).name)
+        jahr = m.group(1) if m else ""
     titel = a.titel or S.T(f"Sternbedeckungen durch Kleinplaneten {jahr} um Kiel ({de(a.km, 0)} km)",
                            f"Occultations by minor planets {jahr} around Kiel ({de(a.km, 0)} km)")
     k = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',

@@ -184,7 +184,7 @@ def mondbahn(sc_inc, f, aus):
             z.append(f"text=ra_dec,{ram:.5f},{dm + sg * 0.09:.4f},0,{-sg},"
                      f"1.3,1,0,0.1,0.1,0.1,{ortszeit(t)[0]:%H:%M}")
         t += dt.timedelta(minutes=30)
-    # Mond zum Maximum
+    # Mond zum Maximum (Summe bei Totalitaet mit 6 Kontakten ~910 arrow-Zeilen, Grenze 1020)
     x, y, *_r, ram, dm = lage(tm)
     z += kreis(ram, dm, sm, "0.85,0.6,0.0", 2.2, n=48)
     # Mondscheiben bei den Kontakten und der beruehrte Schatten zum Kontaktzeitpunkt (duenn)
@@ -195,11 +195,11 @@ def mondbahn(sc_inc, f, aus):
     for c in [c for c in ("P1", "U1", "U2", "U3", "U4", "P4") if c in k]:
         t = k[c][0]
         x, y, f1c, f2c, smc, ra_s, de_s, ram, dm = lage(t)
-        z += kreis(ram, dm, smc, "0.15,0.15,0.15", 1.2, n=48)
+        z += kreis(ram, dm, smc, "0.15,0.15,0.15", 1.2, n=36)
         if c[0] == "P":
-            z += kreis(ra_s, de_s, f1c, "0.6,0.6,0.75", 0.8, n=72)
+            z += kreis(ra_s, de_s, f1c, "0.6,0.6,0.75", 0.8, n=60)
         else:
-            z += kreis(ra_s, de_s, f2c, "0.85,0.45,0.45", 0.8, n=72)
+            z += kreis(ra_s, de_s, f2c, "0.85,0.45,0.45", 0.8, n=60)
         cd = math.cos(math.radians(dm)) * 15.0
         txt = f"{namen[c]} {ortszeit(t)[0]:%H:%M}"
         if c in ("P1", "P4"):

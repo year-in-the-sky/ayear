@@ -236,6 +236,19 @@ def main():
              if min(x["m"] for x in k[n]) <= a.grenze]
     with PdfPages(a.out) as pdf0:
         pdf = S.MitVorbehalt(pdf0, S.vorbehalt(jahr, "kometen"))
+        if not namen:                            # keine Seite waere ein leeres PDF: Hinweisseite
+            fig = plt.figure(figsize=(11.69, 8.27))
+            fig.text(0.5, 0.6, S.T(f"Kometen {jahr} von {a.site} aus", f"Comets {jahr} from {a.site}"),
+                     ha="center", fontsize=18)
+            fig.text(0.5, 0.48, S.T(f"Kein heute bekannter Komet wird {jahr} von {a.site} aus heller als "
+                                    f"{de(a.grenze, 0)} mag.",
+                                    f"No comet known today becomes brighter than {de(a.grenze, 0)} mag "
+                                    f"from {a.site} in {jahr}."), ha="center", fontsize=12)
+            fig.text(0.5, 0.42, S.T("Neu entdeckte Kometen können jederzeit dazukommen.",
+                                    "Newly discovered comets may appear at any time."),
+                     ha="center", fontsize=11, color="#555555")
+            pdf.savefig(fig)
+            plt.close(fig)
         for n in namen:
             karte = None
             z = [x for x in k[n] if x["m"] <= a.grenze]

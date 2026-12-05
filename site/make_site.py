@@ -382,6 +382,18 @@ def jahresseite(j, lang, dateien, karten, site):
          f'<a href="{"../" * tiefe}{"en/" if lang == "en" else ""}">{t["zurueck"]}</a></p></header><main>']
     if t["hinweis_en"] and not any(d.endswith(("_EN.pdf", "_EN.kml")) for d in dateien):
         h.append(f'<p class="hinweis">{html.escape(t["hinweis_en"])}</p>')
+    import datetime as dt
+    if int(j) > dt.date.today().year + 1:
+        h.append('<p class="hinweis">' + html.escape(S_T(
+            lang,
+            f"Vorausrechnung für {j}, Stand {dt.date.today():%d.%m.%Y}. Finsternisse, Bedeckungen durch Mond und Planeten, "
+            "Planeten und Mond sind verlässlich. Kometen: nur heute bekannte Kometen, später entdeckte fehlen. "
+            "Kleinplaneten: Bahnen werden über Jahre ungenauer, Schattenpfade sind nur Kandidaten. "
+            "Kurz vor dem Jahr wird neu gerechnet.",
+            f"Advance calculation for {j}, as of {dt.date.today():%d %b %Y}. Eclipses, occultations by the Moon "
+            "and planets, planets and Moon are reliable. Comets: only comets known today, later discoveries are "
+            "missing. Asteroids: orbits become less accurate over the years, shadow paths are only candidates. "
+            "The year will be recomputed shortly before it starts.")) + '</p>')
     if karten:
         h.append(f'<h2>{t["karten"]}</h2>')
         for i, (titel_de, titel_en, geo, kml) in enumerate(karten):

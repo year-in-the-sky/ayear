@@ -234,7 +234,8 @@ def main():
     # nur Kometen, die in einer sichtbaren Nacht die Grenzhelligkeit erreichen; je Komet eine Seite
     namen = [n for n in sorted(k, key=lambda n: min(x["m"] for x in k[n]))
              if min(x["m"] for x in k[n]) <= a.grenze]
-    with PdfPages(a.out) as pdf:
+    with PdfPages(a.out) as pdf0:
+        pdf = S.MitVorbehalt(pdf0, S.vorbehalt(jahr, "kometen"))
         for n in namen:
             karte = None
             z = [x for x in k[n] if x["m"] <= a.grenze]

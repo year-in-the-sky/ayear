@@ -143,7 +143,7 @@ def main():
              "Zeiten in deutscher Zeit (MEZ/MESZ).",
              "Shadow paths from JPL Horizons orbits (SPK) and Tycho-2 star positions, computed with NAIF SPICE. "
              f"Stars to {de(a.vmax)} mag. Green: star at least 10° high and Sun at least 12° below the horizon. "
-             "Times in German local time (CET/CEST).")) + "</description>",
+             "Times in German local time (CET/CEST).") + (" " + S.vorbehalt(jahr, "kleinplaneten")).rstrip()) + "</description>",
          '<Style id="band_ok"><LineStyle><width>0</width></LineStyle><PolyStyle><color>5530b030</color></PolyStyle></Style>',
          '<Style id="band_nein"><LineStyle><width>0</width></LineStyle><PolyStyle><color>40909090</color></PolyStyle></Style>',
          '<Style id="rand"><LineStyle><color>ff1f6f1f</color><width>1.5</width></LineStyle></Style>',

@@ -99,3 +99,41 @@ def endung(pfad):
         return str(pfad)
     p = pathlib.Path(pfad)
     return str(p.with_name(p.stem + "_EN" + p.suffix))
+
+
+def vorbehalt(jahr, art):
+    """Hinweis fuer Vorausrechnungen: Jahre nach dem naechsten (Stand heute) bekommen bei Kometen und
+    Kleinplaneten einen deutlichen Vorbehalt; sonst ""."""
+    import datetime as dt
+    heute = dt.date.today()
+    try:
+        jahr = int(jahr)
+    except (TypeError, ValueError):
+        return ""
+    if jahr <= heute.year + 1:
+        return ""
+    stand = heute.isoformat()
+    if art == "kometen":
+        return T(f"Vorausrechnung für {jahr} (Bahnelemente Stand {stand}): enthält nur heute bekannte Kometen; "
+                 "später entdeckte fehlen, Helligkeiten sind sehr unsicher. Im Vorjahr neu rechnen.",
+                 f"Advance calculation for {jahr} (orbital elements as of {stand}): only comets known today are "
+                 "included; later discoveries are missing and brightness is very uncertain. Recompute the year before.")
+    return T(f"Vorausrechnung für {jahr} (Bahnen Stand {stand}): Bahnen von Kleinplaneten werden über Jahre "
+             "ungenauer; Schattenpfade sind nur Kandidaten und können um viele Kilometer danebenliegen. "
+             "Kurz vor dem Ereignis aktuelle Vorhersagen prüfen.",
+             f"Advance calculation for {jahr} (orbits as of {stand}): asteroid orbits become less accurate over "
+             "the years; shadow paths are only candidates and may be off by many kilometres. "
+             "Check current predictions shortly before the event.")
+
+
+class MitVorbehalt:
+    """Huelle um PdfPages: schreibt den Vorbehalt rot an den oberen Rand jeder Seite"""
+    def __init__(self, pdf, text):
+        self.pdf, self.text = pdf, text
+
+    def savefig(self, fig, *a, **k):
+        if self.text:
+            import textwrap
+            fig.text(0.5, 0.997, "\n".join(textwrap.wrap(self.text, 190)), ha="center", va="top",
+                     fontsize=7.5, color="#b00000")
+        return self.pdf.savefig(fig, *a, **k)

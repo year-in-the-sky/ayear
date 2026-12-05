@@ -545,7 +545,8 @@ def main():
                    key=lambda n: min(x["m"] for x in sicht[n]))
     ordner = pathlib.Path(a.out).resolve().parent / "kleinplaneten"
     ordner.mkdir(exist_ok=True)
-    with PdfPages(a.out) as pdf:
+    with PdfPages(a.out) as pdf0:
+        pdf = S.MitVorbehalt(pdf0, S.vorbehalt(jahr, "kleinplaneten"))
         seite_uebersicht(pdf, sicht, namen, a.grenze, a.site, jahr)
         seite_tabelle(pdf, sicht, namen, kat, a.grenze, a.site, jahr)
         for n in namen:

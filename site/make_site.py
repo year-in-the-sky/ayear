@@ -350,6 +350,7 @@ def seite(kopf_titel, lang, inhalt, t, tiefe, meta=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="msvalidate.01" content="339094EED65F6CF83B2E66010290F10C">
 <title>{html.escape(kopf_titel)}</title>
 {meta}
 {LEAFLET}

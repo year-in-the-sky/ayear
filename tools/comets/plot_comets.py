@@ -41,6 +41,23 @@ def datumsachse():
     return mdates.DateFormatter("%d.%m.")
 
 
+def zeitachse(axis, d0, d1):
+    """Datumsachse ohne Ueberlappung: bis 120 Tage Montage (05.08. bzw. 5 Aug), sonst Monatsanfaenge mit
+    kurzem Monatsnamen in der aktiven Sprache"""
+    tage = (d1 - d0).days
+    if tage < 120:
+        axis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO, interval=1 if tage < 70 else 2))
+        axis.set_major_formatter(datumsachse())
+    else:
+        axis.set_major_locator(mdates.MonthLocator())
+        axis.set_major_formatter(FuncFormatter(lambda x, _: S.monat_kurz(mdates.num2date(x).month)))
+
+
+def magformat(v, _=None):
+    """Achsenbeschriftung fuer Helligkeiten mit Dezimalkomma (de)"""
+    return de(v, 0) if abs(v - round(v)) < 1e-6 else de(v, 1)
+
+
 def lese(pfad):
     k, bahn = {}, {}
     with open(pfad, encoding="utf-8") as f:
@@ -70,7 +87,8 @@ def zone(t):
 def bahnkarte(name, z, sc, ordner, praefix="KOMET_", quelle=None, dso=1):
     """star-charter-Karte der Bahn: Verbindungslinien als arrow (hoechstens 124), Datum als text"""
     if quelle is None:
-        quelle = S.T("Bahnelemente MPC, NAIF SPICE · star-charter", "Orbital elements MPC, NAIF SPICE · star-charter")
+        quelle = S.T("Bahnelemente MPC/JPL Horizons, NAIF SPICE · star-charter",
+                       "Orbital elements MPC/JPL Horizons, NAIF SPICE · star-charter")
     inc = sc / "examples" / "include_files" / "colour_scheme_light_bg.sch"
     datei = praefix + "".join(ch if ch.isalnum() else "_" for ch in name)
     aus = pathlib.Path(S.endung(ordner / f"{datei}.png"))     # englische Fassung: _EN.png
@@ -79,7 +97,7 @@ def bahnkarte(name, z, sc, ordner, praefix="KOMET_", quelle=None, dso=1):
     ra0 = ((max(ras) + min(ras)) / 2) % 24.0
     dec0 = (max(decs) + min(decs)) / 2
     import math
-    breite = max(12.0, 1.3 * max((max(ras) - min(ras)) * 15 * math.cos(math.radians(dec0)), max(decs) - min(decs)) + 4)
+    breite = max(12.0, 1.4 * max((max(ras) - min(ras)) * 15 * math.cos(math.radians(dec0)), max(decs) - min(decs)) + 6)
     schritt = max(1, (len(z) - 1) // 110 + 1)
     pts = z[::schritt]
     if pts[-1] is not z[-1]:
@@ -105,16 +123,23 @@ def bahnkarte(name, z, sc, ordner, praefix="KOMET_", quelle=None, dso=1):
             continue
         l.append(f"arrow=ra_dec,{a['ra']:.4f},{a['dec']:.3f},ra_dec,{b['ra']:.4f},{b['dec']:.3f},0,0,0.75,0.1,0.1,2")
     # Datumsmarken: hoechstens ~10, und nur mit Mindestabstand am Himmel (sonst ueberdrucken sie sich, etwa
-    # am Stillstand eines Kleinplaneten); Text rechts neben einem Punkt
-    mind = min(breite, 100) / 9.0
-    gesetzt = []
+    # am Stillstand eines Kleinplaneten): jede Beschriftung belegt ein Rechteck (Laenge ~27 % der Kartenbreite),
+    # das keine andere ueberdecken darf; Text rechts neben dem Punkt, am rechten Rand links davon
+    W = min(breite, 100)
+    lang, hoch = 0.27 * W, 0.035 * W
+    c0 = math.cos(math.radians(dec0))
+    boxen = []
     for x in z[::max(1, len(z) // 40)] + [z[-1]]:
-        c = math.cos(math.radians(x["dec"]))
-        if any(math.hypot((x["ra"] - r) * 15 * c, x["dec"] - d_) < mind for r, d_ in gesetzt):
+        u = -(((x["ra"] - ra0 + 12.0) % 24.0) - 12.0) * 15 * c0          # nach rechts (Westen) positiv
+        v = x["dec"]
+        rechts = u + lang <= 0.47 * W
+        box = (u, u + lang) if rechts else (u - lang, u)
+        if any(box[0] < b[1] and b[0] < box[1] and abs(v - bv) < 2 * hoch for b, bv in boxen):
             continue
-        gesetzt.append((x["ra"], x["dec"]))
-        l.append(f"text=ra_dec,{x['ra']:.4f},{x['dec']:.3f},-1,0,1.5,1,0,0.6,0.05,0.05,"
-                 f"• {S.datum(x['d'], False)} {de(x['m'])} mag")
+        boxen.append((box, v))
+        txt = f"{S.datum(x['d'], False)} {de(x['m'])} mag"
+        l.append(f"text=ra_dec,{x['ra']:.4f},{x['dec']:.3f},{-1 if rechts else 1},0,1.9,1,0,0.6,0.05,0.05,"
+                 + (f"• {txt}" if rechts else f"{txt} •"))
     sch = pathlib.Path(S.endung(ordner / f"{datei}.sch"))
     sch.write_text("\n".join(l) + "\n", encoding="utf-8", newline="\n")
     r = subprocess.run([str(sc / "bin" / "starchart.bin"), str(sch)], cwd=sc / "examples",
@@ -125,7 +150,36 @@ def bahnkarte(name, z, sc, ordner, praefix="KOMET_", quelle=None, dso=1):
     return aus
 
 
-def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
+def lese_quellen(pfad):
+    """name -> (quelle, perihel) aus fetch_comets.py"""
+    q = {}
+    if pfad and pathlib.Path(pfad).exists():
+        with open(pfad, encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                q[r["name"]] = (r["quelle"], r["perihel"])
+    return q
+
+
+def fusszeile(fig, verworfen=0):
+    """Quellenangabe und Bahnrechnung (de/en)"""
+    t = S.T("Bahnelemente: Minor Planet Center (CometEls.txt), Zweikörperbahn mit NAIF SPICE; periodische Kometen, "
+            "deren MPC-Elemente zu einer früheren oder späteren Erscheinung gehören, mit oskulierenden Elementen zur "
+            "Jahresmitte von JPL Horizons (numerisch integriert mit Planetenstörungen). Erloschene Kometen (D) und "
+            "Bruchstücke neben dem Hauptkern fehlen.",
+            "Orbital elements: Minor Planet Center (CometEls.txt), two-body orbit with NAIF SPICE; periodic comets whose "
+            "MPC elements belong to an earlier or later apparition use osculating elements for mid-year from JPL "
+            "Horizons (numerically integrated with planetary perturbations). Defunct comets (D) and fragments next to "
+            "the main nucleus are omitted.")
+    if verworfen:
+        t += S.T(f" {verworfen} periodische Kometen ohne Horizons-Bahn sind weggelassen.",
+                 f" {verworfen} periodic comets without a Horizons orbit are omitted.")
+    t += S.T(" Helligkeit m = H + 5 lg Δ + 2,5 n lg r; Kometen weichen davon oft um mehrere Größenklassen ab.",
+             " Magnitude m = H + 5 log Δ + 2.5 n log r; comets often deviate from it by several magnitudes.")
+    import textwrap
+    fig.text(0.06, 0.05, "\n".join(textwrap.wrap(t, int(230 * fig.get_figwidth() / 16.5))), fontsize=8, color="#555555", va="top")
+
+
+def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None, quelle=None, verworfen=0):
     """eine Seite je Komet: oben Helligkeit, unten Sichtbarkeit von Kiel (beste Hoehe je Nacht, Abend/Morgen),
     rechts die Eckdaten; optional die Bahnkarte (star-charter) unten rechts"""
     z = [x for x in z if x["m"] <= grenze]
@@ -174,14 +228,13 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
         a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
            label=S.T("Morgenhimmel", "morning sky"))
     a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
-    a2.set_ylim(0, max(30, max(x["h"] for x in z) * 1.3 + 14))      # Platz fuer Uhrzeiten und Legende
+    a2.set_ylim(0, min(90, max(30, max(x["h"] for x in z) * 1.3 + 14)))   # Platz fuer Uhrzeiten und Legende
     a2.axhline(10, color="#999999", lw=0.8, ls=":")
     a2.grid(True, alpha=0.3)
     a2.legend(fontsize=8.5, loc="upper right", ncol=2)
-    a2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO) if (d1 - d0).days < 120
-                               else mdates.MonthLocator())
-    a2.xaxis.set_major_formatter(datumsachse())
-    plt.setp(ax.get_xticklabels(), visible=False)
+    zeitachse(a2.xaxis, d0, d1)
+    ax.yaxis.set_major_formatter(FuncFormatter(magformat))
+    ax.tick_params(labelbottom=True)                                  # Datum auch unter der Helligkeitskurve
     # Uhrzeit der besten Hoehe an einigen Balken
     jeder = max(1, len(z) // 10)
     for x in z[::jeder]:
@@ -201,8 +254,11 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
                f"   Sun–comet {de(b['r'], 2)} au, Earth–comet {de(b['delta'], 2)} au"),
            S.T(f"sichtbar (≤ {de(grenze, 0)} mag, ≥ 10° bei Sonne ≤ −12°): {len(z)} Nächte",
                f"visible (≤ {de(grenze, 0)} mag, ≥ 10° with Sun ≤ −12°): {len(z)} nights"),
-           f"{S.T('Perihel', 'Perihelion')} {bb.get('T', '')[:10]}, q = {de(bb.get('q', 0), 3)} {ae}, "
-           f"e = {de(bb.get('e', 0), 3)}"]
+           f"{S.T('Perihel', 'Perihelion')} {S.datum(dt.date.fromisoformat(bb['T'][:10])) if bb.get('T') else ''}, "
+           f"q = {de(bb.get('q', 0), 3)} {ae}, e = {de(bb.get('e', 0), 3)}"]
+    if quelle and quelle[0] == "horizons":
+        txt.append(S.T("   (Bahn dieser Erscheinung: JPL Horizons, mit Störungen)",
+                       "   (orbit of this apparition: JPL Horizons, perturbed)"))
     fig.text(0.66, 0.87, "\n".join(txt), fontsize=10.5, va="top", linespacing=1.6)
     if not karte:
         fig.text(0.66, 0.35, S.T("Keine Sternkarte: die Bahn am Himmel ist für eine\nlesbare Karte zu lang (über 30°).",
@@ -212,13 +268,7 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
         a3 = fig.add_axes([0.65, 0.08, 0.33, 0.52])
         a3.imshow(plt.imread(str(karte)), interpolation="none")   # Bild unveraendert ins PDF (sonst 100 dpi)
         a3.axis("off")
-    fig.text(0.06, 0.02, S.T("Bahnelemente: Minor Planet Center (CometEls.txt), Zweikörperbahn mit NAIF SPICE. "
-                             "Helligkeit m = H + 5 lg Δ + 2,5 n lg r; Kometen weichen davon oft um mehrere "
-                             "Größenklassen ab.",
-                             "Orbital elements: Minor Planet Center (CometEls.txt), two-body orbit with NAIF SPICE. "
-                             "Magnitude m = H + 5 log Δ + 2.5 n log r; comets often deviate from it by several "
-                             "magnitudes."),
-             fontsize=8, color="#555555")
+    fusszeile(fig, verworfen)
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -231,9 +281,14 @@ def main():
     ap.add_argument("--starcharter", default=None)
     ap.add_argument("--grenze", type=float, default=10.0, help="nur Kometen bis zu dieser Helligkeit")
     ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: AYEAR_LANG oder de)")
+    ap.add_argument("--quellen", default=None, help="Bahnquellen aus fetch_comets.py (name,quelle,perihel)")
     a = ap.parse_args()
     S.setze(a.lang)
     k, bahn = lese(a.csv)
+    qu = lese_quellen(a.quellen)
+    verworfen = sum(1 for v in qu.values() if v[0] == "verworfen")
+    import re
+    k = {n: v for n, v in k.items() if not re.match(r"^(\d+D[-/]|D/)", n)}     # erloschene Kometen nie zeigen
     jahr = min(x["d"] for z in k.values() for x in z).year if k else dt.date.today().year
     ordner = pathlib.Path(a.out).resolve().parent / "kometen"
     ordner.mkdir(exist_ok=True)
@@ -253,6 +308,7 @@ def main():
             fig.text(0.5, 0.42, S.T("Neu entdeckte Kometen können jederzeit dazukommen.",
                                     "Newly discovered comets may appear at any time."),
                      ha="center", fontsize=11, color="#555555")
+            fusszeile(fig, verworfen)
             pdf.savefig(fig)
             plt.close(fig)
         for n in namen:
@@ -260,7 +316,7 @@ def main():
             z = [x for x in k[n] if x["m"] <= a.grenze]
             if a.starcharter and kompakt(z):
                 karte = bahnkarte(n, z, pathlib.Path(a.starcharter).resolve(), ordner)
-            seite_komet(pdf, n, k[n], bahn.get(n, {}), a.site, jahr, a.grenze, karte)
+            seite_komet(pdf, n, k[n], bahn.get(n, {}), a.site, jahr, a.grenze, karte, qu.get(n), verworfen)
     print("geschrieben:", a.out, f"({len(namen)} Kometen bis {a.grenze} mag)")
 
 

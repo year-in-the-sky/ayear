@@ -267,7 +267,7 @@ int main(int argc, char **argv)
     /* Sichtbarkeit: je Nacht beste Hoehe bei Sonne <= -12 Grad */
     for (int i = 0; i < NA; i++) {
         if (i % teile != teil) continue;
-        for (SpiceDouble d = t0; d < t1; d += 86400.0) {
+        for (SpiceDouble d = t0; d < t1 - 3600.0; d += 86400.0) {   /* Rundung: nicht in den 01.01. Folgejahr */
             double hb = -90; SpiceDouble tb = 0;
             for (SpiceDouble t = d; t < d + 86400.0; t += 1200.0) {
                 if (hoehe("SUN", t) > -12) continue;

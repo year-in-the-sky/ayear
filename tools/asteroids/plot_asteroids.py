@@ -27,7 +27,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "comets"))
-from plot_comets import bahnkarte, datumsachse, de, zone  # noqa: E402
+from plot_comets import bahnkarte, de, magformat, zeitachse, zone  # noqa: E402
+from matplotlib.ticker import FuncFormatter  # noqa: E402
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import sprache as S  # noqa: E402
 
@@ -58,6 +59,21 @@ def lese(pfad):
     for e in bed:
         e["pfad"] = pfade.get(e["schluessel"], [])
     return sicht, bed
+
+
+def auf_jahr(sicht, bed, jahr):
+    """nur Naechte und Ereignisse des Kalenderjahres (die Rechnung laeuft ueber den Jahreswechsel hinaus)"""
+    sicht = {n: [x for x in z if x["d"].year == jahr] for n, z in sicht.items()}
+    sicht = {n: z for n, z in sicht.items() if z}
+    bed = [e for e in bed if ortszeit(e["t"])[0].year == jahr]
+    return sicht, bed
+
+
+def hauptjahr(sicht):
+    """Jahr der Rechnung: das haeufigste Jahr der Naechte"""
+    from collections import Counter
+    c = Counter(x["d"].year for z in sicht.values() for x in z)
+    return c.most_common(1)[0][0]
 
 
 def katalog(pfad):
@@ -101,13 +117,14 @@ def seite_uebersicht(pdf, sicht, namen, grenze, site, jahr):
     ax.invert_yaxis()
     ax.set_xlim(dt.date(jahr, 1, 1), dt.date(jahr, 12, 31))
     ax.xaxis.set_major_locator(mdates.MonthLocator())
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: S.monat_kurz(mdates.num2date(x).month)))
     ax.grid(True, axis="x", alpha=0.3)
     # Farbskala waagerecht unter der Grafik, rechts bleibt Platz fuer die Beschriftungen
     cax = fig.add_axes([0.15, 0.10, 0.35, 0.018])
     cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
     cb.ax.invert_xaxis()
     cb.ax.tick_params(labelsize=8)
+    cb.ax.xaxis.set_major_formatter(FuncFormatter(magformat))
     fig.text(0.515, 0.109, S.T("Helligkeit [mag]", "magnitude [mag]"), fontsize=9, va="center")      # rechts neben der Skala, frei von der Fussnote
     fig.suptitle(S.T(f"Kleinplaneten bis {de(grenze, 0)} mag: Nächte, in denen sie von {site} aus zu sehen sind ({jahr})",
                      f"Minor planets to {de(grenze, 0)} mag: nights on which they are visible from {site} ({jahr})"),
@@ -131,8 +148,10 @@ def seite_tabelle(pdf, sicht, namen, kat, grenze, site, jahr):
             S.T("am hellsten", "brightest"), S.T("Opposition ≈", "opposition ≈"),
             S.T("beste Höhe", "best altitude"), S.T("Nächte", "nights")]
     zeilen = []
+    pfeil = False
     for n in namen:
         z = [x for x in sicht[n] if x["m"] <= grenze]
+        pfeil = pfeil or (min(z, key=lambda x: x["m"]) is z[-1] and z[-1]["d"].month == 12)
         b = min(z, key=lambda x: x["m"])
         o = max(sicht[n], key=lambda x: x["el"])
         hb = max(z, key=lambda x: x["h"])
@@ -153,16 +172,18 @@ def seite_tabelle(pdf, sicht, namen, kat, grenze, site, jahr):
         if r == 0:
             cell.set_facecolor("#e6eaf2")
             cell.set_text_props(weight="bold")
-    fig.text(0.03, 0.03, S.T("Opposition: Tag mit dem größten Abstand zur Sonne, nur wenn er über 170° liegt. "
-             f"Beste Höhe: höchste Stellung bei Sonne ≤ −12° in Kiel. →: wird bis zur Opposition {jahr + 1} noch heller.",
-             "Opposition: day of largest elongation, only if it exceeds 170°. "
-             f"Best altitude: highest position with Sun ≤ −12° at Kiel. →: keeps brightening until opposition in {jahr + 1}."),
-             fontsize=8, color="#555555")
+    fuss = S.T("Opposition: Tag mit dem größten Abstand zur Sonne, nur wenn er über 170° liegt. "
+               "Beste Höhe: höchste Stellung bei Sonne ≤ −12° in Kiel (Datum der Nacht, Uhrzeit Ortszeit)."
+               + (f" →: wird bis zur Opposition {jahr + 1} noch heller." if pfeil else ""),
+               "Opposition: day of largest elongation, only if it exceeds 170°. "
+               "Best altitude: highest position with Sun ≤ −12° at Kiel (date of the night, local time)."
+               + (f" →: keeps brightening until opposition in {jahr + 1}." if pfeil else ""))
+    fig.text(0.03, 0.05, "\n".join(textwrap.wrap(fuss, 190)), fontsize=8, color="#555555", va="top")
     pdf.savefig(fig)
     plt.close(fig)
 
 
-def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
+def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte, kartenfenster=None):
     z = [x for x in z_alle if x["m"] <= grenze]
     b = min(z, key=lambda x: x["m"])
     fig = plt.figure(figsize=(11.69, 8.27))
@@ -178,6 +199,7 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
     ax.set_ylim(max(x["m"] for x in z) + 0.2, min(x["m"] for x in z) - 0.3)
     ax.set_xlim(d0, d1)
     ax.set_ylabel(S.T("Helligkeit [mag]", "magnitude [mag]"))
+    ax.yaxis.set_major_formatter(FuncFormatter(magformat))
     ax.grid(True, alpha=0.3)
     ax.set_title(S.T("Helligkeit in den Nächten, in denen er zu sehen ist",
                      "Magnitude on the nights it is visible"), fontsize=10)
@@ -190,13 +212,11 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
     if morgen:
         a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
            label=S.T("nach Mitternacht/Morgen", "after midnight/morning"))
-    a2.set_ylim(0, max(x["h"] for x in z) * 1.3 + 14)      # Platz fuer Uhrzeiten und Legende
+    a2.set_ylim(0, min(90, max(x["h"] for x in z) * 1.3 + 14))      # Platz fuer Uhrzeiten und Legende
     a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
     a2.grid(True, alpha=0.3)
     a2.legend(fontsize=8.5, loc="upper right", ncol=2)
-    a2.xaxis.set_major_locator(mdates.MonthLocator() if (d1 - d0).days > 90
-                               else mdates.WeekdayLocator(byweekday=mdates.MO))
-    a2.xaxis.set_major_formatter(datumsachse())
+    zeitachse(a2.xaxis, d0, d1)
     plt.setp(ax.get_xticklabels(), visible=False)
     jeder = max(1, len(z) // 12)
     for x in z[::jeder]:
@@ -216,12 +236,24 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
            S.T(f"{len(z)} Nächte sichtbar (≤ {de(grenze, 0)} mag,", f"{len(z)} nights visible (≤ {de(grenze, 0)} mag,"),
            S.T("   ≥ 10° hoch bei Sonne ≤ −12°)", "   ≥ 10° high with Sun ≤ −12°)")]
     if k.get("durchmesser_km"):
-        txt.append(S.T("Durchmesser", "Diameter") + f" ≈ {de(float(k['durchmesser_km']), 0)} km, H = {k.get('H', '')}")
+        hh = k.get("H", "")
+        try:
+            hh = de(float(hh), 2)
+        except ValueError:
+            pass
+        txt.append(S.T("Durchmesser", "Diameter") + f" ≈ {de(float(k['durchmesser_km']), 0)} km, H = {hh}")
     fig.text(0.65, 0.88, "\n".join(txt), fontsize=9.5, va="top", linespacing=1.5)
     if karte:
         a3 = fig.add_axes([0.64, 0.05, 0.35, 0.58])
         a3.imshow(plt.imread(str(karte)), interpolation="none")   # Bild unveraendert ins PDF (sonst 100 dpi)
         a3.axis("off")
+        if kartenfenster:
+            k0, k1 = kartenfenster
+            fig.text(0.815, 0.045, S.T(f"Sternkarte: nur das längste Sichtbarkeitsfenster "
+                                       f"{S.datum(k0, False)}–{S.datum(k1, False)}",
+                                       f"Star chart: longest visibility window only, "
+                                       f"{S.datum(k0, False)}–{S.datum(k1, False)}"),
+                     ha="center", fontsize=8, color="#555555")
     fig.text(0.06, 0.02, S.T("Bahn: JPL Horizons (SPK, aktuelle Bahnlösung), Positionen mit NAIF SPICE; "
                              "Helligkeit nach dem H,G-System.",
                              "Orbit: JPL Horizons (SPK, current orbit solution), positions with NAIF SPICE; "
@@ -284,8 +316,10 @@ def auswerten(e, radius):
     if not pf:
         return S.T("kein Schattenpfad über Europa", "no shadow path over Europe"), False
     if not im:
-        return S.T(f"Pfad > {de(radius, 0)} km von Kiel (Mitte {de(e['d_mitte'] or 0, 0)} km)",
-                   f"path > {de(radius, 0)} km from Kiel (centre {de(e['d_mitte'] or 0, 0)} km)"), False
+        if e["d_mitte"] is None:
+            return S.T(f"Pfad > {de(radius, 0)} km von Kiel", f"path > {de(radius, 0)} km from Kiel"), False
+        return S.T(f"Pfad > {de(radius, 0)} km von Kiel (Mitte {de(e['d_mitte'], 0)} km)",
+                   f"path > {de(radius, 0)} km from Kiel (centre {de(e['d_mitte'], 0)} km)"), False
     if e["bester"]:
         b = e["bester"]
         return S.T(f"beobachtbar: {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von Kiel, Stern {de(b['hs'], 0)}°, "
@@ -448,7 +482,7 @@ def tabelle_bed(fig, liste, km, oben):
         lt, zn = ortszeit(e["t"])
         zeilen.append([f"{S.datum(lt, False)} {lt:%H:%M} {zn}", e["name"], e["stern"], de(e["v"]), f"{de(e['drop'])} mag",
                        f"{de(2 * e['R'], 0)} km",
-                       f"{de(e['d_mitte'], 0)} km" if e.get("d_mitte") is not None else "–",
+                       f"{de(e['d_mitte'], 0)} km" if e.get("d_mitte") is not None else S.T("> 1.500 km", "> 1,500 km"),
                        grad(e["h"]), grad(e["hs"]), e["bewertung"]])
         farben.append("#d8f0d0" if e["ok"] else "white")
     h = (len(zeilen) + 1.6) * ZEILE_H                      # Kopfzeile zweizeilig: 1,6 Zeilen
@@ -470,7 +504,9 @@ def tabelle_bed(fig, liste, km, oben):
 
 
 def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
-    alle = sorted(bed, key=lambda e: e["t"])
+    kand = sorted(bed, key=lambda e: e["t"])
+    alle = [e for e in kand if e["im_umkreis"]]          # Schattenpfad auf der Erde im Umkreis
+    rest = len(kand) - len(alle)
     gute = [e for e in alle if e["ok"]]
     titel = S.T(f"Sternbedeckungen durch Kleinplaneten bis {de(km, 0)} km um {site} ({jahr})",
                 f"Occultations by minor planets within {de(km, 0)} km of {site} ({jahr})")
@@ -486,24 +522,62 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
     # Seite 1: Fazit und die beobachtbaren Ereignisse
     fig = plt.figure(figsize=(11.69, 8.27))
     fig.suptitle(titel, fontsize=14)
-    ka = S.T("Kandidat" if len(alle) == 1 else "Kandidaten", "candidate" if len(alle) == 1 else "candidates")
-    gd = (S.T("Das trifft auf keinen zu.", "This applies to none.") if not gute else
-          S.T(f"Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten.",
-              f"This applies to {len(gute)} (green), each with a map on the following pages."))
-    fazit = S.T(f"{len(alle)} {ka} mit Sternen bis {de(vmax)} mag (schwächere sind mit der Kamera kaum zu "
-                f"messen), {S.T('dessen' if len(alle) == 1 else 'deren', '')} Schatten höchstens {de(km, 0)} km von Kiel entfernt vorbeiläuft "
-                f"(etwa bis zum Harz). Beobachtbar heißt: irgendwo im Umkreis liegt der Pfad bei Stern ≥ 10° und "
-                f"Sonne ≤ −12°. {gd}"
-                + ("" if len(alle) <= KURZLISTE else " Hier stehen nur sie, die vollständige Liste folgt nach den Karten."),
-                f"{len(alle)} {ka} with stars to {de(vmax)} mag (fainter ones are hard to measure with a "
-                f"camera) whose shadow passes at most {de(km, 0)} km from Kiel "
-                f"(roughly as far as the Harz). Observable means: somewhere within the radius the path has star ≥ 10° "
-                f"and Sun ≤ −12°. {gd}"
-                + ("" if len(alle) <= KURZLISTE else " Only these are listed here; the full list follows the maps."))
+    if not alle:
+        kopf = S.T(f"Kein Kleinplanet bedeckt {jahr} einen Stern bis {de(vmax)} mag so, dass sein Schattenpfad "
+                   f"höchstens {de(km, 0)} km von Kiel entfernt über die Erde läuft (etwa bis zum Harz).",
+                   f"No minor planet occults a star to {de(vmax)} mag in {jahr} with a shadow path on the Earth "
+                   f"within {de(km, 0)} km of Kiel (roughly as far as the Harz).")
+        gd = ""
+    else:
+        if len(alle) == 1:
+            kopf = S.T(f"Ein Kandidat mit einem Stern bis {de(vmax)} mag (schwächere sind mit der Kamera kaum zu "
+                       f"messen), dessen Schattenpfad höchstens {de(km, 0)} km von Kiel entfernt über die Erde läuft "
+                       f"(etwa bis zum Harz).",
+                       f"One candidate with a star to {de(vmax)} mag (fainter ones are hard to measure with a "
+                       f"camera) whose shadow path on the Earth passes at most {de(km, 0)} km from Kiel "
+                       f"(roughly as far as the Harz).")
+        else:
+            kopf = S.T(f"{len(alle)} Kandidaten mit Sternen bis {de(vmax)} mag (schwächere sind mit der Kamera kaum "
+                       f"zu messen), deren Schattenpfad höchstens {de(km, 0)} km von Kiel entfernt über die Erde "
+                       f"läuft (etwa bis zum Harz).",
+                       f"{len(alle)} candidates with stars to {de(vmax)} mag (fainter ones are hard to measure with a "
+                       f"camera) whose shadow path on the Earth passes at most {de(km, 0)} km from Kiel "
+                       f"(roughly as far as the Harz).")
+        kopf += S.T(" Beobachtbar heißt: irgendwo im Umkreis liegt der Pfad bei Stern ≥ 10° und Sonne ≤ −12°.",
+                    " Observable means: somewhere within the radius the path has star ≥ 10° and Sun ≤ −12°.")
+        if not gute:
+            gd = S.T(" Das trifft auf keinen zu.", " This applies to none.")
+        elif len(gute) == 1:
+            gd = S.T(" Das trifft auf einen zu (grün); dafür gibt es eine Karte auf der folgenden Seite.",
+                     " This applies to one (green); its map is on the following page.")
+        else:
+            gd = S.T(f" Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten.",
+                     f" This applies to {len(gute)} (green), each with a map on the following pages.")
+    weg = ""
+    if rest == 1:
+        weg = S.T(f" Ein{'' if not alle else ' weiterer'} Kandidat kommt nur von Kiel aus gesehen (senkrecht zur Sichtlinie) so nahe vorbei; "
+                  "sein Pfad auf der Erde liegt weiter weg oder nicht über Europa (Stern dort unter dem Horizont). "
+                  "Er steht nicht in der Liste.",
+                  f" One{'' if not alle else ' further'} candidate comes this close only as seen from Kiel (perpendicular to the line of "
+                  "sight); its path on the Earth lies farther away or not over Europe (star below the horizon "
+                  "there). It is not listed.")
+    elif rest:
+        weg = S.T(f" {rest}{'' if not alle else ' weitere'} Kandidaten kommen nur von Kiel aus gesehen (senkrecht zur Sichtlinie) so nahe "
+                  "vorbei; ihr Pfad auf der Erde liegt weiter weg oder nicht über Europa (Stern dort unter dem "
+                  "Horizont). Sie stehen nicht in der Liste.",
+                  f" {rest}{'' if not alle else ' further'} candidates come this close only as seen from Kiel (perpendicular to the line of "
+                  "sight); their path on the Earth lies farther away or not over Europe (star below the horizon "
+                  "there). They are not listed.")
+    fazit = (kopf + gd + weg
+             + ("" if len(alle) <= KURZLISTE else S.T(" Hier stehen nur die beobachtbaren, die vollständige Liste "
+                                                     "folgt nach den Karten.",
+                                                     " Only the observable ones are listed here; the full list "
+                                                     "follows the maps.")))
     fig.text(0.03, 0.90, "\n".join(textwrap.wrap(fazit, 140)), fontsize=10, va="top", linespacing=1.4)
     liste = alle if len(alle) <= KURZLISTE else gute
     if liste:
-        tabelle_bed(fig, liste[:ZEILEN_JE_SEITE], km, 0.80)
+        zl = len(textwrap.wrap(fazit, 140))
+        tabelle_bed(fig, liste[:ZEILEN_JE_SEITE], km, min(0.80, 0.885 - 0.026 * zl))
     fig.text(0.03, 0.06, "\n".join(textwrap.wrap(erklaerung, 190)), fontsize=8, va="top", color="#555555")
     pdf.savefig(fig)
     plt.close(fig)
@@ -546,7 +620,8 @@ def main():
     sicht, bed = lese(a.csv)
     bed = [e for e in bed if e["v"] <= a.vmax]
     kat = katalog(a.katalog)
-    jahr = min(x["d"] for z in sicht.values() for x in z).year
+    jahr = hauptjahr(sicht)
+    sicht, bed = auf_jahr(sicht, bed, jahr)        # nichts aus dem Folgejahr (Rechnung laeuft bis 01.01. mittags)
     namen = sorted((n for n in sicht if min(x["m"] for x in sicht[n]) <= a.grenze),
                    key=lambda n: min(x["m"] for x in sicht[n]))
     ordner = pathlib.Path(a.out).resolve().parent / "kleinplaneten"
@@ -560,11 +635,11 @@ def main():
             if min(x["m"] for x in z) > a.einzel:
                 continue
             karte = None
+            f = max(fenster(z), key=len)                 # Karte nur fuer das laengste Sichtbarkeitsfenster
             if a.starcharter:
-                # Karte nur fuer das laengste Sichtbarkeitsfenster
-                f = max(fenster(z), key=len)
                 karte = bahnkarte(n, f, pathlib.Path(a.starcharter).resolve(), ordner, "KP_", QUELLE, dso=0)
-            seite_einzeln(pdf, n, sicht[n], kat, a.grenze, a.site, karte)
+            seite_einzeln(pdf, n, sicht[n], kat, a.grenze, a.site, karte,
+                          (f[0]["d"], f[-1]["d"]) if len(fenster(z)) > 1 else None)
         for e in bed:
             e["bewertung"], e["ok"] = auswerten(e, a.km)
         alle, titel, erkl = seite_bedeckungen(pdf, bed, a.km, a.site, jahr, len(kat) or len(sicht), a.vmax)

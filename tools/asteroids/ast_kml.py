@@ -15,7 +15,7 @@ import sys
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from plot_asteroids import KIEL, auswerten, de, gut, kreis, lese, ortszeit, richtung  # noqa: E402
+from plot_asteroids import KIEL, auf_jahr, auswerten, de, gut, hauptjahr, kreis, lese, ortszeit, richtung  # noqa: E402
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import sprache as S  # noqa: E402
 
@@ -122,8 +122,10 @@ def main():
     ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: AYEAR_LANG oder de)")
     a = ap.parse_args()
     S.setze(a.lang)
-    _, bed = lese(a.csv)
+    sicht, bed = lese(a.csv)
     bed = [e for e in bed if e["v"] <= a.vmax]
+    if sicht:                                     # nur Ereignisse des Kalenderjahres (Ortszeit)
+        _, bed = auf_jahr(sicht, bed, hauptjahr(sicht))
     wahl = []
     for e in bed:
         if not e["pfad"]:

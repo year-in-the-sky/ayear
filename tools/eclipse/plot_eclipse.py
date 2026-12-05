@@ -130,18 +130,83 @@ def sichtbar(f):
                f"partial, max. {de(100 * m[2], 1)} % covered at {oz(m[0])}")
 
 
+def sonnenhoehe(t, lon=None, lat=None):
+    """Hoehe der Sonne [Grad] am Standort (Naeherung auf ~0,1 Grad, reicht fuer Tag/Nacht)"""
+    lon, lat = (ORT if lon is None else (lon, lat))
+    n = (t - dt.datetime(2000, 1, 1, 12, tzinfo=UTC)).total_seconds() / 86400.0
+    g = math.radians(357.528 + 0.9856003 * n)
+    lam = math.radians(280.460 + 0.9856474 * n + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g))
+    eps = math.radians(23.439 - 4e-7 * n)
+    ra = math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))
+    dec = math.asin(math.sin(eps) * math.sin(lam))
+    h = math.radians(280.46061837 + 360.98564736629 * n + lon) - ra
+    b = math.radians(lat)
+    return math.degrees(math.asin(math.sin(b) * math.sin(dec) + math.cos(b) * math.cos(dec) * math.cos(h)))
+
+
+def nacht(f):
+    """Mondfinsternis, die (teilweise) in die Nacht am Standort faellt (Sonne bei einem Kontakt unter dem
+    Horizont): (Abend, Morgen) als Daten jener Nacht, sonst None (Finsternis ganz am Tag)"""
+    if f["art"] != "mofi":
+        return None
+    for t in sorted(k[0] for k in f["kontakte"].values()):
+        if sonnenhoehe(t) < -0.833:
+            l = ortszeit(t)[0]
+            return (l, l + dt.timedelta(days=1)) if l.hour >= 12 else (l - dt.timedelta(days=1), l)
+    return None
+
+
 def titel(f):
     l, z = ortszeit(f["t"])
+    if f["art"] == "sofi":              # Sonnenfinsternis: Datum wie die Maximumszeit in UTC (wie NASA, Uebersicht)
+        l = f["t"].replace(tzinfo=None)
+    n = nacht(f)
     if S.en():
         was = "solar eclipse" if f["art"] == "sofi" else "lunar eclipse"
-        if f["typ"] == "penumbral":
-            a, b = l - dt.timedelta(hours=12), l + dt.timedelta(hours=12)
-            return f"Penumbral {was} on the night of {a.day if a.month == b.month else S.datum(a, False)}/{S.datum(b)}"
-        return f"{typ(f['typ']).capitalize()} {was} on {S.datum(l)}"
+        art = "Penumbral" if f["typ"] == "penumbral" else typ(f["typ"]).capitalize()
+        if n:
+            a, b = n
+            return f"{art} {was} on the night of {a.day if a.month == b.month else S.datum(a, False)}/{S.datum(b)}"
+        return f"{art} {was} on {S.datum(l)}"
     was = "Sonnenfinsternis" if f["art"] == "sofi" else "Mondfinsternis"
-    if f["typ"] == "penumbral":
-        return f"Halbschatten-{was} in der Nacht {(l - dt.timedelta(hours=12)):%d.}/{(l + dt.timedelta(hours=12)):%d.%m.%Y}"
-    return f"{typ(f['typ']).capitalize()}e {was} am {l:%d.%m.%Y}"
+    art = "Halbschatten-" if f["typ"] == "penumbral" else f"{typ(f['typ']).capitalize()}e "
+    if n:
+        return f"{art}{was} in der Nacht {n[0]:%d.}{'' if n[0].month == n[1].month else f'{n[0]:%m.}'}/{n[1]:%d.%m.%Y}"
+    return f"{art}{was} am {l:%d.%m.%Y}"
+
+
+def groesste_mag(f):
+    """Groesse am Ort der groessten Finsternis (NASA-Definition, zentral: Durchmesserverhaeltnis Mond/Sonne)"""
+    g = f["orte"].get("GROESSTE")
+    return g["k"]["MAX"][3] if g and "MAX" in g["k"] else None
+
+
+def breite_km(f):
+    """Breite der Zentralzone auf der Erdoberflaeche zur groessten Finsternis, senkrecht zur Zentrallinie:
+    Ausdehnung des Kern-/Gegenschattens (kern-Umriss auf dem Ellipsoid) quer zur Bahnrichtung des Achsenpunkts."""
+    if not f["kern"] or len(f["zentral"]) < 3:
+        return None
+    zt = sorted(f["zentral"])
+    i = min(range(len(zt)), key=lambda k: abs((zt[k][0] - f["t"]).total_seconds()))
+    t0, lon0, lat0 = zt[i]
+    p = [(lo, la) for t, _, lo, la in f["kern"] if t == t0]
+    if len(p) < 8:
+        return None
+    a, e2 = 6378.137, 0.00669438
+    sb = math.sin(math.radians(lat0))
+    N = a / math.sqrt(1 - e2 * sb * sb)
+    M = a * (1 - e2) / (1 - e2 * sb * sb) ** 1.5
+    cb = math.cos(math.radians(lat0))
+
+    def xy(lo, la):
+        return (np.radians((lo - lon0 + 180) % 360 - 180) * N * cb, np.radians(la - lat0) * M)
+
+    v = np.subtract(xy(*zt[min(i + 1, len(zt) - 1)][1:]), xy(*zt[max(i - 1, 0)][1:]))
+    if not v.any():
+        return None
+    n = np.array([-v[1], v[0]]) / np.hypot(*v)
+    s = [np.dot(xy(lo, la), n) for lo, la in p]
+    return max(s) - min(s)
 
 
 def seite_uebersicht(pdf, fin, year, site):
@@ -152,12 +217,15 @@ def seite_uebersicht(pdf, fin, year, site):
     for f in fin:
         if f["art"] == "sofi":
             kenn = f"γ = {de(float(f['w'][0]), 4)}"
-            if f["typ"] != "partiell":
-                u = float(f['w'][1])
-                kenn += f",  {S.T('Kernschatten', 'umbra') if u > 0 else S.T('Gegenschatten', 'antumbra')} {de(abs(u), 0)} km"
+            m = groesste_mag(f)
+            if m is not None:
+                kenn += S.T(f",  Größe {de(m, 3)}", f",  magnitude {de(m, 3)}")
+            b = breite_km(f) if f["typ"] != "partiell" else None
+            if b is not None:
+                kenn += "\n" + S.T(f"Breite der Zone {de(b, 0)} km", f"path width {de(b, 0)} km")
         else:
-            kenn = S.T(f"Größe Kernschatten {de(float(f['w'][0]), 3)},  Halbschatten {de(float(f['w'][1]), 3)}",
-                       f"umbral magnitude {de(float(f['w'][0]), 3)},  penumbral {de(float(f['w'][1]), 3)}")
+            kenn = S.T(f"Größe Kernschatten {de(float(f['w'][0]), 3)},\nHalbschatten {de(float(f['w'][1]), 3)}",
+                       f"umbral magnitude {de(float(f['w'][0]), 3)},\npenumbral {de(float(f['w'][1]), 3)}")
         zeilen.append([S.datum(f["t"]), f"{f['t']:%H:%M} UTC",
                        (S.T("Sonne ", "Sun, ") if f["art"] == "sofi" else S.T("Mond ", "Moon, ")) + typ(f["typ"]),
                        kenn, sichtbar(f)])
@@ -166,19 +234,25 @@ def seite_uebersicht(pdf, fin, year, site):
     tb = ax.table(cellText=zeilen, colLabels=[S.T("Datum", "Date"), "Maximum", S.T("Art", "Type"),
                                               S.T("Kenngrößen (global)", "Parameters (global)"),
                                               S.T(f"in {site}", f"from {site}")],
-                  loc="upper center", cellLoc="left", colLoc="left", colWidths=[0.10, 0.08, 0.13, 0.35, 0.34])
+                  loc="upper center", cellLoc="left", colLoc="left", colWidths=[0.10, 0.08, 0.16, 0.28, 0.38])
     tb.auto_set_font_size(False)
     tb.set_fontsize(9.5)
-    tb.scale(1, 2.0)
-    fig.text(0.05, 0.25,
+    tb.scale(1, 2.8)
+    fig.text(0.05, 0.28,
              S.T(f"Geprüft: alle {SYZ.get('neumond', 0)} Neumonde und {SYZ.get('vollmond', 0)} Vollmonde des Jahres (Kegelmodell mit NAIF SPICE, DE442).\n"
                  "Mondschatten um 2 % vergrößert (Chauvenet); NASA/Espenak rechnet nach Danjon, die Größen weichen um wenige Hundertstel ab.\n"
                  "γ: kleinster Abstand der Schattenachse vom Erdmittelpunkt in Erdradien, positiv nördlich, negativ südlich\n"
-                 "(wie bei NASA/Espenak). Zeiten am Standort in gesetzlicher Zeit.",
+                 "(wie bei NASA/Espenak). Größe einer Sonnenfinsternis am Ort der größten Finsternis: bedeckter Anteil des\n"
+                 "Sonnendurchmessers, bei zentralen Finsternissen Verhältnis der scheinbaren Durchmesser Mond/Sonne.\n"
+                 "Breite der Zone: auf der Erdoberfläche senkrecht zur Zentrallinie, zur größten Finsternis.\n"
+                 "Zeiten am Standort in gesetzlicher Zeit.",
                  f"Checked: all {SYZ.get('neumond', 0)} new moons and {SYZ.get('vollmond', 0)} full moons of the year (cone model with NAIF SPICE, DE442).\n"
                  "Shadow enlarged by 2 % (Chauvenet); NASA/Espenak use Danjon's method, magnitudes differ by a few hundredths.\n"
                  "γ: least distance of the shadow axis from Earth's centre in Earth radii, positive north, negative south\n"
-                 "(as NASA/Espenak). Times at the site in civil time."),
+                 "(as NASA/Espenak). Magnitude of a solar eclipse at greatest eclipse: fraction of the Sun's diameter covered,\n"
+                 "for central eclipses the ratio of the apparent diameters of Moon and Sun.\n"
+                 "Path width: on the Earth's surface perpendicular to the central line, at greatest eclipse.\n"
+                 "Times at the site in civil time."),
              fontsize=9.5, color="#333333", va="top")
     pdf.savefig(fig)
     plt.close(fig)
@@ -211,21 +285,65 @@ def _ringe(geom):
     return []
 
 
-def hintergrund(ax):
-    """Land, Kuesten, Staatsgrenzen aus Natural Earth (GeoJSON); fehlt der Ordner, bleibt die Karte leer"""
+VERSATZ = (-360, 0, 360)      # Kopien um ganze Umlaeufe: Karten duerfen ueber die Datumsgrenze reichen
+
+
+def hintergrund(ax, x0=-180, x1=180):
+    """Land, Kuesten, Staatsgrenzen aus Natural Earth (GeoJSON); fehlt der Ordner, bleibt die Karte leer.
+    Reicht der Ausschnitt [x0, x1] ueber +-180 Grad hinaus, wird die Welt dort um 360 Grad versetzt wiederholt."""
     from matplotlib.patches import Polygon as Poly
-    for ft in _geo("ne_110m_land.geojson"):
-        for r in _ringe(ft["geometry"]):
-            ax.add_patch(Poly(r, closed=True, fc="#f3efe4", ec="none", zorder=0.5))
-    for ft in _geo("ne_50m_admin_0_boundary_lines_land.geojson"):
-        for r in _ringe(ft["geometry"]):
-            ax.plot([q[0] for q in r], [q[1] for q in r], color="#b0a898", lw=0.4, zorder=0.7)
-    for ft in _geo("ne_50m_coastline.geojson"):
-        for r in _ringe(ft["geometry"]):
-            ax.plot([q[0] for q in r], [q[1] for q in r], color="#5a6b7d", lw=0.5, zorder=0.8)
+    for o in [o for o in VERSATZ if x0 < 180 + o and x1 > -180 + o]:
+        for ft in _geo("ne_110m_land.geojson"):
+            for r in _ringe(ft["geometry"]):
+                ax.add_patch(Poly([(q[0] + o, q[1]) for q in r], closed=True, fc="#f3efe4", ec="none", zorder=0.5))
+        for ft in _geo("ne_50m_admin_0_boundary_lines_land.geojson"):
+            for r in _ringe(ft["geometry"]):
+                ax.plot([q[0] + o for q in r], [q[1] for q in r], color="#b0a898", lw=0.4, zorder=0.7)
+        for ft in _geo("ne_50m_coastline.geojson"):
+            for r in _ringe(ft["geometry"]):
+                ax.plot([q[0] + o for q in r], [q[1] for q in r], color="#5a6b7d", lw=0.5, zorder=0.8)
 
 
-def _gitter(f):
+def _stetig(lon):
+    """Laengen ohne Spruenge um 360 Grad (Datumsgrenze), Anfang wie gegeben"""
+    lon = np.asarray(lon, float)
+    if len(lon) < 2:
+        return lon
+    return lon[0] + np.concatenate([[0], np.cumsum((np.diff(lon) + 180) % 360 - 180)])
+
+
+def _linie(ax, lon, lat, **kw):
+    """Linie ueber die Datumsgrenze hinweg: stetig gemacht und in den Versatz-Kopien gezeichnet"""
+    lon = _stetig(lon)
+    for o in VERSATZ:
+        ax.plot(lon + o, lat, **kw)
+        kw.pop("label", None)
+
+
+def _laenge(v, _=None):
+    """Achsenbeschriftung der Laenge, auch fuer Ausschnitte ueber die Datumsgrenze (190 -> -170)"""
+    w = (v + 180) % 360 - 180
+    return f"{180 if w == -180 and v > 0 else w:.0f}"
+
+
+def _fenster(lons):
+    """kleinster Laengenbereich (x0, x1), der alle Laengen enthaelt, x0 in [-180, 180), x1 evtl. > 180
+    (Ausschnitt ueber die Datumsgrenze); fast rundum: ganze Welt"""
+    u = sorted({round(v % 360, 3) for v in lons})
+    if len(u) < 2:
+        v = (u[0] + 180) % 360 - 180 if u else 0
+        return v - 1, v + 1
+    luecke = [((u[(i + 1) % len(u)] - u[i]) % 360, i) for i in range(len(u))]
+    g, i = max(luecke)
+    if g < 20:
+        return -180.0, 180.0
+    a = u[(i + 1) % len(u)]
+    breite = (u[i] - a) % 360
+    a = (a + 180) % 360 - 180
+    return a, a + breite
+
+
+def _gitter(f, mitte=0.0):
     """Raster (1°) aus eclipse.c -> Laengen, Breiten, Groesse (NaN ausserhalb des Sichtbarkeitsgebiets),
     Minuten des Maximums nach P1 (NaN ausserhalb), stetige Randfunktion (> 0 = Finsternis sichtbar)."""
     lons = sorted({r[1] for r in f["raster"]})
@@ -242,7 +360,15 @@ def _gitter(f):
             mag[ib[la], il[lo]] = m
         if t is not None and m > 0:
             zeit[ib[la], il[lo]] = (t - t0).total_seconds() / 60
-    return np.array(lons), np.array(lats), mag, zeit, t0, rand
+    # Laengen in den Kartenausschnitt um mitte legen, nach Laenge ordnen und die erste Spalte um 360 Grad
+    # versetzt anhaengen: Linien laufen dann ohne Luecke ueber die Naht (Datumsgrenze bzw. Gegenmeridian)
+    lo = (np.array(lons) - mitte + 180) % 360 - 180 + mitte
+    o = np.argsort(lo)
+    lo, mag, zeit, rand = lo[o], mag[:, o], zeit[:, o], rand[:, o]
+    if len(lo) > 1 and lo[-1] - lo[0] > 350:
+        lo = np.append(lo, lo[0] + 360)
+        mag, zeit, rand = (np.hstack([g, g[:, :1]]) for g in (mag, zeit, rand))
+    return lo, np.array(lats), mag, zeit, t0, rand
 
 
 def _lesbar(texte, groesse=8):
@@ -263,13 +389,14 @@ def _grenzen(f):
     links, rechts, umrisse = [], [], []
     for t in sorted(nach_t):
         p = np.array(nach_t[t])
+        p[:, 0] = p[0, 0] + (p[:, 0] - p[0, 0] + 180) % 360 - 180      # Umriss nicht an der Datumsgrenze zerreissen
         umrisse.append(p)
         if len(p) < 6:
             continue
         i = min(range(len(zt)), key=lambda k: abs((zt[k] - t).total_seconds()))
         a, b = zt[max(i - 1, 0)], zt[min(i + 1, len(zt) - 1)]
         c = math.cos(math.radians(zl[zt[i]][1]))
-        d = np.array([(zl[b][0] - zl[a][0]) * c, zl[b][1] - zl[a][1]])
+        d = np.array([((zl[b][0] - zl[a][0] + 180) % 360 - 180) * c, zl[b][1] - zl[a][1]])
         if not d.any():
             continue
         n = np.array([-d[1], d[0]]) / np.hypot(*d)          # links der Bahnrichtung
@@ -280,11 +407,11 @@ def _grenzen(f):
     return np.array(links), np.array(rechts), umrisse
 
 
-def karte_umrisse(ax, f):
+def karte_umrisse(ax, f, mitte=0.0):
     """Partielle Zone (Groesse > 0 bei Sonne ueber dem Horizont), Linien gleicher Groesse,
-    Isochronen des Maximums und Grenzen der Zentralzone."""
+    Isochronen des Maximums und Grenzen der Zentralzone; mitte: Mitte des Kartenausschnitts (Laenge)."""
     if f["raster"]:
-        lons, lats, mag, zeit, t0, rand = _gitter(f)
+        lons, lats, mag, zeit, t0, rand = _gitter(f, mitte)
         # Grenze aus der stetigen Randfunktion: glatt auch an der Auf- und Untergangsgrenze
         ax.contourf(lons, lats, rand, levels=[0, 99], colors=["#fff3b0"], alpha=0.55, zorder=1.5)
         ax.contour(lons, lats, rand, levels=[0], colors="#1f2f8f", linewidths=1.4, zorder=3)
@@ -309,10 +436,13 @@ def karte_umrisse(ax, f):
         farbe = "#c00000" if f["typ"] in ("total", "hybrid") else "#e08000"
         for p in umrisse:
             if len(p) >= 3:
-                ax.fill(p[:, 0], p[:, 1], color=farbe, alpha=0.35, lw=0, zorder=2)
+                x = p[:, 0] + round((mitte - p[0, 0]) / 360) * 360       # Kopie, die im Ausschnitt liegt
+                for o in (-360, 0, 360):
+                    if x.min() + o < mitte + 200 and x.max() + o > mitte - 200:
+                        ax.fill(x + o, p[:, 1], color=farbe, alpha=0.35, lw=0, zorder=2)
         for g in (links, rechts):
             if len(g):
-                ax.plot(g[:, 0], g[:, 1], color=farbe, lw=0.9, zorder=3.5)
+                _linie(ax, g[:, 0], g[:, 1], color=farbe, lw=0.9, zorder=3.5)
 
 
 def kontakt_tabelle(fig, rect, f, site):
@@ -334,14 +464,15 @@ def kontakt_tabelle(fig, rect, f, site):
             if c in k:
                 t, h = k[c][0], k[c][1]
                 s = f"{t:%H:%M:%S} UTC"
-                if name == site:
+                if name != "GROESSTE":
                     s += f"\n{oz(t, '%H:%M:%S')}"
-                z.append(s + f"\nh = {de(h, 0)}°")
+                z.append(s + f"\nh = {de(round(h) or 0, 0)}°")
             else:
                 z.append("–")
         m = k.get("MAX")
-        z += [de(m[3], 3) if m else "–", f"{de(100 * m[4], 1)} %" if m else "–"]
-        if m and m[1] <= 0:                     # Maximum mit Sonne unter dem Horizont: nicht zu sehen
+        unter = bool(m) and m[1] <= 0 and name != "GROESSTE"   # Maximum mit Sonne unter dem Horizont: nicht zu sehen
+        z += [de(m[3], 3) if m and not unter else "–", f"{de(100 * m[4], 1)} %" if m and not unter else "–"]
+        if unter:
             z[0] += "\n" + S.T("(Sonne beim Maximum\nunter dem Horizont)", "(Sun below the horizon\nat maximum)")
         if "C2" in k and "C3" in k:
             d = (k["C3"][0] - k["C2"][0]).total_seconds()
@@ -351,11 +482,11 @@ def kontakt_tabelle(fig, rect, f, site):
         zeilen.append(z)
     if not zeilen:
         return
-    tb = ax.table(cellText=zeilen, colLabels=kopf, loc="center", cellLoc="center",
+    tb = ax.table(cellText=zeilen, colLabels=kopf, loc="upper center", cellLoc="center",
                   colWidths=[0.2] + [0.11] * 5 + [0.07, 0.08, 0.1])
     tb.auto_set_font_size(False)
     tb.set_fontsize(7.5)
-    tb.scale(1, 3.0)
+    tb.scale(1, 2.6)
     for (r, c), cell in tb.get_celld().items():
         cell.set_edgecolor("#bbbbbb")
         if r == 0:
@@ -369,62 +500,88 @@ def seite_sonne(pdf, f, site):
     # Karte: Plattkarte mit Natural Earth; Ausschnitt = Gebiet, in dem die Finsternis zu sehen ist
     ax = fig.add_axes([0.04, 0.25, 0.56, 0.63])
     ax.set_facecolor("#d8e6f3")
-    hintergrund(ax)
     sicht = [r for r in f["raster"] if r[3] > 0]
-    if sicht:
-        # zusammenhaengender Laengenbereich um die groesste Finsternis (Stuecke jenseits der Datumsgrenze weglassen)
-        ul = sorted({r[1] for r in sicht})
-        laeufe = [[ul[0]]]
-        for a in ul[1:]:
-            if a - laeufe[-1][-1] > 2.5:
-                laeufe.append([])
-            laeufe[-1].append(a)
-        g = f["orte"].get("GROESSTE")
-        ref = g["lon"] if g else max(sicht, key=lambda r: r[3])[1]
-        lauf = min(laeufe, key=lambda l: 0 if l[0] - 2 <= ref <= l[-1] + 2 else min(abs(ref - l[0]), abs(ref - l[-1])) + 1)
-        sicht = [r for r in sicht if lauf[0] <= r[1] <= lauf[-1]]
-    lo = [r[1] for r in sicht] or [z[1] for z in f["zentral"]] or [-180, 180]
-    la = [r[2] for r in sicht] or [z[2] for z in f["zentral"]] or [-90, 90]
-    x0, x1 = max(-180, min(lo) - 4), min(180, max(lo) + 4)
+    g = f["orte"].get("GROESSTE")
+    lo = [r[1] for r in sicht] + [z[1] for z in f["zentral"]] or [-180, 180]
+    la = [r[2] for r in sicht] + [z[2] for z in f["zentral"]] or [-90, 90]
+    # Laengenbereich: kleinster Bogen, der das Sichtbarkeitsgebiet enthaelt, auch ueber die Datumsgrenze hinweg
+    x0, x1 = _fenster(lo)
+    if x1 - x0 < 352:
+        x0, x1 = x0 - 4, x1 + 4
+    else:                   # rundum sichtbar (Polargebiet): ganze Welt, Mitte am Ort der groessten Finsternis
+        c = g["lon"] if g else (np.mean([z[1] for z in f["zentral"]]) if f["zentral"] else 0.0)
+        c = 15 * round(c / 15)
+        x0, x1 = c - 180.0, c + 180.0
     y0, y1 = max(-90, min(la) - 4), min(90, max(la) + 4)
-    karte_umrisse(ax, f)
+    # nicht zu flach: Hoehe mindestens 0,4 x Breite (Polargebiete), zur Mitte hin erweitern
+    if y1 - y0 < 0.4 * (x1 - x0):
+        h = min(180, 0.4 * (x1 - x0))
+        c = min(90 - h / 2, max(-90 + h / 2, (y0 + y1) / 2))
+        y0, y1 = c - h / 2, c + h / 2
+    mitte = (x0 + x1) / 2
+
+    def wl(lon):
+        """Laenge in den Kartenausschnitt legen"""
+        return (lon - mitte + 180) % 360 - 180 + mitte
+
+    hintergrund(ax, x0, x1)
+    karte_umrisse(ax, f, mitte)
     ax.set_xlim(x0, x1)
     ax.set_ylim(y0, y1)
     ax.set_aspect("equal")
-    ax.set_xticks(range(-180, 181, 15))
+    ax.set_xticks(range(-360, 541, 15))
     ax.set_yticks(range(-90, 91, 15))
+    ax.xaxis.set_major_formatter(FuncFormatter(_laenge))
     ax.set_xbound(x0, x1)
     ax.set_ybound(y0, y1)
     ax.grid(True, color="white", lw=0.6, alpha=0.7)
     ax.set_xlabel(S.T("geogr. Länge [°]", "Longitude [°]"))
     ax.set_ylabel(S.T("geogr. Breite [°]", "Latitude [°]"))
+    stern = None                                 # Ort der groessten Finsternis und Bahnrichtung dort
     if f["zentral"]:
-        lon = [z[1] for z in f["zentral"]]
-        lat = [z[2] for z in f["zentral"]]
-        seg_x, seg_y = [[lon[0]]], [[lat[0]]]
-        for a, b, c in zip(lon[1:], lat[1:], lon[:-1]):
-            if abs(a - c) > 180:
-                seg_x.append([]); seg_y.append([])
-            seg_x[-1].append(a); seg_y[-1].append(b)
-        for xs, ys in zip(seg_x, seg_y):
-            ax.plot(xs, ys, color="#c00000" if f["typ"] in ("total", "hybrid") else "#e08000", lw=2.5)
-        for z in f["zentral"]:
+        zt = sorted(f["zentral"])
+        _linie(ax, [z[1] for z in zt], [z[2] for z in zt],
+               color="#c00000" if f["typ"] in ("total", "hybrid") else "#e08000", lw=2.5)
+        for z in zt:
             if z[0].minute % 30 == 0 and z[0].second < 60:
-                ax.plot(z[1], z[2], "o", color="black", ms=3)
-                ax.annotate(f"{z[0]:%H:%M}", (z[1], z[2]), xytext=(5, 5), textcoords="offset points", fontsize=8,
+                ax.plot(wl(z[1]), z[2], "o", color="black", ms=3)
+                ax.annotate(f"{z[0]:%H:%M}", (wl(z[1]), z[2]), xytext=(5, 5), textcoords="offset points", fontsize=8,
                             zorder=6, bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.6))
-        gm = min(f["zentral"], key=lambda z: abs((z[0] - f["t"]).total_seconds()))
-        ax.plot(gm[1], gm[2], "*", color="black", ms=14)
-        ax.annotate(S.T("größte Finsternis", "greatest eclipse"), (gm[1], gm[2]), xytext=(-12, -22), textcoords="offset points", fontsize=8.5,
-                    ha="right", zorder=6, weight="bold",
+        i = min(range(len(zt)), key=lambda k: abs((zt[k][0] - f["t"]).total_seconds()))
+        a, b = zt[max(i - 3, 0)], zt[min(i + 3, len(zt) - 1)]
+        stern = (wl(zt[i][1]), zt[i][2], ((b[1] - a[1] + 180) % 360 - 180, b[2] - a[2]))
+    elif g:
+        stern = (wl(g["lon"]), g["lat"], None)
+    if stern:
+        sx, sy, d = stern
+        ax.plot(sx, sy, "*", color="black", ms=14, zorder=6)
+        # Beschriftung quer zur Zentrallinie, auf der Seite gegenueber den Uhrzeiten (die stehen rechts oben)
+        off, ha, va = (-12, -22), "right", "top"
+        if d and (d[0] or d[1]):
+            n = np.array([-d[1], d[0]]) / math.hypot(*d)
+            if n[0] + n[1] > 0:
+                n = -n
+            off = tuple(26 * n)
+            ha = "left" if n[0] > 0.3 else "right" if n[0] < -0.3 else "center"
+            va = "bottom" if n[1] > 0.3 else "top" if n[1] < -0.3 else "center"
+        ax.annotate(S.T("größte Finsternis", "greatest eclipse"), (sx, sy), xytext=off, textcoords="offset points",
+                    fontsize=8.5, ha=ha, va=va, zorder=6, weight="bold",
                     bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.6))
-    ax.plot(*ORT, "s", color="#1f2f8f", ms=7)
-    ax.annotate(site, ORT, xytext=(6, 4), textcoords="offset points", fontsize=8, color="#1f2f8f")
-    ax.set_title(S.T(f"Zone {typ(f['typ'])} (rot), Linien gleicher Größe (blau), Uhrzeit des Maximums in UTC "
-                     f"(grau gestrichelt) · Küsten: Natural Earth",
-                     f"{typ(f['typ']).capitalize()} zone (red), lines of equal magnitude (blue), time of maximum "
-                     f"in UTC (grey dashed) · coastlines: Natural Earth"), fontsize=9.5)
-    kontakt_tabelle(fig, [0.04, 0.02, 0.56, 0.15], f, site)
+    if y0 + 1 < ORT[1] < y1 - 1 and x0 + 1 < wl(ORT[0]) < x1 - 1:     # Standort nur, wenn ganz im Ausschnitt
+        ax.plot(wl(ORT[0]), ORT[1], "s", color="#1f2f8f", ms=7)
+        ax.annotate(site, (wl(ORT[0]), ORT[1]), xytext=(6, 4), textcoords="offset points", fontsize=8,
+                    color="#1f2f8f")
+    if f["typ"] == "partiell":
+        zone = S.T("Gebiet mit partieller Finsternis (gelb)", "Area of the partial eclipse (yellow)")
+    elif f["typ"] == "ringfoermig":
+        zone = S.T("Zone ringförmig (orange)", "Annular zone (orange)")
+    else:
+        zone = S.T(f"Zone {typ(f['typ'])} (rot)", f"{typ(f['typ']).capitalize()} zone (red)")
+    ax.set_title(zone + S.T(", Linien gleicher Größe (blau), Uhrzeit des Maximums in UTC (grau gestrichelt),\n"
+                            "Stern: größte Finsternis · Küsten: Natural Earth",
+                            ", lines of equal magnitude (blue), time of maximum in UTC (grey dashed),\n"
+                            "star: greatest eclipse · coastlines: Natural Earth"), fontsize=9.5)
+    kontakt_tabelle(fig, [0.04, 0.035, 0.56, 0.15], f, site)
 
     # Standort
     lok = f["lokal"]
@@ -441,8 +598,13 @@ def seite_sonne(pdf, f, site):
             t = x[0]
             if t.minute % 20 == 0:
                 a2.add_patch(Circle((x[5], x[6]), x[8], fc="none", ec="#2d3a5a", lw=0.8, alpha=0.8, zorder=2))
-                a2.annotate(oz(t, "%H:%M").split()[0], (x[5], x[6]), ha="center", va="center", fontsize=7,
-                            color="#2d3a5a")
+                # Uhrzeit ausserhalb der Scheiben: radial nach aussen hinter den Mondrand (nahe der Mitte weglassen)
+                r = math.hypot(x[5], x[6])
+                if r > 0.5 * x[8]:
+                    q = (r + x[8] + 0.09) / r
+                    a2.annotate(oz(t, "%H:%M").split()[0], (x[5] * q, x[6] * q), ha="center", va="center",
+                                fontsize=7, color="#2d3a5a", zorder=5,
+                                bbox=dict(facecolor="white", edgecolor="none", alpha=0.7, pad=0.3))
         m = max(hell, key=lambda x: x[2])
         a2.add_patch(Circle((m[5], m[6]), m[8], color="#1c2438", alpha=0.85, zorder=3))
         a2.set_xlim(-1.2, 1.2)               # dx > 0: groesserer Azimut = westlich (Blick nach Sueden)
@@ -454,12 +616,12 @@ def seite_sonne(pdf, f, site):
         a2.yaxis.set_major_formatter(FuncFormatter(lambda v, _: de(v, 1)))
         a2.set_xlabel(S.T("← Osten     Azimut-Richtung [°]     Westen →", "← East     azimuth direction [°]     West →"))
         a2.set_ylabel(S.T("Richtung Höhe [°]", "altitude direction [°]"))
-        a2.set_title(S.T(f"Blick von {site}: Mond relativ zur Sonne, alle 20 min ({ortszeit(m[0])[1]}), dunkel = Maximum",
-                         f"View from {site}: Moon relative to Sun, every 20 min ({ortszeit(m[0])[1]}), dark = maximum"),
+        a2.set_title(S.T(f"Blick von {site}: Mond relativ zur Sonne,\nalle 20 min ({ortszeit(m[0])[1]}), dunkel = Maximum",
+                         f"View from {site}: Moon relative to Sun,\nevery 20 min ({ortszeit(m[0])[1]}), dark = maximum"),
                      fontsize=10)
         a2.grid(True, alpha=0.3)
 
-        a3 = fig.add_axes([0.64, 0.12, 0.33, 0.25])
+        a3 = fig.add_axes([0.65, 0.12, 0.28, 0.25])
         xs = [mdates.date2num(ortszeit(x[0])[0]) for x in lok]
         a3.fill_between(xs, [100 * x[2] for x in lok], color="#1c2438", alpha=0.7, label=S.T("Bedeckung [%]", "Obscuration [%]"))
         a3.plot(xs, [100 * x[1] for x in lok], color="#c00000", lw=1.2, label=S.T("Größe [%]", "Magnitude [%]"))
@@ -472,6 +634,8 @@ def seite_sonne(pdf, f, site):
             a3.axvspan(min(unter), max(unter), color="0.85", zorder=0,
                        label=S.T("Sonne unter dem Horizont", "Sun below the horizon"))
         a4.set_ylabel(S.T("Sonnenhöhe [°]", "Sun altitude [°]"))
+        a3.yaxis.set_major_formatter(FuncFormatter(lambda v, _: de(v, 0)))
+        a4.yaxis.set_major_formatter(FuncFormatter(lambda v, _: de(v, 0) if v == round(v) else de(v, 1)))
         a3.xaxis.set_major_locator(mdates.MinuteLocator(byminute=[0, 15, 30, 45]))
         a3.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
         a3.set_xlabel(ortszeit(lok[0][0])[1])
@@ -560,14 +724,14 @@ def _kontakte_mond(fig, f, site, unten=False):
             zeilen.append([k, S.T(*KONTAKT[k]), f"{t:%H:%M:%S}",
                            S.T(oz(t, "%d.%m. %H:%M"), f"{S.datum(l, False)} {l:%H:%M} {z}"), f"{de(h, 1)}°",
                            f"{de(az, 0)}°"])
-    a2 = fig.add_axes([0.06, 0.01, 0.52, 0.2] if unten else [0.62, 0.5, 0.36, 0.36])
+    a2 = fig.add_axes([0.06, 0.03, 0.52, 0.17] if unten else [0.62, 0.5, 0.36, 0.36])
     a2.axis("off")
     tb = a2.table(cellText=zeilen, colLabels=["", S.T("Kontakt", "Contact"), "UTC", S.T("Ortszeit", "Local time"),
                                               S.T("Mondhöhe", "Moon alt."), S.T("Azimut", "Azimuth")],
                   loc="upper center", cellLoc="left", colWidths=[0.07, 0.27, 0.13, 0.27, 0.13, 0.11])
     tb.auto_set_font_size(False)
-    tb.set_fontsize(10)
-    tb.scale(1, 1.8)
+    tb.set_fontsize(9.5)
+    tb.scale(1, 1.45 if unten else 1.8)
     a2.set_title(S.T(f"Kontakte und Mond in {site}", f"Contacts and Moon at {site}"), fontsize=11)
     tx, ty = (0.62, 0.17) if unten else (0.62, 0.42)
     fig.text(tx, ty, f"{site}: {sichtbar(f)}", fontsize=11)

@@ -7,7 +7,11 @@
  *   Mond:  Winkel theta zwischen Mond und Gegensonne; Halbschatten f1 = 1.02 (pi_M + pi_S + s_S),
  *          Kernschatten f2 = 1.02 (pi_M + pi_S - s_S) (Chauvenet-Vergroesserung durch die Atmosphaere)
  *   Sonne: gamma = Abstand Erdmittelpunkt von der Schattenachse Sonne->Mond in Erdradien;
- *          irgendwo sichtbar, wenn gamma < 1 + r_Halbschatten/R_E; zentral, wenn die Achse die Erde trifft
+ *          irgendwo sichtbar, wenn gamma < 1 + r_Halbschatten/R_E; zentral, wenn die Achse die Erde trifft.
+ *          Groesse wie NASA/Espenak (bedeckter Anteil des Sonnendurchmessers, zentral Durchmesserverhaeltnis);
+ *          Kern-/Gegenschatten, 2./3. Kontakt und zentrale Groesse mit k = 0,2722810 (NASA), sonst Mondradius IAU.
+ *          Groesste Finsternis: zentral am Achsenpunkt, partiell am achsennaechsten Punkt der Erdoberflaeche.
+ *   Ausgabe "ort,GROESSTE" und "skontakt,GROESSTE,...": Kontakte am Ort der groessten Finsternis.
  *
  * Ausgabe (CSV), Zeiten UTC, Winkel Grad:
  *   pruef,neumond|vollmond,utc,wert                        jede Syzygie: gamma bzw. Umbra-Groesse
@@ -32,6 +36,9 @@
 
 #define MAXWIN 4000
 static SpiceDouble RE, RP, RM, RS;
+/* Mondradius fuer Kern- und Gegenschatten wie bei NASA/Espenak (k = 0,2722810 statt 0,2725076: mittlerer
+   Radius ohne Gebirge am Rand), Breite und Grenzen der Zentralzone */
+static SpiceDouble RMK;
 static const char *ORT;
 static char TOPO[64];
 /* Aufteilung des Sonnenfinsternis-Rasters auf Prozesse: dieser Prozess rechnet die Breitenreihen r mit
@@ -207,6 +214,28 @@ static int achse_erde(SpiceDouble et, double *lon, double *lat)
     return 1;
 }
 
+/* Punkt der Erdoberflaeche, der der Schattenachse am naechsten liegt (Richtung Erdmittelpunkt -> Lotfusspunkt
+   auf der Achse); fuer partielle Finsternisse der Ort der groessten Finsternis */
+static int naechster_punkt(SpiceDouble et, double *lon, double *lat)
+{
+    SpiceDouble m[3], s[3], a[3], f[3], tmp[3], o[3] = {0, 0, 0}, pt[3], alt;
+    SpiceBoolean found;
+    pos("MOON", et, "IAU_EARTH", "EARTH", m);
+    pos("SUN", et, "IAU_EARTH", "EARTH", s);
+    vsub_c(m, s, a);
+    vhat_c(a, a);
+    vscl_c(-vdot_c(m, a), a, tmp);
+    vadd_c(m, tmp, f);                  /* Lotfusspunkt des Erdmittelpunkts auf der Achse */
+    if (vnorm_c(f) == 0) return 0;
+    surfpt_c(o, f, RE, RE, RP, pt, &found);
+    pruefe("surfpt naechster");
+    if (!found) return 0;
+    recgeo_c(pt, RE, (RE - RP) / RE, lon, lat, &alt);
+    *lon *= dpr_c();
+    *lat *= dpr_c();
+    return 1;
+}
+
 static double ueberlapp(double r1, double r2, double d)
 {   /* Flaeche Schnitt zweier Kreise / Flaeche Kreis 1 */
     if (d >= r1 + r2) return 0;
@@ -229,7 +258,17 @@ static void ort_geo(double lon_deg, double lat_deg, Ort *o)
     o->ost[0] = -sin(lo);           o->ost[1] = cos(lo);            o->ost[2] = 0.0;
 }
 
-typedef struct { double mag, bed, d, rs, rm, h, az, hm, azm; } Lokal;
+typedef struct { double mag, bed, d, rs, rm, rmk, h, az, hm, azm; } Lokal;
+
+/* Groesse einer Sonnenfinsternis wie bei NASA/Espenak: Anteil des Sonnendurchmessers, den der Mond bedeckt;
+   im Kern- bzw. Gegenschatten (zentral) das Verhaeltnis der scheinbaren Durchmesser Mond/Sonne; dort mit dem
+   kleineren Mondradius rmk (RMK, wie NASA fuer Zentralzone, 2. und 3. Kontakt) */
+static double groesse(double rs, double rm, double rmk, double d)
+{
+    if (d >= rs + rm) return 0.0;
+    if (d <= fabs(rs - rmk)) return rmk / rs;
+    return (rs + rm - d) / (2 * rs);
+}
 
 static Lokal lokal_geo(SpiceDouble et, const Ort *o)
 {
@@ -240,9 +279,10 @@ static Lokal lokal_geo(SpiceDouble et, const Ort *o)
     pruefe("spkcpo");
     L.rs = asin(RS / vnorm_c(st));
     L.rm = asin(RM / vnorm_c(sm));
+    L.rmk = asin(RMK / vnorm_c(sm));
     L.d = vsep_c(st, sm);
-    L.mag = L.d < L.rs + L.rm ? (L.rs + L.rm - L.d) / (2 * L.rs) : 0.0;
-    L.bed = ueberlapp(L.rs, L.rm, L.d);
+    L.mag = groesse(L.rs, L.rm, L.rmk, L.d);
+    L.bed = L.d <= fabs(L.rs - L.rmk) ? ueberlapp(L.rs, L.rmk, L.d) : ueberlapp(L.rs, L.rm, L.d);
     L.h = 90.0 - vsep_c(o->up, st) * dpr_c();
     L.az = fmod(atan2(vdot_c(st, o->ost), vdot_c(st, o->nord)) * dpr_c() + 360.0, 360.0);
     L.hm = 90.0 - vsep_c(o->up, sm) * dpr_c();
@@ -256,7 +296,7 @@ static SpiceDouble skontakt(const Ort *o, SpiceDouble t_in, SpiceDouble t_aus, i
     for (int i = 0; i < 60 && fabs(t_aus - t_in) > 0.2; i++) {
         SpiceDouble t = 0.5 * (t_in + t_aus);
         Lokal L = lokal_geo(t, o);
-        double gr = art == 0 ? L.rs + L.rm : fabs(L.rs - L.rm);
+        double gr = art == 0 ? L.rs + L.rm : fabs(L.rs - L.rmk);
         if (L.d < gr) t_in = t; else t_aus = t;
     }
     return 0.5 * (t_in + t_aus);
@@ -295,9 +335,9 @@ static void ort_kontakte(const char *name, double lon, double lat, SpiceDouble t
     }
     Lokal M = lokal_geo(best, &o);
     kontakt_aus(name, "C1", skontakt(&o, best, best - 4 * 3600.0, 0), &o);
-    if (M.d < fabs(M.rs - M.rm)) kontakt_aus(name, "C2", skontakt(&o, best, best - 600.0, 1), &o);
+    if (M.d < fabs(M.rs - M.rmk)) kontakt_aus(name, "C2", skontakt(&o, best, best - 600.0, 1), &o);
     kontakt_aus(name, "MAX", best, &o);
-    if (M.d < fabs(M.rs - M.rm)) kontakt_aus(name, "C3", skontakt(&o, best, best + 600.0, 1), &o);
+    if (M.d < fabs(M.rs - M.rmk)) kontakt_aus(name, "C3", skontakt(&o, best, best + 600.0, 1), &o);
     kontakt_aus(name, "C4", skontakt(&o, best, best + 4 * 3600.0, 0), &o);
 }
 
@@ -317,7 +357,7 @@ static void kernschatten(SpiceDouble et)
     for (int k = 0; k < 36; k++) {
         double ph = k * 10.0 * rpd_c();
         for (int i = 0; i < 3; i++) u[i] = cos(ph) * p1[i] + sin(ph) * p2[i];
-        for (int i = 0; i < 3; i++) { ps[i] = s[i] + RS * u[i]; pm[i] = m[i] + RM * u[i]; dir[i] = pm[i] - ps[i]; }
+        for (int i = 0; i < 3; i++) { ps[i] = s[i] + RS * u[i]; pm[i] = m[i] + RMK * u[i]; dir[i] = pm[i] - ps[i]; }
         surfpt_c(pm, dir, RE, RE, RP, pt, &found);
         pruefe("surfpt kern");
         if (!found) continue;
@@ -427,7 +467,7 @@ static void sonnenfinsternis(SpiceDouble tn)
             Ort oa;
             ort_geo(lon, lat, &oa);
             Lokal La = lokal_geo(tm, &oa);
-            if (La.rm >= La.rs) typ = "hybrid";
+            if (La.rmk >= La.rs) typ = "hybrid";
         }
     }
     printf("sofi,%s,%s,%.4f,%.1f\n", typ, s, g * gamma_vz(tm), ukm);
@@ -453,21 +493,26 @@ static void sonnenfinsternis(SpiceDouble tn)
     if (zentral) {
         achse_erde(tm, &lon, &lat);
         ort_kontakte("GROESSTE", lon, lat, p1, p4);
+    } else if (naechster_punkt(tm, &lon, &lat)) {
+        /* partiell: groesste Finsternis am Ort der Erdoberflaeche, der der Schattenachse am naechsten liegt
+           (wie NASA/Espenak; dort steht die Sonne im Horizont) */
+        ort_kontakte("GROESSTE", lon, lat, p1, p4);
     }
     /* Standort */
     for (SpiceDouble t = tm - 5 * 3600.0; t <= tm + 5 * 3600.0; t += 60.0) {
         SpiceDouble m[3], sn[3];
         pos("MOON", t, "J2000", ORT, m);
         pos("SUN", t, "J2000", ORT, sn);
-        double rs = asin(RS / vnorm_c(sn)), rm = asin(RM / vnorm_c(m)), d = vsep_c(m, sn);
+        double rs = asin(RS / vnorm_c(sn)), rm = asin(RM / vnorm_c(m)), d = vsep_c(m, sn), rk = asin(RMK / vnorm_c(m));
         if (d >= rs + rm) continue;
         double hs, azs, hm, azm;
         mond_hor(t, "SUN", &hs, &azs);
         mond_hor(t, "MOON", &hm, &azm);
         double daz = fmod(azm - azs + 540.0, 360.0) - 180.0;
         utc(t, s);
-        printf("lokal,,%s,%.4f,%.4f,%.2f,%.2f,%.5f,%.5f,%.5f,%.5f\n", s, (rs + rm - d) / (2 * rs),
-               ueberlapp(rs, rm, d), hs, azs, daz * cos(hs * rpd_c()), hm - hs, rs * dpr_c(), rm * dpr_c());
+        printf("lokal,,%s,%.4f,%.4f,%.2f,%.2f,%.5f,%.5f,%.5f,%.5f\n", s, groesse(rs, rm, rk, d),
+               d <= fabs(rs - rk) ? ueberlapp(rs, rk, d) : ueberlapp(rs, rm, d), hs, azs,
+               daz * cos(hs * rpd_c()), hm - hs, rs * dpr_c(), rm * dpr_c());
     }
 }
 
@@ -491,6 +536,7 @@ int main(int argc, char **argv)
     pruefe("furnsh");
     bodvrd_c("EARTH", "RADII", 3, &dim, r); RE = r[0]; RP = r[2];
     bodvrd_c("MOON", "RADII", 3, &dim, r);  RM = r[0];
+    RMK = 0.2722810 * RE;
     bodvrd_c("SUN", "RADII", 3, &dim, r);   RS = r[0];
     pruefe("bodvrd");
 

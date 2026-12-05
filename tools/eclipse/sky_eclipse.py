@@ -85,6 +85,34 @@ def horizont(sc_inc, titel, lat, lon, t, alt, az, breite, mond_dunkel, aus, fuss
     return z
 
 
+MAG_MIN = 8.0           # Grenzgroesse der Sterne auf den Mondfinsternis-Karten
+_HIP = {}
+
+
+def hip_sterne(sc, grenze):
+    """Sterne bis zur Groesse grenze aus dem Hipparcos-Katalog von star-charter: (ra [h], dec [Grad], V);
+    nur um Beschriftungen von den Sternpunkten fernzuhalten. Fehlt der Katalog: leere Liste."""
+    import gzip
+    if grenze in _HIP:
+        return _HIP[grenze]
+    aus = []
+    for p in (sc / "data" / "stars" / "tycho1" / "hip_main.dat.gz",
+              sc / "data" / "constellations" / "downloads" / "hip_main.dat.gz"):
+        if p.exists():
+            with gzip.open(p, "rt", encoding="ascii", errors="replace") as fh:
+                for z in fh:
+                    f = z.split("|")
+                    try:
+                        v, ra, de_ = float(f[5]), float(f[8]), float(f[9])
+                    except (ValueError, IndexError):
+                        continue
+                    if v <= grenze:
+                        aus.append((ra / 15.0, de_, v))
+            break
+    _HIP[grenze] = aus
+    return aus
+
+
 def kreis(ra, dec, r, rgb, w=1.5, n=48):  # star-charter: hoechstens 124 arrow-Zeilen je Karte
     """Kreis vom Radius r [Grad] um (ra [h], dec [Grad]) als Folge von arrow-Segmenten."""
     pts = []
@@ -148,7 +176,7 @@ def mondbahn(sc_inc, f, aus):
         f"angular_width={breite:.2f}",
         "width=20",
         f"aspect={aspekt:.2f}",
-        "mag_min=8.5",
+        f"mag_min={MAG_MIN}",
         "star_names=1", "star_label_mag_min=3",
         "plot_galaxy_map=0", "plot_dso=0", "plot_equator=0", "plot_galactic_plane=0",
         "plot_ecliptic=0",
@@ -192,6 +220,28 @@ def mondbahn(sc_inc, f, aus):
                  "U3": "Ende Totalität", "U4": "Austritt Kernschatten", "P4": "Austritt Halbschatten"},
                 {"P1": "Enters penumbra", "U1": "Enters umbra", "U2": "Totality begins",
                  "U3": "Totality ends", "U4": "Leaves umbra", "P4": "Leaves penumbra"})
+    # Textmasse in Grad (gemessen: fette Schrift 1,2 auf 20 cm Kartenbreite), Lage am Himmel als (Ost, Nord) in Grad
+    zb, zh = 0.0062 * breite, 0.016 * breite
+    cdc = math.cos(math.radians(dc)) * 15.0
+
+    def kasten(tx, ty, xal, yal, txt):
+        """Ausdehnung eines Textes (Ost, Nord) in Grad; xal 1: Text erstreckt sich nach Ost (links im Bild)"""
+        X, Y, w = (tx - rac) * cdc, ty - dc, len(txt) * zb
+        xa = (X, X + w) if xal == 1 else (X - w, X) if xal == -1 else (X - w / 2, X + w / 2)
+        ya = (Y, Y + zh) if yal == -1 else (Y - zh, Y) if yal == 1 else (Y - zh / 2, Y + zh / 2)
+        return xa[0] - 0.02, xa[1] + 0.02, ya[0] - 0.01, ya[1] + 0.01
+
+    def frei(b, belegt):
+        return all(b[1] < q[0] or b[0] > q[1] or b[3] < q[2] or b[2] > q[3] for q in belegt)
+
+    # Hindernisse: Sterne bis zur Grenzgroesse der Karte (Hipparcos; Punktgroesse geschaetzt) und gesetzte Texte
+    sterne = []
+    for ra, de_, v in hip_sterne(sc_inc.parent.parent, MAG_MIN):
+        X, Y = ((ra - rac + 12) % 24 - 12) * cdc, de_ - dc
+        if abs(X) < breite and abs(Y) < breite:
+            r = (0.004 + 0.002 * max(0.0, MAG_MIN - v)) * breite
+            sterne.append((X - r, X + r, Y - r, Y + r))
+    belegt, offen = [], []
     for c in [c for c in ("P1", "U1", "U2", "U3", "U4", "P4") if c in k]:
         t = k[c][0]
         x, y, f1c, f2c, smc, ra_s, de_s, ram, dm = lage(t)
@@ -202,18 +252,32 @@ def mondbahn(sc_inc, f, aus):
             z += kreis(ra_s, de_s, f2c, "0.85,0.45,0.45", 0.8, n=60)
         cd = math.cos(math.radians(dm)) * 15.0
         txt = f"{namen[c]} {ortszeit(t)[0]:%H:%M}"
-        if c in ("P1", "P4"):
-            # vor bzw. hinter der Bahn, in Bahnrichtung neben der Scheibe
+        offen.append((c, ram, dm, smc, cd, txt))
+    # P1/P4: vor bzw. hinter der Bahn neben der Scheibe, bei Ueberschneidung mit einem Stern quer zur Bahn
+    # verschoben. Kern-Kontakte: zuerst zur Schattenseite, sonst gegenueber (jenseits der Zeitmarken), sonst
+    # eine Zeile weiter aussen, bis sich der Text mit keinem anderen und keinem Stern ueberschneidet.
+    offen.sort(key=lambda o: o[0][0] != "P")
+    for c, ram, dm, smc, cd, txt in offen:
+        kand = []
+        if c[0] == "P":
             s = -1 if c == "P1" else 1
             ab = smc + 0.08
-            tx, ty = ram + s * ab * ux / cd, dm + s * ab * uy
-            # Ost liegt links: zeigt der Versatz nach Ost, Text rechtsbuendig
-            xal = 1 if s * ux > 0 else -1
-            z.append(f"text=ra_dec,{tx:.5f},{ty:.4f},{xal},0,1.2,1,0,0.15,0.15,0.15,{txt}")
+            xal = 1 if s * ux > 0 else -1          # Ost liegt links: Versatz nach Ost -> Text rechtsbuendig
+            for q in (0, 1, -1, 2, -2, 3, -3):
+                tx = ram + s * ab * ux / cd + q * 0.6 * zh * px / cd
+                ty = dm + s * ab * uy + q * 0.6 * zh * py
+                kand.append((tx, ty, xal, 0))
         else:
-            ab = smc + 0.08                          # zur Schattenseite hin
-            z.append(f"text=ra_dec,{ram - ab * px / cd:.5f},{dm - ab * py:.4f},0,{1 if py > 0 else -1},"
-                     f"1.2,1,0,0.15,0.15,0.15,{txt}")
+            for stufe in range(5):
+                for seite in (-1, 1):                # -1: zur Schattenseite, +1: abgewandt
+                    ab = smc + 0.08 + stufe * 1.15 * zh
+                    kand.append((ram + seite * ab * px / cd, dm + seite * ab * py, 0,
+                                 (1 if py > 0 else -1) * (-seite)))
+        wahl = next((w for w in kand if frei(kasten(*w, txt), belegt + sterne)), None) \
+            or next((w for w in kand if frei(kasten(*w, txt), belegt)), kand[0])
+        tx, ty, xal, yal = wahl
+        belegt.append(kasten(tx, ty, xal, yal, txt))
+        z.append(f"text=ra_dec,{tx:.5f},{ty:.4f},{xal},{yal},1.2,1,0,0.15,0.15,0.15,{txt}")
     # Schattenbeschriftung auf dem Kreis, in Richtung der Bildmitte um 30 Grad gedreht, nur wenn im Bild
     # Stelle auf dem Kreis (knapp innen), die im Bild liegt und am weitesten von der Mondbahn entfernt ist
     for rad, farbe, name in ((f1, "0.3,0.3,0.45", S.T("Halbschatten", "Penumbra")),

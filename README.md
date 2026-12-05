@@ -44,7 +44,7 @@ Die Daten (Toolkit, Kernels, Kataloge) liegen nicht im Repo, sondern auf dem Rec
 | `tools/eclipse/plot_eclipse.py`      | Entwurf: Übersicht + eine Seite je Finsternis (Karte/Standortansicht bzw. Schattendiagramm) |
 | `tools/eclipse/sky_eclipse.py`       | Himmelsansichten zu jeder Finsternis mit star-charter (.sch erzeugen, rendern)              |
 | `tools/eclipse/run_eclipse.sh`       | kompiliert bei Bedarf, rechnet und zeichnet: `ECLIPSE_<STANDORT>_<JAHR>.csv/.pdf`         |
-| `tools/occult/stars_prepare.py`      | Sternliste für Bedeckungen aus den star-charter-Katalogen (Hipparcos, Namen)              |
+| `tools/occult/stars_prepare.py`      | Sternliste für Bedeckungen aus den star-charter-Katalogen (Hipparcos, Tycho-2, Namen)     |
 | `tools/occult/occult.c`              | Bedeckungen und enge Begegnungen von Mond und Planeten, topozentrisch → CSV               |
 | `tools/occult/plot_occult.py`        | Listen der beobachtbaren Ereignisse als PDF                                               |
 | `tools/occult/run_occult.sh`         | alles zusammen: `OCCULT_<STANDORT>_<JAHR>.csv/.pdf`                                       |
@@ -148,7 +148,7 @@ Karten: Natural Earth (Public Domain) als GeoJSON in `<ayear>/data/naturalearth`
 run_occult.sh <SPICE_ROOT> <METAKERNEL> <STARCHARTER_DIR> 2027 [KIELSTW]
 ```
 
-- Sterne: Hipparcos (hip_main) bis 8,5 mag, höchstens 18° von der Ekliptik, mit Eigenbewegung auf das Datum. Namen aus dem Kostjuk-Kreuzindex (Bayer/Flamsteed) und der IAU-Namensliste. Die Liste `stars_occult.csv` wird im Arbeitsordner einmal erzeugt.
+- Sterne: Hipparcos (hip_main) und Tycho-2-Sterne ohne HIP-Nummer, beide bis 9 mag (für den Mond nur bis 8,5 mag), höchstens 18° von der Ekliptik, mit Eigenbewegung auf das Datum. Namen aus dem Kostjuk-Kreuzindex (Bayer/Flamsteed) und der IAU-Namensliste. Die Liste `stars_occult.csv` wird im Arbeitsordner einmal erzeugt.
 - Körper: Mond und Planeten bis Pluto, topozentrisch vom Standort, astrometrisch (Lichtlaufzeit; die Aberration ist für Körper und Stern gleich). Zeitraster Mond 10 min, Planeten 1 h. Lokale Minima des Abstands werden mit dem Goldenen Schnitt verfeinert, Ein- und Austritt per Bisektion.
 - Beobachtbar von Kiel aus (plot_occult.py): Körper mindestens 5° hoch und Sonne tief genug für die Helligkeit: Planeten und Sterne bis 1,5 mag −3°, bis 4 mag −6°, schwächere −9°. Sterne schwächer als 4 mag nur am dunklen Mondrand, bei über 90 % Beleuchtung nur bis 6,5 mag. Nichts am Taghimmel. Enge Begegnungen werden zum besten beobachtbaren Zeitpunkt nahe dem Minimum angegeben (Mond ±6 h, Planeten ±36 h).
 - Rand hell/dunkel über den Positionswinkel zur Sonne. Höhen ohne Refraktion. Der Standort hängt an IAU_EARTH (≈ 6 km), deshalb stimmen die Kontaktzeiten nur auf wenige Sekunden.
@@ -190,9 +190,11 @@ run_year.sh 2028 --nur sofi,kleinplaneten
 ```
 
 - Teile in dieser Reihenfolge: `sicht` (Planeten Merkur bis Pluto), `dunkel`, `mond`, `finsternis`, `sofi` (KML der zentralen Sonnenfinsternisse), `bedeckung` (Mond/Planeten), `kometen`, `kleinplaneten` (PDF und KML). Protokoll je Teil in `log/`, ein Fehler hält die anderen nicht auf, Zusammenfassung am Ende.
-- Pfade per Umgebung (`AYEAR`, `SPICE_ROOT`, `MK`, `STARCHARTER`, `OUT`, `KM`), Standard ist `%USERPROFILE%echneryear`.
+- Pfade per Umgebung (`AYEAR`, `SPICE_ROOT`, `MK`, `STARCHARTER`, `OUT`, `KM`), Standard ist `%USERPROFILE%/rechner/ayear`.
 - Kleinplaneten brauchen SPK je Jahr (`data/asteroids/<JAHR>`, 01.12. Vorjahr bis 31.01. Folgejahr): einmal `--holen`. Kometen: `CometEls.txt` kurz vor dem Lauf frisch holen, die Bahnelemente altern schnell.
-- Laufzeit 2027 (Windows-Notebook, MSYS2): rund 45 min, davon Kleinplaneten ≈ 10 min und je zentraler Sonnenfinsternis ≈ 10 min.
+- Parallel: CSPICE ist nicht threadsicher, deshalb laufen Teile, Körper, Sternteile, Finsternis-Raster und Sprachen als eigene Prozesse. Anzahl über `AYEAR_JOBS` (Standard: Kerne − 2).
+- Laufzeit 2027 (16 Kerne, MSYS2): rund 3,5 min, davon zentrale Sonnenfinsternisse ≈ 2,8 min, Kleinplaneten ≈ 1 min, Bedeckungen ≈ 1 min.
+- Sicherer Zeitraum: DE442 reicht von 1550 bis 2650, das Skript erlaubt 1600 bis 2600. Lokale Umstände (Kontaktzeiten am Ort) sind etwa 1972 bis 2040 genau, weil UT1 = UTC und UTC = TT − 69,184 s angenommen wird; außerhalb wächst der Fehler mit ΔT. Kometen: nur aktuelle MPC-Elemente, neue Kometen fehlen. Kleinplaneten-Bahnen werden über Jahre unsicher, Pfade sind dann nur Kandidaten.
 
 ## Was ins Repo kommt
 

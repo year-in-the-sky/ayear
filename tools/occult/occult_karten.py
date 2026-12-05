@@ -380,7 +380,7 @@ def seite_karte(pdf, e, radius, site):
     fig.suptitle(titel(e), fontsize=14)
     gruen, grau = "#2ca02c", "#999999"
     # Umkreis, feines Gitter
-    ax = fig.add_axes([0.04, 0.07, 0.58, 0.84])
+    ax = fig.add_axes([0.06, 0.07, 0.56, 0.84])
     kueste(ax, (-5, 30, 44, 64))
     zone_zeichnen(ax, felder(e, "f"), gruen, grau, 0.35)
     for txt, _, segs in isochronen(e, mit_welt=False):

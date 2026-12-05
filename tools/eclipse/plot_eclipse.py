@@ -326,7 +326,7 @@ def kontakt_tabelle(fig, rect, f, site):
         k = o["k"]
         if not k:
             continue
-        lab = site if name != "GROESSTE" else f"{S.T('größte Finsternis', 'greatest eclipse')} ({de(abs(o['lat']), 1)}° {'N' if o['lat'] >= 0 else 'S'}, " \
+        lab = site if name != "GROESSTE" else f"{S.T('größte Finsternis', 'greatest eclipse')}\n({de(abs(o['lat']), 1)}° {'N' if o['lat'] >= 0 else 'S'}, " \
                                          f"{de(abs(o['lon']), 1)}° {S.richtung('O') if o['lon'] >= 0 else 'W'})"
         z = [lab]
         for c in ("C1", "C2", "MAX", "C3", "C4"):
@@ -340,6 +340,9 @@ def kontakt_tabelle(fig, rect, f, site):
                 z.append("–")
         m = k.get("MAX")
         z += [de(m[3], 3) if m else "–", f"{de(100 * m[4], 1)} %" if m else "–"]
+        if m and m[1] <= 0:                     # Maximum mit Sonne unter dem Horizont: nicht zu sehen
+            z[-2] += "\n" + S.T("(Sonne unter", "(Sun below")
+            z[-1] += "\n" + S.T("dem Horizont)", "the horizon)")
         if "C2" in k and "C3" in k:
             d = (k["C3"][0] - k["C2"][0]).total_seconds()
             z.append(f"{int(d // 60)} min {int(round(d % 60))} s")

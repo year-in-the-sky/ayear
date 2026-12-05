@@ -1,0 +1,43 @@
+# ayear: ins Repo kommen Skripte, Quelltexte, Doku und die Veroeffentlichungsdateien in ergebnisse/<JAHR>/
+# Nicht ins Repo: Toolkit, Kernels, Kataloge, heruntergeladene Daten, Zwischendateien, Binaerdateien
+
+# gebaute Programme
+*.exe
+*.o
+*.obj
+tools/visibility/visibility
+tools/darkness/darkness
+tools/moon/moon
+tools/eclipse/eclipse
+tools/eclipse/zone
+tools/eclipse/erdrot_test
+tools/occult/occult
+tools/comets/comets
+tools/asteroids/asteroids
+
+# SPICE-Daten und Kataloge (liegen nicht im Repo)
+*.bsp
+*.bpc
+*.tls
+*.tpc
+*.gz
+toolkit*/
+kernels/
+
+# Eingangsdaten aus dem Netz
+CometEls.txt
+data/
+
+# Zwischendateien der Laeufe
+*.csv
+*.sch
+*.png
+log/
+__pycache__/
+
+# Veroeffentlichung: PDF und KML nur unter ergebnisse/
+*.pdf
+*.kml
+!ergebnisse/**/*.pdf
+!ergebnisse/**/*.kml
+!ergebnisse/**/*.md

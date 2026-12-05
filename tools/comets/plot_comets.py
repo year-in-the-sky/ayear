@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""
+plot_comets.py <COMETS.csv> --out <PDF> [--site "STW Kiel"] [--starcharter DIR] [--grenze 10]
+
+Kometen aus comets.c, nur Naechte, in denen der Komet von Kiel aus bei Sonne <= -12 Grad mindestens 10 Grad hoch
+steht und heller als die Grenzhelligkeit ist.
+  je Komet bis --grenze mag eine Seite: Helligkeit, Sichtbarkeit von Kiel (beste Hoehe je Nacht, Abend/Morgen),
+  Eckdaten und, wenn die Bahn klein genug ist, eine Bahnkarte mit star-charter
+Helligkeiten nach MPC-Formel, bei Kometen oft um mehrere Groessenklassen falsch.
+"""
+import argparse
+import csv
+import datetime as dt
+import os
+import pathlib
+import subprocess
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.dates as mdates  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
+from matplotlib.ticker import FuncFormatter  # noqa: E402
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import sprache as S  # noqa: E402
+
+FARBEN = ["#1f2f8f", "#c00000", "#e08000", "#2a7f3a", "#7a3fa0", "#555555"]
+
+
+def de(v, n=1):
+    """Zahl mit Dezimalkomma (de) bzw. Dezimalpunkt (en)"""
+    return S.zahl(v, n)
+
+
+def datumsachse():
+    """Achsenformat fuer Tagesdaten: 05.08. (de) bzw. 5 Aug (en)"""
+    if S.en():
+        return FuncFormatter(lambda x, _: S.datum(mdates.num2date(x), False))
+    return mdates.DateFormatter("%d.%m.")
+
+
+def lese(pfad):
+    k, bahn = {}, {}
+    with open(pfad, encoding="utf-8") as f:
+        for r in csv.reader(f):
+            if not r or r[0] == "ereignis":
+                continue
+            if r[0] == "komet":
+                k.setdefault(r[1], []).append(dict(
+                    d=dt.date.fromisoformat(r[2]), m=float(r[3]), r=float(r[4]), delta=float(r[5]),
+                    el=float(r[6]), h=float(r[7]), t=dt.datetime.fromisoformat(r[8]),
+                    ra=float(r[9]), dec=float(r[10])))
+            elif r[0] == "bahn":
+                bahn[r[1]] = dict(q=float(r[3]), e=float(r[4]), i=float(r[5]), T=r[6], H=r[7], n=r[8])
+    return k, bahn
+
+
+def zone(t):
+    """MEZ/MESZ-Verschiebung in Stunden fuer einen UTC-Zeitpunkt"""
+    def ls(m):
+        d = dt.date(t.year, m + 1, 1) - dt.timedelta(days=1)
+        return d - dt.timedelta(days=(d.weekday() + 1) % 7)
+    a = dt.datetime.combine(ls(3), dt.time(1))
+    b = dt.datetime.combine(ls(10), dt.time(1))
+    return (2, S.zone_name("MESZ")) if a <= t < b else (1, S.zone_name("MEZ"))
+
+
+def bahnkarte(name, z, sc, ordner, praefix="KOMET_", quelle=None, dso=1):
+    """star-charter-Karte der Bahn: Verbindungslinien als arrow (hoechstens 124), Datum als text"""
+    if quelle is None:
+        quelle = S.T("Bahnelemente MPC, NAIF SPICE · star-charter", "Orbital elements MPC, NAIF SPICE · star-charter")
+    inc = sc / "examples" / "include_files" / "colour_scheme_light_bg.sch"
+    datei = praefix + "".join(ch if ch.isalnum() else "_" for ch in name)
+    aus = pathlib.Path(S.endung(ordner / f"{datei}.png"))     # englische Fassung: _EN.png
+    ras = [(x["ra"] - z[0]["ra"] + 12.0) % 24.0 - 12.0 + z[0]["ra"] for x in z]   # ueber 0h hinweg stetig
+    decs = [x["dec"] for x in z]
+    ra0 = ((max(ras) + min(ras)) / 2) % 24.0
+    dec0 = (max(decs) + min(decs)) / 2
+    import math
+    breite = max(12.0, 1.3 * max((max(ras) - min(ras)) * 15 * math.cos(math.radians(dec0)), max(decs) - min(decs)) + 4)
+    schritt = max(1, (len(z) - 1) // 110 + 1)
+    pts = z[::schritt]
+    if pts[-1] is not z[-1]:
+        pts.append(z[-1])
+    l = [
+        "DEFAULTS",
+        f"INCLUDE {pathlib.Path(os.path.relpath(inc, ordner)).as_posix()}",
+        "CHART",
+        f"title={name}: {S.T('Bahn', 'Path')} {S.datum(z[0]['d'], False)}–{S.datum(z[-1]['d'])} "
+        f"({S.T('Position zur besten Höhe der Nacht', 'position at best altitude of the night')})",
+        "projection=stereographic", "coords=ra_dec",
+        f"ra_central={ra0:.4f}", f"dec_central={dec0:.3f}", f"angular_width={min(breite, 100):.1f}",
+        "width=16", "aspect=0.95",
+        "mag_min=7", "star_names=1", "star_label_mag_min=3.5",
+        "plot_galaxy_map=0", f"plot_dso={dso}", "plot_equator=0", "plot_galactic_plane=0", "plot_ecliptic=1",
+        "constellation_sticks=1", "constellation_names=1", "constellation_boundaries=1",
+        "magnitude_key=0", "great_circle_key=0", "dso_symbol_key=0",
+        f"copyright={quelle}",
+        f"output_filename={aus.as_posix()}",
+    ]
+    for a, b in zip(pts, pts[1:]):
+        if (b["d"] - a["d"]).days > 3 * schritt:
+            continue
+        l.append(f"arrow=ra_dec,{a['ra']:.4f},{a['dec']:.3f},ra_dec,{b['ra']:.4f},{b['dec']:.3f},0,0,0.75,0.1,0.1,2")
+    # Datumsmarken: hoechstens ~10, und nur mit Mindestabstand am Himmel (sonst ueberdrucken sie sich, etwa
+    # am Stillstand eines Kleinplaneten); Text rechts neben einem Punkt
+    mind = min(breite, 100) / 9.0
+    gesetzt = []
+    for x in z[::max(1, len(z) // 40)] + [z[-1]]:
+        c = math.cos(math.radians(x["dec"]))
+        if any(math.hypot((x["ra"] - r) * 15 * c, x["dec"] - d_) < mind for r, d_ in gesetzt):
+            continue
+        gesetzt.append((x["ra"], x["dec"]))
+        l.append(f"text=ra_dec,{x['ra']:.4f},{x['dec']:.3f},-1,0,1.5,1,0,0.6,0.05,0.05,"
+                 f"• {S.datum(x['d'], False)} {de(x['m'])} mag")
+    sch = pathlib.Path(S.endung(ordner / f"{datei}.sch"))
+    sch.write_text("\n".join(l) + "\n", encoding="utf-8", newline="\n")
+    r = subprocess.run([str(sc / "bin" / "starchart.bin"), str(sch)], cwd=sc / "examples",
+                       capture_output=True, text=True)
+    if r.returncode or not aus.exists():
+        print(f"{name}: star-charter FEHLER\n{(r.stdout + r.stderr)[-800:]}")
+        return None
+    return aus
+
+
+def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
+    """eine Seite je Komet: oben Helligkeit, unten Sichtbarkeit von Kiel (beste Hoehe je Nacht, Abend/Morgen),
+    rechts die Eckdaten; optional die Bahnkarte (star-charter) unten rechts"""
+    z = [x for x in z if x["m"] <= grenze]
+    fig = plt.figure(figsize=(16.5, 11.7))
+    b = min(z, key=lambda x: x["m"])
+    zr = f"{S.datum(z[0]['d'], False)} – {S.datum(z[-1]['d'], False)}"
+    fig.suptitle(S.T(f"{n}: {jahr} von {site} aus sichtbar ({zr}), "
+                     f"am hellsten {de(b['m'])} mag am {S.datum(b['d'], False)}",
+                     f"{n}: visible from {site} in {jahr} ({zr}), "
+                     f"brightest {de(b['m'])} mag on {S.datum(b['d'], False)}"), fontsize=15, y=0.96)
+    d0 = min(x["d"] for x in z) - dt.timedelta(days=5)
+    d1 = max(x["d"] for x in z) + dt.timedelta(days=5)
+
+    def segmente(werte):
+        seg = [[werte[0]]]
+        for a, c in zip(werte, werte[1:]):
+            if (c["d"] - a["d"]).days > 1:
+                seg.append([])
+            seg[-1].append(c)
+        return seg
+
+    ax = fig.add_axes([0.06, 0.55, 0.56, 0.34])
+    for s in segmente(z):
+        ax.plot([x["d"] for x in s], [x["m"] for x in s], color="#1f2f8f", lw=2.2)
+    unten = max(10.2, max(x["m"] for x in z) + 0.2)
+    oben = min(5.6, min(x["m"] for x in z) - 0.3)
+    ax.set_ylim(unten, oben)
+    ax.set_ylabel(S.T("Gesamthelligkeit [mag] (Vorhersage)", "total magnitude [mag] (predicted)"))
+    for g, txt in ((6, S.T("freiäugig an dunklem Ort", "naked eye at a dark site")),
+                   (9, S.T("Fernglas", "binoculars"))):
+        ax.axhline(g, color="#999999", lw=0.8, ls=":")
+        ax.text(0.01, g - 0.05, txt, ha="left", va="bottom", fontsize=8, color="#666666",
+                transform=ax.get_yaxis_transform())
+    ax.set_xlim(d0, d1)
+    ax.grid(True, alpha=0.3)
+    ax.set_title(S.T("Helligkeit in den Nächten, in denen er zu sehen ist",
+                     "Magnitude on the nights it is visible"), fontsize=10)
+
+    a2 = fig.add_axes([0.06, 0.1, 0.56, 0.36], sharex=ax)
+    abend = [x for x in z if (x["t"] + dt.timedelta(hours=zone(x["t"])[0])).hour >= 12]
+    morgen = [x for x in z if x not in abend]
+    a2.bar([x["d"] for x in abend], [x["h"] for x in abend], width=0.85, color="#e08000",
+           label=S.T("Abendhimmel", "evening sky"))
+    a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
+           label=S.T("Morgenhimmel", "morning sky"))
+    a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
+    a2.set_ylim(0, max(30, max(x["h"] for x in z) + 5))
+    a2.axhline(10, color="#999999", lw=0.8, ls=":")
+    a2.grid(True, alpha=0.3)
+    a2.legend(fontsize=9, loc="upper right")
+    a2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO) if (d1 - d0).days < 120
+                               else mdates.MonthLocator())
+    a2.xaxis.set_major_formatter(datumsachse())
+    plt.setp(ax.get_xticklabels(), visible=False)
+    # Uhrzeit der besten Hoehe an einigen Balken
+    jeder = max(1, len(z) // 10)
+    for x in z[::jeder]:
+        off, zn = zone(x["t"])
+        a2.text(x["d"], x["h"] + 0.6, f"{x['t'] + dt.timedelta(hours=off):%H:%M}", ha="center", va="bottom",
+                fontsize=7, rotation=90)
+    a2.set_title(S.T("Sichtbarkeit von Kiel: beste Höhe je Nacht und Uhrzeit (MEZ/MESZ)",
+                     "Visibility from Kiel: best altitude per night and time (CET/CEST)"), fontsize=10)
+
+    off, zn = zone(b["t"])
+    ae = S.T("AE", "au")
+    txt = [S.T(f"am hellsten: {S.datum(b['d'])}, {de(b['m'])} mag", f"brightest: {S.datum(b['d'])}, {de(b['m'])} mag"),
+           S.T(f"   dann um {b['t'] + dt.timedelta(hours=off):%H:%M} {zn} {de(b['h'], 0)}° hoch",
+               f"   then at {b['t'] + dt.timedelta(hours=off):%H:%M} {zn}, {de(b['h'], 0)}° high"),
+           S.T(f"   Abstand zur Sonne {de(b['el'], 0)}°", f"   elongation {de(b['el'], 0)}°"),
+           S.T(f"   Sonne–Komet {de(b['r'], 2)} AE, Erde–Komet {de(b['delta'], 2)} AE",
+               f"   Sun–comet {de(b['r'], 2)} au, Earth–comet {de(b['delta'], 2)} au"),
+           S.T(f"sichtbar (≤ {de(grenze, 0)} mag, ≥ 10° bei Sonne ≤ −12°): {len(z)} Nächte",
+               f"visible (≤ {de(grenze, 0)} mag, ≥ 10° with Sun ≤ −12°): {len(z)} nights"),
+           f"{S.T('Perihel', 'Perihelion')} {bb.get('T', '')[:10]}, q = {de(bb.get('q', 0), 3)} {ae}, "
+           f"e = {de(bb.get('e', 0), 3)}"]
+    fig.text(0.66, 0.87, "\n".join(txt), fontsize=10.5, va="top", linespacing=1.6)
+    if karte:
+        a3 = fig.add_axes([0.65, 0.08, 0.33, 0.52])
+        a3.imshow(plt.imread(str(karte)))
+        a3.axis("off")
+    fig.text(0.06, 0.02, S.T("Bahnelemente: Minor Planet Center (CometEls.txt), Zweikörperbahn mit NAIF SPICE. "
+                             "Helligkeit m = H + 5 lg Δ + 2,5 n lg r; Kometen weichen davon oft um mehrere "
+                             "Größenklassen ab.",
+                             "Orbital elements: Minor Planet Center (CometEls.txt), two-body orbit with NAIF SPICE. "
+                             "Magnitude m = H + 5 log Δ + 2.5 n log r; comets often deviate from it by several "
+                             "magnitudes."),
+             fontsize=8, color="#555555")
+    pdf.savefig(fig)
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("csv")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--site", default="STW Kiel")
+    ap.add_argument("--starcharter", default=None)
+    ap.add_argument("--grenze", type=float, default=10.0, help="nur Kometen bis zu dieser Helligkeit")
+    ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: AYEAR_LANG oder de)")
+    a = ap.parse_args()
+    S.setze(a.lang)
+    k, bahn = lese(a.csv)
+    jahr = min(x["d"] for z in k.values() for x in z).year if k else dt.date.today().year
+    ordner = pathlib.Path(a.out).resolve().parent / "kometen"
+    ordner.mkdir(exist_ok=True)
+    # nur Kometen, die in einer sichtbaren Nacht die Grenzhelligkeit erreichen; je Komet eine Seite
+    namen = [n for n in sorted(k, key=lambda n: min(x["m"] for x in k[n]))
+             if min(x["m"] for x in k[n]) <= a.grenze]
+    with PdfPages(a.out) as pdf:
+        for n in namen:
+            karte = None
+            z = [x for x in k[n] if x["m"] <= a.grenze]
+            if a.starcharter and kompakt(z):
+                karte = bahnkarte(n, z, pathlib.Path(a.starcharter).resolve(), ordner)
+            seite_komet(pdf, n, k[n], bahn.get(n, {}), a.site, jahr, a.grenze, karte)
+    print("geschrieben:", a.out, f"({len(namen)} Kometen bis {a.grenze} mag)")
+
+
+def kompakt(z, max_grad=30.0):
+    """Bahnkarte nur, wenn die Bahn klein genug ist, um auf der Karte lesbar zu bleiben"""
+    import math
+    dec0 = sum(x["dec"] for x in z) / len(z)
+    ras = [x["ra"] for x in z]
+    w = (max(ras) - min(ras)) * 15 * math.cos(math.radians(dec0))
+    h = max(x["dec"] for x in z) - min(x["dec"] for x in z)
+    return max(w, h) <= max_grad
+
+
+if __name__ == "__main__":
+    main()

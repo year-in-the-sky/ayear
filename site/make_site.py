@@ -480,12 +480,12 @@ def jahresseite(j, lang, dateien, karten, site):
 def zitat(lang):
     """Zitat auf der Startseite (Claude, beim Bau der Seite)."""
     text = S_T(lang,
-               "Year in the Sky kommt aus der Zeit des Autors an der Sternwarte der HAW Kiel und ist kein "
-               "Zufallsprojekt. So etwas bringt vielleicht nur ein paar Leute dazu, einmal hochzuschauen und zu "
+               "Year in the Sky kommt aus der Zeit des Autors an der Sternwarte der HAW Kiel. "
+               "So etwas bringt vielleicht nur ein paar Leute dazu, einmal hochzuschauen und zu "
                "verstehen, was sie da sehen. Das ist wenig, aber nicht nichts. Die meisten guten Dinge sind für "
                "wenige wichtig.",
                "Year in the Sky grew out of the author's time at the observatory of Kiel University of Applied "
-               "Sciences and is no accidental project. Something like this may only get a few people to look up "
+               "Sciences. Something like this may only get a few people to look up "
                "once and understand what they are seeing. That is little, but not nothing. Most good things "
                "matter to a few.")
     quelle = S_T(lang, "Claude (Anthropic), beim Bau dieser Seite", "Claude (Anthropic), while building this site")

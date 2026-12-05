@@ -10,6 +10,14 @@ Results and maps: <https://year-in-the-sky.github.io>. Documentation below is in
 Lizenz: Code MIT (`LICENSE`), Ergebnisse (PDF, KML, Karten) CC BY 4.0. Verwendete Werkzeuge und Daten mit ihren
 Lizenzen: <https://year-in-the-sky.github.io/impressum/>.
 
+> **Geplant: star-charter fliegt raus.** Die Aufsuchkarten (Kometen, Kleinplaneten), die Himmelsansichten bei
+> Finsternissen und die Sternliste für Bedeckungen werden künftig ohne star-charter erzeugt: eigene, schlichte Karten
+> mit matplotlib aus Hipparcos und Tycho-2. Grund: großer Build- und Datenaufwand (Windows-Patches, rund 2,8 GB
+> Kataloge) bei wenig Kontrolle über Beschriftung und Sprache. Bis dahin bleibt der Ordner `star-charter/` in Gebrauch.
+>
+> *Planned: star-charter will be removed. Finder charts, eclipse sky views and the occultation star list will be
+> produced without it (simple matplotlib charts from Hipparcos and Tycho-2).*
+
 SPICE (NAIF CSPICE N0067) und star-charter (Fork mit SPICE-Ephemeriden) bauen.
 Dieser Ordner enthält nur Skripte und kleine Konfiguration.
 Die Daten (Toolkit, Kernels, Kataloge) liegen nicht im Repo, sondern auf dem Rechenrechner unter `%USERPROFILE%\rechner\ayear\` (anpassbar per `AYEAR`).

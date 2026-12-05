@@ -239,7 +239,7 @@ STAEDTE = [("Kiel", 10.14, 54.32), ("Hamburg", 9.99, 53.55), ("Lübeck", 10.69, 
 
 
 # Beschriftungsversatz in Punkten (Standard rechts unten), damit dicht liegende Orte frei bleiben
-VERSATZ = {"Hannover": (-4, -9), "Braunschweig": (4, 3), "Magdeburg": (4, -9), "Kopenhagen": (4, 3),
+VERSATZ = {"Hannover": (-4, 3), "Braunschweig": (4, 3), "Magdeburg": (4, -9), "Kopenhagen": (4, 3),
            "Lübeck": (4, 3), "Schwerin": (4, -9), "Osnabrück": (-4, -9), "Hamburg": (-4, -9), "Göttingen": (4, -9), "Brocken": (4, -9)}
 ORTE_EN = {"Kopenhagen": "Copenhagen", "Stettin": "Szczecin"}
 

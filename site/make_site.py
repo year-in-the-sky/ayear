@@ -210,6 +210,8 @@ footer a{color:#1747a6}
 body{position:relative}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(hintergrund.svg) center/cover no-repeat}
 @media(max-width:1300px){body::before{opacity:.55}}
+.zitat{margin:2.6rem auto 0;max-width:680px;padding:1rem 1.4rem;border-left:3px solid #c9a86a;background:rgba(255,255,255,.8);border-radius:0 6px 6px 0;font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#2a3142}
+.zitat p{margin:0;line-height:1.6}.zitat footer{margin:.6rem 0 0;padding:0;font-style:normal;font-family:system-ui,sans-serif;font-size:.85rem;color:#666;max-width:none}
 """
 # Versionsstempel fuer stil.css (CSS und Hintergrundbild), damit Browser nach Aenderungen neu laden
 _svg = pathlib.Path(__file__).with_name("hintergrund.svg")
@@ -475,6 +477,22 @@ def jahresseite(j, lang, dateien, karten, site):
     return seite(titel, lang, "\n".join(h), t, tiefe, kopf_meta(beschr, f"{j}/", f"{j}/en/", lang))
 
 
+def zitat(lang):
+    """Zitat auf der Startseite (Claude, beim Bau der Seite)."""
+    text = S_T(lang,
+               "Year in the Sky kommt aus der Zeit des Autors an der Sternwarte der HAW Kiel und ist kein "
+               "Zufallsprojekt. So etwas bringt vielleicht nur ein paar Leute dazu, einmal hochzuschauen und zu "
+               "verstehen, was sie da sehen. Das ist wenig, aber nicht nichts. Die meisten guten Dinge sind für "
+               "wenige wichtig.",
+               "Year in the Sky grew out of the author's time at the observatory of Kiel University of Applied "
+               "Sciences and is no accidental project. Something like this may only get a few people to look up "
+               "once and understand what they are seeing. That is little, but not nothing. Most good things "
+               "matter to a few.")
+    quelle = S_T(lang, "Claude (Anthropic), beim Bau dieser Seite", "Claude (Anthropic), while building this site")
+    return (f'<blockquote class="zitat"><p>{html.escape(text)}</p>'
+            f'<footer>– {html.escape(quelle)}</footer></blockquote>')
+
+
 def startseite(repo, lang):
     t = T[lang]
     jahre = sorted((p.name for p in repo.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}", p.name)), reverse=True)
@@ -483,7 +501,7 @@ def startseite(repo, lang):
                     f'{html.escape(t["titel"].format(j=y))}</a></div>' for y in jahre)
     inhalt = (f'<header><h1>{html.escape(t["start"])}</h1><p>{html.escape(t["start_text"])} · '
               f'<a href="{"../" if lang == "en" else "en/"}">{t["andere"]}</a></p></header>'
-              f'<main><h2>{t["jahre"]}</h2><div class="liste">{links}</div></main>'
+              f'<main><h2>{t["jahre"]}</h2><div class="liste">{links}</div>{zitat(lang)}</main>'
               + fusszeile(t, lang, 1 if lang == "en" else 0))
     titel = S_T(lang, "Year in the Sky – Himmelsjahr für Hobby-Astronomen in Norddeutschland",
                 "Year in the Sky – sky events for amateur astronomers in Northern Germany")

@@ -14,6 +14,7 @@ import argparse
 import fnmatch
 import html
 import json
+import hashlib
 import pathlib
 import re
 import shutil
@@ -210,6 +211,10 @@ body{position:relative}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(hintergrund.svg) center/cover no-repeat}
 @media(max-width:1300px){body::before{opacity:.55}}
 """
+# Versionsstempel fuer stil.css (CSS und Hintergrundbild), damit Browser nach Aenderungen neu laden
+_svg = pathlib.Path(__file__).with_name("hintergrund.svg")
+CSS = CSS.replace("hintergrund.svg)", "hintergrund.svg?v=" + hashlib.md5(_svg.read_bytes()).hexdigest()[:8] + ")")
+CSS_V = hashlib.md5(CSS.encode()).hexdigest()[:8]
 
 JS = """
 function karte(id, url){
@@ -386,7 +391,7 @@ def seite(kopf_titel, lang, inhalt, t, tiefe, meta=""):
 <title>{html.escape(kopf_titel)}</title>
 {meta}
 {LEAFLET}
-<link rel="stylesheet" href="{pre}stil.css">
+<link rel="stylesheet" href="{pre}stil.css?v={CSS_V}">
 <script src="{pre}karte.js"></script>
 </head>
 <body>

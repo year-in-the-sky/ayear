@@ -451,7 +451,7 @@ def seite_karte(pdf, e, radius, site):
     zeilen = []
     for z in txt:
         zeilen += textwrap.wrap(z, 46, subsequent_indent="   ") or [""]
-    fs = 9.5 if len(zeilen) <= 15 else max(7.0, 9.5 * 15 / len(zeilen))   # passt ueber den Hinweis unten
+    fs = 9.5 if len(zeilen) <= 12 else max(7.0, 9.5 * 12 / len(zeilen))   # passt ueber den Hinweis unten
     fig.text(0.66, 0.47, "\n".join(zeilen), fontsize=fs, va="top", linespacing=1.45 if fs == 9.5 else 1.3)
     hinweis = S.T("Gitter 0,2° (Karte links) bzw. 2° (Weltkarte); je Ort die Mitte der Bedeckung. Ein- und Austritt "
                   "liegen je nach Planetengröße Sekunden bis über eine Stunde auseinander. Rechnung: NAIF SPICE DE442, "
@@ -459,7 +459,7 @@ def seite_karte(pdf, e, radius, site):
                   "Grid 0.2° (left map) or 2° (world map); for each place the mid-occultation time. Disappearance and "
                   "reappearance are seconds to over an hour apart, depending on the planet's size. Computation: NAIF "
                   "SPICE DE442, Hipparcos and Tycho-2, Earth rotation IAU 1976/1980.")
-    fig.text(0.66, 0.08, "\n".join(textwrap.wrap(hinweis, 60)), fontsize=8, va="bottom", color="#444444")
+    fig.text(0.66, 0.03, "\n".join(textwrap.wrap(hinweis, 60)), fontsize=8, va="bottom", color="#444444")
     pdf.savefig(fig)
     plt.close(fig)
 

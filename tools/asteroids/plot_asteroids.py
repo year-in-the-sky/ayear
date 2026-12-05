@@ -172,7 +172,7 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
                  fontsize=13)
     d0 = z[0]["d"] - dt.timedelta(days=5)
     d1 = z[-1]["d"] + dt.timedelta(days=5)
-    ax = fig.add_axes([0.06, 0.55, 0.56, 0.31])      # Abstand zum Seitentitel
+    ax = fig.add_axes([0.08, 0.55, 0.54, 0.31])      # Abstand zum Seitentitel
     for s in fenster(z):
         ax.plot([x["d"] for x in s], [x["m"] for x in s], color="#1f2f8f", lw=2.2)
     ax.set_ylim(max(x["m"] for x in z) + 0.2, min(x["m"] for x in z) - 0.3)
@@ -181,12 +181,14 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
     ax.grid(True, alpha=0.3)
     ax.set_title(S.T("Helligkeit in den Nächten, in denen er zu sehen ist",
                      "Magnitude on the nights it is visible"), fontsize=10)
-    a2 = fig.add_axes([0.06, 0.1, 0.56, 0.36], sharex=ax)
+    a2 = fig.add_axes([0.08, 0.1, 0.54, 0.36], sharex=ax)
     abend = [x for x in z if ortszeit(x["t"])[0].hour >= 12]
     morgen = [x for x in z if x not in abend]
-    a2.bar([x["d"] for x in abend], [x["h"] for x in abend], width=0.85, color="#e08000",
+    if abend:
+        a2.bar([x["d"] for x in abend], [x["h"] for x in abend], width=0.85, color="#e08000",
            label=S.T("Abend/vor Mitternacht", "evening/before midnight"))
-    a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
+    if morgen:
+        a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
            label=S.T("nach Mitternacht/Morgen", "after midnight/morning"))
     a2.set_ylim(0, max(x["h"] for x in z) * 1.3 + 14)      # Platz fuer Uhrzeiten und Legende
     a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
@@ -489,7 +491,7 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
           S.T(f"Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten.",
               f"This applies to {len(gute)} (green), each with a map on the following pages."))
     fazit = S.T(f"{len(alle)} {ka} mit Sternen bis {de(vmax)} mag (schwächere sind mit der Kamera kaum zu "
-                f"messen), deren Schatten höchstens {de(km, 0)} km von Kiel entfernt vorbeiläuft "
+                f"messen), {S.T('dessen' if len(alle) == 1 else 'deren', '')} Schatten höchstens {de(km, 0)} km von Kiel entfernt vorbeiläuft "
                 f"(etwa bis zum Harz). Beobachtbar heißt: irgendwo im Umkreis liegt der Pfad bei Stern ≥ 10° und "
                 f"Sonne ≤ −12°. {gd}"
                 + ("" if len(alle) <= KURZLISTE else " Hier stehen nur sie, die vollständige Liste folgt nach den Karten."),

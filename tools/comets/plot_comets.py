@@ -147,7 +147,7 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
             seg[-1].append(c)
         return seg
 
-    ax = fig.add_axes([0.06, 0.55, 0.56, 0.34])
+    ax = fig.add_axes([0.08, 0.55, 0.54, 0.34])
     for s in segmente(z):
         ax.plot([x["d"] for x in s], [x["m"] for x in s], color="#1f2f8f", lw=2.2)
     unten = max(10.2, max(x["m"] for x in z) + 0.2)
@@ -164,12 +164,14 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
     ax.set_title(S.T("Helligkeit in den Nächten, in denen er zu sehen ist",
                      "Magnitude on the nights it is visible"), fontsize=10)
 
-    a2 = fig.add_axes([0.06, 0.1, 0.56, 0.36], sharex=ax)
+    a2 = fig.add_axes([0.08, 0.1, 0.54, 0.36], sharex=ax)
     abend = [x for x in z if (x["t"] + dt.timedelta(hours=zone(x["t"])[0])).hour >= 12]
     morgen = [x for x in z if x not in abend]
-    a2.bar([x["d"] for x in abend], [x["h"] for x in abend], width=0.85, color="#e08000",
+    if abend:
+        a2.bar([x["d"] for x in abend], [x["h"] for x in abend], width=0.85, color="#e08000",
            label=S.T("Abendhimmel", "evening sky"))
-    a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
+    if morgen:
+        a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
            label=S.T("Morgenhimmel", "morning sky"))
     a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
     a2.set_ylim(0, max(30, max(x["h"] for x in z) * 1.3 + 14))      # Platz fuer Uhrzeiten und Legende

@@ -116,8 +116,8 @@ def sichtbar(f):
             return S.T("ganz sichtbar", "fully visible")
         ku = [f["kontakte"][c][1] for c in ("U1", "MAX", "U4") if c in f["kontakte"]]
         if max(hs) > 0 and f["typ"] != "penumbral" and ku and max(ku) <= 0:
-            return S.T("nur Halbschattenphase sichtbar (Mond geht auf/unter)",
-                       "only the penumbral phase visible (Moon rises/sets)")
+            return S.T("nur Halbschattenphase (Mond geht auf/unter)",
+                       "penumbral phase only (Moon rises/sets)")
         if max(hs) > 0:
             return S.T("teilweise sichtbar (Mond geht auf/unter)", "partly visible (Moon rises/sets)")
         return S.T("nicht sichtbar (Mond unter dem Horizont)", "not visible (Moon below the horizon)")
@@ -460,6 +460,10 @@ def seite_sonne(pdf, f, site):
         a3.set_ylim(0, max(5, 130 * max(x[1] for x in lok)))
         a4 = a3.twinx()
         a4.plot(xs, [x[3] for x in lok], color="#e08000", ls="--", label=S.T("Sonnenhöhe [°]", "Sun altitude [°]"))
+        unter = [x3 for x3, x in zip(xs, lok) if x[3] <= 0]
+        if unter:
+            a3.axvspan(min(unter), max(unter), color="0.85", zorder=0,
+                       label=S.T("Sonne unter dem Horizont", "Sun below the horizon"))
         a4.set_ylabel(S.T("Sonnenhöhe [°]", "Sun altitude [°]"))
         a3.xaxis.set_major_locator(mdates.MinuteLocator(byminute=[0, 15, 30, 45]))
         a3.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -472,10 +476,10 @@ def seite_sonne(pdf, f, site):
         if {"C1", "MAX", "C4"} <= set(k) and min(k[c][1] for c in ("C1", "MAX", "C4")) <= 0:
             auf = k["C1"][1] <= 0                       # Sonne geht waehrend der Finsternis auf bzw. unter
             fig.text(0.64, 0.025,
-                     S.T(f"{site}: Sonne geht während der Finsternis {'auf' if auf else 'unter'} "
+                     S.T(f"{site}: Sonne geht während der Finsternis {'auf' if auf else 'unter'}\n"
                          f"(Kontakte {oz(k['C1'][0], '%H:%M')} – {oz(k['C4'][0], '%H:%M')}, Sonne {de(k['C1'][1], 0)}° … "
                          f"{de(k['C4'][1], 0)}°)\nsichtbar: {sichtbar(f)}",
-                         f"{site}: the Sun {'rises' if auf else 'sets'} during the eclipse "
+                         f"{site}: the Sun {'rises' if auf else 'sets'} during the eclipse\n"
                          f"(contacts {oz(k['C1'][0], '%H:%M')} – {oz(k['C4'][0], '%H:%M')}, Sun {de(k['C1'][1], 0)}° … "
                          f"{de(k['C4'][1], 0)}°)\nvisible: {sichtbar(f)}"), fontsize=9)
         elif {"C1", "MAX", "C4"} <= set(k):
@@ -560,8 +564,11 @@ def _kontakte_mond(fig, f, site, unten=False):
     a2.set_title(S.T(f"Kontakte und Mond in {site}", f"Contacts and Moon at {site}"), fontsize=11)
     tx, ty = (0.62, 0.17) if unten else (0.62, 0.42)
     fig.text(tx, ty, f"{site}: {sichtbar(f)}", fontsize=11)
-    fig.text(tx, ty - 0.04, S.T(f"Größe Kernschatten {de(float(f['w'][0]), 3)} (negativ: Mond streift den Kernschatten nicht)",
-                                f"Umbral magnitude {de(float(f['w'][0]), 3)} (negative: Moon misses the umbra)"),
+    neg = float(f['w'][0]) < 0
+    fig.text(tx, ty - 0.04, S.T(f"Größe Kernschatten {de(float(f['w'][0]), 3)}"
+                                + (" (negativ: Mond streift den Kernschatten nicht)" if neg else ""),
+                                f"Umbral magnitude {de(float(f['w'][0]), 3)}"
+                                + (" (negative: Moon misses the umbra)" if neg else "")),
              fontsize=9, color="#333333")
     fig.text(0.97, 0.01, "NAIF SPICE, DE442", ha="right", fontsize=7,
              color="#777777")

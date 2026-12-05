@@ -225,9 +225,9 @@ def seite_karte(pdf, e, radius, site):
     ax.grid(True, alpha=0.3)
     ax.set_xlabel(S.T("geogr. Länge [°]", "longitude [°]"))
     ax.set_ylabel(S.T("geogr. Breite [°]", "latitude [°]"))
-    ax.set_title(S.T(f"Bedeckungszone: grün beobachtbar, grau bedeckt, aber Tag oder {objname(e['k'])} zu tief; "
+    ax.set_title(S.T(f"Bedeckungszone: grün beobachtbar, grau bedeckt, aber Tag oder {objname(e['k'])} zu tief;\n"
                      f"braun: Mitte der Bedeckung; gepunktet: {de(radius, 0)} km um {site}",
-                     f"Occultation zone: green observable, grey occulted but daylight or {objname(e['k'])} too low; "
+                     f"Occultation zone: green observable, grey occulted but daylight or {objname(e['k'])} too low;\n"
                      f"brown: mid-occultation; dotted: {de(radius, 0)} km around {site}"), fontsize=8.5)
     # Weltkarte, grobes Gitter
     aw = fig.add_axes([0.66, 0.55, 0.32, 0.32])
@@ -260,7 +260,10 @@ def seite_karte(pdf, e, radius, site):
                 f"   {de(b['lat'], 1)}° N, {de(b['lon'], 1)}° {S.T('O', 'E')}",
                 S.T(f"   Mitte der Bedeckung {tl:%H:%M} {S.zone_name(z2)}",
                     f"   mid-occultation {tl:%H:%M} {S.zone_name(z2)}")]
-    fig.text(0.66, 0.47, "\n".join(txt), fontsize=9.5, va="top", linespacing=1.45)
+    zeilen = []
+    for z in txt:
+        zeilen += textwrap.wrap(z, 46, subsequent_indent="   ") or [""]
+    fig.text(0.66, 0.47, "\n".join(zeilen), fontsize=9.5, va="top", linespacing=1.45)
     hinweis = S.T("Gitter 0,2° (Karte links) bzw. 2° (Weltkarte); je Ort die Mitte der Bedeckung. Ein- und Austritt "
                   "liegen je nach Planetengröße Sekunden bis über eine Stunde auseinander. Rechnung: NAIF SPICE DE442, "
                   "Hipparcos, Erdrotation IAU 1976/1980.",

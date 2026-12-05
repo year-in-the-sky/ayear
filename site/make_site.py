@@ -170,7 +170,14 @@ def impressum(lang):
     inhalt = (f'<header><h1>{html.escape(t["impressum"])}</h1><p><a href="{"../" * tiefe}{"en/" if lang == "en" else ""}">'
               f'{t["start"]}</a> · <a href="{andere}">{t["andere"]}</a></p></header>'
               f'<main class="text">{text}</main>' + fusszeile(t, lang, tiefe))
-    return seite(t["impressum"], lang, inhalt, t, tiefe)
+    meta = kopf_meta(S_T(lang, "Impressum, Lizenzen und verwendete Werkzeuge und Daten von Year in the Sky.",
+                         "Legal notice, licences, and the tools and data used by Year in the Sky."),
+                     "impressum/", "en/impressum/", lang)
+    return seite(f'{t["impressum"]} | Year in the Sky', lang, inhalt, t, tiefe, meta)
+
+
+def S_T(lang, de_, en_):
+    return de_ if lang == "de" else en_
 
 CSS = """
 body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:#1d2330;background:#f7f8fb;line-height:1.5}
@@ -302,14 +309,33 @@ def kml_zu_karte(pfad, ohne=()):
     return {"ordner": ordner}
 
 
-def seite(kopf_titel, lang, inhalt, t, tiefe):
+BASIS = "https://year-in-the-sky.github.io/"
+
+
+def kopf_meta(beschr, pfad_de, pfad_en, lang):
+    """Beschreibung, kanonische Adresse und Sprachfassungen (hreflang) fuer Suchmaschinen"""
+    eigen = pfad_de if lang == "de" else pfad_en
+    return (f'<meta name="description" content="{html.escape(beschr)}">\n'
+            f'<link rel="canonical" href="{BASIS}{eigen}">\n'
+            f'<link rel="alternate" hreflang="de" href="{BASIS}{pfad_de}">\n'
+            f'<link rel="alternate" hreflang="en" href="{BASIS}{pfad_en}">\n'
+            f'<link rel="alternate" hreflang="x-default" href="{BASIS}{pfad_de}">\n'
+            f'<meta property="og:title" content="{{titel}}">\n'
+            f'<meta property="og:description" content="{html.escape(beschr)}">\n'
+            f'<meta property="og:url" content="{BASIS}{eigen}">\n<meta property="og:type" content="website">\n'
+            f'<meta property="og:locale" content="{"de_DE" if lang == "de" else "en_GB"}">')
+
+
+def seite(kopf_titel, lang, inhalt, t, tiefe, meta=""):
     pre = "../" * tiefe
+    meta = meta.replace("{titel}", html.escape(kopf_titel))
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(kopf_titel)}</title>
+{meta}
 {LEAFLET}
 <link rel="stylesheet" href="{pre}stil.css">
 <script src="{pre}karte.js"></script>
@@ -362,7 +388,15 @@ def jahresseite(j, lang, dateien, karten, site):
             f'<a href="{pfad}{fassung(d, lang, dateien)}">{html.escape(a if lang == "de" else b)}</a>'
             for d, a, b in pl) + "</p>")
     h.append("</main>" + fusszeile(t, lang, tiefe, f' {t["standort"]}: {html.escape(site)}.'))
-    return seite(t["titel"].format(j=j), lang, "\n".join(h), t, tiefe)
+    titel = S_T(lang, f"Himmelsjahr {j}: Finsternisse, Sternbedeckungen, Planeten, Kometen | Year in the Sky",
+                f"Sky events {j}: eclipses, occultations, planets, comets | Year in the Sky")
+    beschr = S_T(lang, f"Himmelsereignisse {j} für Hobby-Astronomen in Norddeutschland: Sonnen- und Mondfinsternisse, "
+                       "Sternbedeckungen durch Mond, Planeten und Kleinplaneten mit Karten, Sichtbarkeit der Planeten, "
+                       "Kometen, Mondkalender und dunkle Nächte. PDFs und KML auf Deutsch und Englisch.",
+                 f"Sky events {j} for amateur astronomers in Northern Germany: solar and lunar eclipses, occultations "
+                 "by the Moon, planets and asteroids with maps, planet visibility, comets, Moon calendar and dark "
+                 "nights. PDFs and KML in English and German.")
+    return seite(titel, lang, "\n".join(h), t, tiefe, kopf_meta(beschr, f"{j}/", f"{j}/en/", lang))
 
 
 def startseite(repo, lang):
@@ -375,7 +409,29 @@ def startseite(repo, lang):
               f'<a href="{"../" if lang == "en" else "en/"}">{t["andere"]}</a></p></header>'
               f'<main><h2>{t["jahre"]}</h2><div class="liste">{links}</div></main>'
               + fusszeile(t, lang, 1 if lang == "en" else 0))
-    return seite(t["start"], lang, inhalt, t, 1 if lang == "en" else 0)
+    titel = S_T(lang, "Year in the Sky – Himmelsjahr für Hobby-Astronomen in Norddeutschland",
+                "Year in the Sky – sky events for amateur astronomers in Northern Germany")
+    return seite(titel, lang, inhalt, t, 1 if lang == "en" else 0,
+                 kopf_meta(t["start_text"], "", "en/", lang))
+
+
+def sitemap(repo):
+    """sitemap.xml mit allen Seiten (DE/EN als Sprachfassungen) und robots.txt"""
+    import datetime as dt
+    heute = dt.date.today().isoformat()
+    paare = [("", "en/"), ("impressum/", "en/impressum/")]
+    paare += [(f"{p.name}/", f"{p.name}/en/") for p in sorted(repo.iterdir())
+              if p.is_dir() and re.fullmatch(r"\d{4}", p.name)]
+    z = ['<?xml version="1.0" encoding="UTF-8"?>',
+         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for de_, en_ in paare:
+        for eigen in (de_, en_):
+            z.append(f"<url><loc>{BASIS}{eigen}</loc><lastmod>{heute}</lastmod>"
+                     f'<xhtml:link rel="alternate" hreflang="de" href="{BASIS}{de_}"/>'
+                     f'<xhtml:link rel="alternate" hreflang="en" href="{BASIS}{en_}"/></url>')
+    z.append("</urlset>")
+    (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8")
+    (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8")
 
 
 def main():
@@ -456,6 +512,7 @@ def main():
         ordner.mkdir(parents=True, exist_ok=True)
         (ordner / "index.html").write_text(impressum(lang), encoding="utf-8")
     (repo / ".nojekyll").write_text("", encoding="utf-8")
+    sitemap(repo)
     print(f"{ziel}: {len(dateien)} Dateien, {len(karten)} Karten")
 
 

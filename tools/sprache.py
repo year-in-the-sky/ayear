@@ -134,6 +134,15 @@ class MitVorbehalt:
     def savefig(self, fig, *a, **k):
         if self.text:
             import textwrap
-            fig.text(0.5, 0.997, "\n".join(textwrap.wrap(self.text, 190)), ha="center", va="top",
-                     fontsize=7.5, color="#b00000")
+            zeilen = textwrap.wrap(self.text, int(fig.get_figwidth() * 15))
+            # oben einen Streifen freimachen: alle Achsen und Figurentexte nach unten zusammenschieben
+            h = (len(zeilen) * 7.5 * 1.35 + 8) / 72 / fig.get_figheight()
+            f = 1 - h
+            for ax in fig.axes:
+                p = ax.get_position()
+                ax.set_position([p.x0, p.y0 * f, p.width, p.height * f])
+            for t in fig.texts + ([fig._suptitle] if getattr(fig, "_suptitle", None) else []):
+                x, y = t.get_position()
+                t.set_position((x, y * f))
+            fig.text(0.5, 0.995, "\n".join(zeilen), ha="center", va="top", fontsize=7.5, color="#b00000")
         return self.pdf.savefig(fig, *a, **k)

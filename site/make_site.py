@@ -405,10 +405,10 @@ def fassung(d, lang, dateien):
 KARTEN_ORDNER = None
 
 
-def version(geo):
-    """Kurzer Inhalts-Hash als ?v=..., damit Browser (GitHub Pages: max-age 600) neue Kartendaten sofort laden"""
+def version(geo, ordner="karten"):
+    """Kurzer Inhalts-Hash als ?v=..., damit Browser (GitHub Pages: max-age 600) neue Daten sofort laden"""
     import hashlib
-    p = KARTEN_ORDNER / geo if KARTEN_ORDNER else None
+    p = KARTEN_ORDNER.parent / ordner / geo if KARTEN_ORDNER else None
     return hashlib.md5(p.read_bytes()).hexdigest()[:8] if p and p.exists() else "0"
 
 
@@ -441,19 +441,19 @@ def jahresseite(j, lang, dateien, karten, site):
             kml = fassung(kml, lang, dateien)
             geo = fassung(geo, lang, [g.replace(".kml", ".geojson") for g in dateien])
             h.append(f'<div class="karte-titel">{html.escape(tt)}</div><div id="k{i}" class="karte"></div>'
-                     f'<a href="{pfad}{kml}">{t["kml"]}</a>'
+                     f'<a href="{pfad}{kml}?v={version(kml, "dateien")}">{t["kml"]}</a>'
                      f'<script>karte("k{i}", "{kp}{geo}?v={version(geo)}");</script>')
     h.append(f'<h2>{t["ergebnisse"]}</h2><div class="liste">')
     for muster, tde, ten, bde, ben in DATEIEN:
         for d in dateien:
             if fnmatch.fnmatch(d, muster.format(j=j)) and not d.endswith("_EN.pdf"):
-                h.append(f'<div class="kachel"><a href="{pfad}{fassung(d, lang, dateien)}">{html.escape(tde if lang == "de" else ten)}</a>'
+                h.append(f'<div class="kachel"><a href="{pfad}{fassung(d, lang, dateien)}?v={version(fassung(d, lang, dateien), "dateien")}">{html.escape(tde if lang == "de" else ten)}</a>'
                          f'<p>{html.escape(bde if lang == "de" else ben)}</p></div>')
     h.append("</div>")
     pl = [(f"{k}_{j}.pdf", de_, en_) for k, de_, en_ in PLANETEN if f"{k}_{j}.pdf" in dateien]
     if pl:
         h.append(f'<h2>{t["planeten"]}</h2><p class="planeten">' + "".join(
-            f'<a href="{pfad}{fassung(d, lang, dateien)}">{html.escape(a if lang == "de" else b)}</a>'
+            f'<a href="{pfad}{fassung(d, lang, dateien)}?v={version(fassung(d, lang, dateien), "dateien")}">{html.escape(a if lang == "de" else b)}</a>'
             for d, a, b in pl) + "</p>")
     h.append("</main>" + fusszeile(t, lang, tiefe, f' {t["standort"]}: {html.escape(site)}.'))
     titel = S_T(lang, f"Himmelsjahr {j}: Finsternisse, Sternbedeckungen, Planeten, Kometen | Year in the Sky",

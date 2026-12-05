@@ -15,6 +15,10 @@
  *                                                                       und heller als grenzmag)
  *   bahn,<name>,,q,e,i,T_peri,H,n
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -120,6 +124,9 @@ static double sonne_h(SpiceDouble et)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     if (argc < 5) {
         fprintf(stderr, "Aufruf: comets <METAKERNEL> <JAHR> <STANDORT> <CometEls.txt> [grenzmag=12]\n");
         return 1;

@@ -279,10 +279,13 @@ def main():
     k.append("</Document></kml>")
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(k) + "\n")
+    ns = "N" if gr["lat"] >= 0 else "S"
     print(S.T(f"{a.out}: {len(mitte)} Punkte der Zentrallinie, größte Dauer {mmss(gr['dauer'])} "
-              f"bei {gr['lat']:.2f}, {gr['lon']:.2f} um {gr['t']:%H:%M:%S} UTC",
+              f"bei {abs(gr['lat']):.2f}° {ns}, {abs(gr['lon']):.2f}° {'O' if gr['lon'] >= 0 else 'W'} "
+              f"um {gr['t']:%H:%M:%S} UTC",
               f"{a.out}: {len(mitte)} points on the central line, greatest duration {mmss(gr['dauer'])} "
-              f"at {gr['lat']:.2f}, {gr['lon']:.2f} at {gr['t']:%H:%M:%S} UTC"))
+              f"at {abs(gr['lat']):.2f}° {ns}, {abs(gr['lon']):.2f}° {'E' if gr['lon'] >= 0 else 'W'} "
+              f"at {gr['t']:%H:%M:%S} UTC"))
 
 
 if __name__ == "__main__":

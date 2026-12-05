@@ -18,6 +18,10 @@
  *   phase,neumond|vollmond,utc   (Minimum/Maximum des Winkels Sonne-Mond, von der Erde)
  *   beleuchtung,,utc,,f    beleuchteter Anteil der Mondscheibe 0..1, taeglich 00:00 UTC
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -74,6 +78,9 @@ static void fenster_aus(SpiceCell *w, const char *art)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     SPICEDOUBLE_CELL(cnfine, 2);
     SPICEDOUBLE_CELL(sonne_oben, MAXWIN);
     SPICEDOUBLE_CELL(sonne2_oben, MAXWIN);

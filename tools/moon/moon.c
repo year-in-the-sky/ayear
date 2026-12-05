@@ -13,6 +13,10 @@
  * Neu-/Vollmond: Extrema der Elongation Sonne-Mond (von der Erde); Viertel: Elongation = 90 Grad.
  * d_geo vom Erdmittelpunkt, d_topo vom Standort (Mondradius aus PCK, LT+S).
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -58,6 +62,9 @@ static int zunehmend(SpiceDouble et) { return elongation(et + 600.0) > elongatio
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     SPICEDOUBLE_CELL(cnfine, 2);
     SPICEDOUBLE_CELL(res, MAXWIN);
     SpiceDouble et0, et1, et, a, b, radii[3];

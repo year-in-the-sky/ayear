@@ -26,6 +26,10 @@
  *       Planetenbedeckung, die irgendwo auf der Erde zu sehen ist, am Standort aber nicht (jede Sternhelligkeit der Liste)
  * Der Standort ist im Rahmen EARTH_FIXED = IAU_EARTH angebracht (kiel.tf): Kontaktzeiten auf wenige Sekunden.
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,9 +44,10 @@ static const char *KSPICE[] = {"MOON", "MERCURY", "VENUS", "4", "5", "6", "7", "
 static const double KRAD[] = {1737.4, 2439.7, 6051.8, 3389.5, 71492.0, 60268.0, 25559.0, 24764.0, 1188.3};
 #define NK 9
 
-static char ORT[64], TOPO[64];
+static char ORT[64], TOPO[72];
 static Stern *ST;
 static int NS;
+#define MOND_VMAX 8.5                   /* Mondbedeckungen nur bis zu dieser Helligkeit (Planeten: ganze Liste) */
 
 static void pruefe(const char *wo)
 {
@@ -222,8 +227,8 @@ static double rand_q(int k, int o, SpiceDouble et, const Punkt *q, double *hk, d
     return vsep_c(a, b) - rk - ro;
 }
 
-/* je Gitterpunkt kleinster Randabstand in tg +- 2 h (Goldener Schnitt auf 1 s); bedeckte Punkte als
-   pk,<KOERPER>,<utc_ereignis>,<objekt>,<g|f>,lon,lat,utc_mitte,h_koerper,h_sonne
+/* je Gitterpunkt kleinster Randabstand in tg +- 2 h (Goldener Schnitt auf 0,02 s); Punkte bis 600" ausserhalb als
+   pk,<KOERPER>,<utc_ereignis>,<objekt>,<g|f>,lon,lat,utc_mitte,h_koerper,h_sonne,randabstand_bogensekunden
    g = Welt 2 Grad, f = Norddeutschland/Daenemark 0,2 Grad (lon 2..20, lat 49,5..59) */
 static void bodenkarte(int k, int o, SpiceDouble tg, const char *schluessel)
 {
@@ -237,17 +242,20 @@ static void bodenkarte(int k, int o, SpiceDouble tg, const char *schluessel)
                 punkt(lo, la, &q);
                 SpiceDouble a = tg - 7200.0, b = tg + 7200.0, x1 = a + g * (b - a), x2 = b - g * (b - a);
                 double f1 = rand_q(k, o, x1, &q, NULL, NULL), f2 = rand_q(k, o, x2, &q, NULL, NULL);
-                while (b - a > 1.0) {
+                while (b - a > 0.02) {   /* fein, sonst Stufen in den Isochronen langsamer Ereignisse */
                     if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = a + g * (b - a); f1 = rand_q(k, o, x1, &q, NULL, NULL); }
                     else         { a = x1; x1 = x2; f1 = f2; x2 = b - g * (b - a); f2 = rand_q(k, o, x2, &q, NULL, NULL); }
                 }
                 SpiceDouble tm = 0.5 * (a + b);
                 double hk, hs;
-                if (rand_q(k, o, tm, &q, &hk, &hs) >= 0) continue;
+                /* alle Punkte mit Randabstand (Bogensekunden, < 0 = bedeckt), damit die Zonenraender als
+                   glatte Konturlinien interpoliert werden koennen; weit ausserhalb liegende Punkte entfallen */
+                double rq = rand_q(k, o, tm, &q, &hk, &hs) * dpr_c() * 3600.0;
+                if (rq > 600.0) continue;
                 char u[40];
-                et2utc_c(tm, "ISOC", 0, 40, u);
-                printf("pk,%s,%s,%s,%c,%.2f,%.2f,%s,%.1f,%.1f\n", KNAME[k], schluessel, oname(o), fein ? 'f' : 'g',
-                       lo, la, u, hk, hs);
+                et2utc_c(tm, "ISOC", 2, 40, u);
+                printf("pk,%s,%s,%s,%c,%.2f,%.2f,%s,%.1f,%.1f,%.2f\n", KNAME[k], schluessel, oname(o), fein ? 'f' : 'g',
+                       lo, la, u, hk, hs, rq);
             }
         pruefe("bodenkarte");
     }
@@ -358,6 +366,7 @@ static void suche(int k, SpiceDouble t0, SpiceDouble t1, double schritt)
         for (int o = 0; o < no; o++) {
             double b[3];
             if (o < NS ? o % TEILE != TEIL : TEIL != 0) continue;   /* Planet-Planet nur im Teil 0 */
+            if (k == 0 && o < NS && ST[o].v > MOND_VMAX) continue;   /* Mond: schwache Tycho-Sterne nicht */
             if (o < NS) stern(o, t, b);
             else if (o - NS > k) { vequ_c(us[o - NS], b); }
             else continue;
@@ -410,6 +419,9 @@ static int lese_sterne(const char *pfad)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     if (argc < 5) {
         fprintf(stderr, "Aufruf: occult <METAKERNEL> <JAHR> <STANDORT> <STERNE.csv> [k0-k1] [teil/teile]\n");
         return 1;

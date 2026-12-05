@@ -15,6 +15,7 @@ Momentaufnahmen und Bahnpunkte JD(UT) + Delta T uebergeben; die Sternzeit versch
 um 0,3 Grad, unsichtbar auf diesen Karten.
 """
 import argparse
+import concurrent.futures
 import datetime as dt
 import math
 import os
@@ -292,10 +293,17 @@ def main():
             jobs.append((png.stem, mondbahn(inc, f, png)))
     exe = sc / "bin" / ("starchart.bin")
     fehler = 0
-    for name, zeilen in jobs:
+
+    def zeichne(job):   # star-charter je Ansicht als eigener Prozess, parallel
+        name, zeilen = job
         sch = out / f"{name}.sch"
         sch.write_text("\n".join(zeilen) + "\n", encoding="utf-8", newline="\n")
-        r = subprocess.run([str(exe), str(sch)], cwd=sc / "examples", capture_output=True, text=True)
+        return name, subprocess.run([str(exe), str(sch)], cwd=sc / "examples", capture_output=True, text=True)
+
+    n = int(os.environ.get("AYEAR_JOBS", 0)) or max(1, (os.cpu_count() or 3) - 2)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=n) as pool:
+        ergebnisse = list(pool.map(zeichne, jobs))
+    for name, r in ergebnisse:
         ok = r.returncode == 0 and (out / f"{name}.png").exists()
         print(f"{name}: {'ok' if ok else S.T('FEHLER', 'ERROR')}")
         if not ok:

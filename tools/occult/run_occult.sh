@@ -11,7 +11,9 @@ exe="$here/occult"; [ -n "${MSYSTEM:-}" ] && exe="$exe.exe"
 if [ ! -x "$exe" ] || [ "$here/occult.c" -nt "$exe" ] || [ "$here/../eclipse/erdrot.h" -nt "$exe" ]; then
     gcc -O2 -std=gnu99 -Wall -I"$SPICE_ROOT/include" -I"$here/../eclipse" "$here/occult.c" "$SPICE_ROOT/lib/cspice.a" -lm -o "$exe"
 fi
-[ -f stars_occult.csv ] || python3 "$here/stars_prepare.py" "$SC" stars_occult.csv
+if [ ! -s stars_occult.csv ] || [ "$here/stars_prepare.py" -nt stars_occult.csv ]; then
+    python3 "$here/stars_prepare.py" "$SC" stars_occult.csv
+fi
 base="OCCULT_${SITE}_$YEAR"
 
 N=${AYEAR_JOBS:-$(( $(nproc) > 3 ? $(nproc) - 2 : 1 ))}

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-stars_prepare.py <STARCHARTER_DIR> <AUSGABE.csv> [--vmax 8.5] [--beta 18]
+stars_prepare.py <STARCHARTER_DIR> <AUSGABE.csv> [--vmax 9.0] [--tvmax 9.0] [--beta 18]
 
 Sternliste fuer occult.c aus den Katalogen, die star-charter schon geladen hat:
   Hipparcos (I/239, hip_main.dat.gz): Position ICRS zur Epoche J1991.25, Eigenbewegung, V
   Kostjuk-Kreuzindex (IV/27A):         Bayer/Flamsteed + Sternbild zu HIP
   IAU-WGSN-Namensliste:                Eigenname zu HIP
+  Tycho-2 (I/259):                     zusaetzlich Sterne ohne HIP-Nummer bis tvmax (fuer Planetenbedeckungen;
+                                       occult.c nimmt fuer den Mond weiter nur Sterne bis 8,5 mag)
 Nur Sterne bis vmax und mit |ekliptikaler Breite| <= beta (Mond bis 5,3 Grad + Parallaxe,
 Planeten bis ~8 Grad, Pluto 2027 bei -3 Grad; 18 Grad reicht mit Reserve).
 Ausgabe: hip,ra,dec,pmra,pmdec,v,name   (Grad, mas/a, mag; Epoche J1991.25)
@@ -33,8 +35,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sc")
     ap.add_argument("out")
-    ap.add_argument("--vmax", type=float, default=8.5)
+    ap.add_argument("--vmax", type=float, default=9.0)
     ap.add_argument("--beta", type=float, default=18.0)
+    ap.add_argument("--tvmax", type=float, default=9.0, help="Tycho-2-Sterne ohne HIP bis zu dieser V (0 = keine)")
     a = ap.parse_args()
     d = pathlib.Path(a.sc) / "data" / "stars"
 
@@ -80,7 +83,48 @@ def main():
             nm = " ".join(x for x in (eigen.get(hip), namen.get(hip)) if x) or f"HIP {hip}"
             o.write(f"{hip},{ra:.8f},{de:.8f},{pa:.2f},{pd:.2f},{v:.2f},{nm.replace(',', ' ')}\n")
             n += 1
-    print(f"{n} Sterne bis {a.vmax} mag, |beta| <= {a.beta} Grad -> {a.out}")
+        nt = tycho2(d / "tycho2", o, a.tvmax, a.beta) if a.tvmax > 0 else 0
+    print(f"{n} Hipparcos-Sterne bis {a.vmax} mag, {nt} Tycho-2-Sterne (ohne HIP) bis {a.tvmax} mag, "
+          f"|beta| <= {a.beta} Grad -> {a.out}")
+
+
+def tycho2(ordner, o, vmax, beta_max):
+    """Tycho-2 (I/259, tyc2.dat.NN.gz), nur Sterne ohne HIP-Nummer (die kommen aus Hipparcos).
+    Felder durch | getrennt: 0 TYC1 TYC2 TYC3, 1 pflag, 2 mRAdeg, 3 mDEdeg (ICRS, Epoche J2000), 4 pmRA*cos(dec),
+    5 pmDE (mas/a), 17 BT, 19 VT, 23 HIP, 24 RAdeg, 25 DEdeg (beobachtet, ~J1991). V = VT - 0,090 (BT - VT).
+    Ausgabe wie Hipparcos auf J1991.25 zurueckgerechnet; hip = 0."""
+    n = 0
+    for pf in sorted(ordner.glob("tyc2.dat.*.gz")):
+        with gzip.open(pf, "rt", encoding="latin-1") as f:
+            for z in f:
+                s = z.split("|")
+                if len(s) < 26 or s[23].strip():
+                    continue
+                try:
+                    vt = float(s[19])
+                except ValueError:
+                    continue
+                bt = float(s[17]) if s[17].strip() else None
+                v = vt - 0.090 * (bt - vt) if bt is not None else vt
+                if v > vmax:
+                    continue
+                if s[1].strip() == "X" or not s[2].strip():     # keine mittlere Position: beobachtete, ohne EB
+                    ra, de, pa, pd, jahre = float(s[24]), float(s[25]), 0.0, 0.0, 0.0
+                else:
+                    ra, de = float(s[2]), float(s[3])
+                    pa, pd = float(s[4] or 0), float(s[5] or 0)
+                    jahre = 2000.0 - 1991.25
+                    de0 = de
+                    de -= jahre * pd / 3.6e6
+                    ra -= jahre * pa / 3.6e6 / max(math.cos(math.radians(de0)), 1e-6)
+                r, dd = math.radians(ra), math.radians(de)
+                beta = math.asin(math.sin(dd) * math.cos(EPS) - math.cos(dd) * math.sin(EPS) * math.sin(r))
+                if abs(math.degrees(beta)) > beta_max:
+                    continue
+                t1, t2, t3 = s[0].split()
+                o.write(f"0,{ra % 360:.8f},{de:.8f},{pa:.2f},{pd:.2f},{v:.2f},TYC {int(t1)}-{int(t2)}-{int(t3)}\n")
+                n += 1
+    return n
 
 
 if __name__ == "__main__":

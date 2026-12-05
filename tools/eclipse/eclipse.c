@@ -20,8 +20,13 @@
  *   lokal,,utc,groesse,bedeckung,sonne_hoehe,sonne_az,dx,dy,r_sonne,r_mond
  *                                  Standort: dx/dy Mond relativ Sonne (dx = Azimut-Richtung, Grad)
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include "SpiceUsr.h"
 
@@ -29,6 +34,9 @@
 static SpiceDouble RE, RP, RM, RS;
 static const char *ORT;
 static char TOPO[64];
+/* Aufteilung des Sonnenfinsternis-Rasters auf Prozesse: dieser Prozess rechnet die Breitenreihen r mit
+   r % RTN == RT; Teile RT > 0 geben nur ihre Rasterzeilen aus */
+static int RT = 0, RTN = 1;
 
 static void pruefe(const char *wo)
 {
@@ -84,6 +92,19 @@ static double gamma_(SpiceDouble et, double *umbra_km, double *pen_km)
     return vnorm_c(d) / RE;
 }
 static double ga(SpiceDouble et) { return gamma_(et, NULL, NULL); }
+/* Vorzeichen von gamma wie bei NASA/Besselschen Elementen: + wenn die Schattenachse noerdlich am Erdmittelpunkt
+   vorbeigeht (Lage der Achse relativ zum Erdmittelpunkt, Nordrichtung = J2000-Pol, genau genug fuers Vorzeichen) */
+static double gamma_vz(SpiceDouble et)
+{
+    SpiceDouble m[3], s[3], a[3], tmp[3], d[3];
+    pos("MOON", et, "J2000", "EARTH", m);
+    pos("SUN", et, "J2000", "EARTH", s);
+    vsub_c(m, s, a);
+    vhat_c(a, a);
+    vscl_c(vdot_c(m, a), a, tmp);       /* Fusspunkt der Achse (durch den Mond) naechst dem Erdmittelpunkt */
+    vsub_c(m, tmp, d);                  /* Achse relativ zum Erdmittelpunkt */
+    return d[2] >= 0 ? 1.0 : -1.0;
+}
 
 static SpiceDouble minimum(double (*f)(SpiceDouble), SpiceDouble a, SpiceDouble b)
 {
@@ -131,6 +152,7 @@ static void kontakt(const char *name, SpiceDouble et)
 static void mondfinsternis(SpiceDouble tv)
 {
     SpiceChar s[40];
+    if (RT > 0) return;                 /* Rasterteile gibt es nur bei Sonnenfinsternissen */
     SpiceDouble tm = minimum(th, tv - 43200.0, tv + 43200.0);
     Mondgeo g = mondgeo(tm);
     double umag = (g.f2 + g.sm - g.theta) / (2 * g.sm);
@@ -346,7 +368,9 @@ static double randmax(SpiceDouble rt, Ort *o)
 static void raster(SpiceDouble p1, SpiceDouble p4)
 {
     SpiceChar s[40];
+    int reihe = 0;
     for (double lat = -88.0; lat <= 88.0; lat += RASTER)
+        if (reihe++ % RTN == RT)
         for (double lon = -180.0; lon < 180.0; lon += RASTER) {
             Ort o;
             ort_geo(lon, lat, &o);
@@ -385,12 +409,17 @@ static void sonnenfinsternis(SpiceDouble tn)
     double ukm, pkm, lon, lat;
     SpiceDouble tm = minimum(ga, tn - 43200.0, tn + 43200.0);
     double g = gamma_(tm, &ukm, &pkm);
+    if (RT > 0) {                       /* nur ein Teil des Rasters */
+        if (g >= 1.0 + pkm / RE) return;
+        raster(halbschatten_grenze(tm, tm - 5 * 3600.0), halbschatten_grenze(tm, tm + 5 * 3600.0));
+        return;
+    }
     utc(tm, s);
     printf("pruef,neumond,%s,%.4f\n", s, g);
     if (g >= 1.0 + pkm / RE) return;
     int zentral = achse_erde(tm, &lon, &lat);
     const char *typ = !zentral ? "partiell" : ukm > 0 ? "total" : "ringfoermig";
-    printf("sofi,%s,%s,%.4f,%.1f\n", typ, s, g, ukm);
+    printf("sofi,%s,%s,%.4f,%.1f\n", typ, s, g * gamma_vz(tm), ukm);
     if (zentral) {
         for (SpiceDouble t = tm - 4 * 3600.0; t <= tm + 4 * 3600.0; t += 60.0)
             if (achse_erde(t, &lon, &lat)) {
@@ -433,6 +462,9 @@ static void sonnenfinsternis(SpiceDouble tn)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     SPICEDOUBLE_CELL(cnfine, 2);
     SPICEDOUBLE_CELL(res, MAXWIN);
     SpiceDouble et0, et1, a, b, r[3];
@@ -458,13 +490,31 @@ int main(int argc, char **argv)
     pruefe("str2et");
     wninsd_c(et0, et1, &cnfine);
 
-    printf("ereignis,art,utc,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10\n");
+    /* optional 4. Argument (fuer parallele Prozesse, CSPICE ist nicht threadsicher):
+       "anzahl"  je Kandidat (Neu- und Vollmond) eine Zeile "j s" (Sonnenfinsternis, Raster teilbar) oder "j -";
+       "j"       nur Kandidat j;  "j/r/n"  nur Kandidat j, Rasterteil r von n (Teile r > 0 nur Rasterzeilen).
+       Kopfzeile nur bei j = 0, r = 0. */
+    int nur = -1, zaehlen = 0, j = 0;
+    if (argc > 4) {
+        if (!strcmp(argv[4], "anzahl")) zaehlen = 1;
+        else if (sscanf(argv[4], "%d/%d/%d", &nur, &RT, &RTN) < 3) { RT = 0; RTN = 1; }
+        if (RTN < 1 || RT < 0 || RT >= RTN) { fprintf(stderr, "Rasterteil ungueltig: %s\n", argv[4]); return 2; }
+    }
+    if (!zaehlen && nur <= 0 && RT == 0) printf("ereignis,art,utc,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10\n");
     for (int k = 0; k < 2; k++) {
         gfsep_c("MOON", "POINT", " ", "SUN", "POINT", " ", "LT+S", "EARTH",
                 k == 0 ? "LOCMIN" : "LOCMAX", 0.0, 0.0, 5 * 86400.0, MAXWIN, &cnfine, &res);
         pruefe("gfsep");
         n = wncard_c(&res);
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < n; i++, j++) {
+            if (zaehlen) {
+                wnfetd_c(&res, i, &a, &b);
+                double ukm = 0, pkm = 0, g = 9.0;
+                if (k == 0) g = gamma_(minimum(ga, a - 43200.0, a + 43200.0), &ukm, &pkm);
+                printf("%d %s\n", j, k == 0 && g < 1.0 + pkm / RE ? "s" : "-");
+                continue;
+            }
+            if (nur >= 0 && j != nur) continue;
             wnfetd_c(&res, i, &a, &b);
             if (k == 0) sonnenfinsternis(a); else mondfinsternis(a);
         }

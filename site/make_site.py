@@ -135,6 +135,9 @@ def impressum(lang):
     if de:
         text = (f"<h2>Impressum</h2><p>Year in the Sky (Himmelsjahr) ist ein privates, nicht-kommerzielles Projekt "
                 f"für Hobby-Astronomen.</p><p>Verantwortlich: Prof. Thomas Rinder, {haw}, Sternwarte.</p>"
+                "<p>Ich unterrichte numerische Mathematik und Physik. Weitere Konstellationen und Berechnungen "
+                "führe ich auf Anfrage gerne durch, zum Beispiel für andere Standorte, besondere Ereignisse "
+                "oder Satellitenbahnen.</p>"
                 f"<p>Kontakt: über die Issues des Quellcode-Repositorys, {issues}.</p>"
                 "<h2>Lizenzen</h2>"
                 '<p>Ergebnisse (PDFs, KML, Karten und Texte dieser Seite): '
@@ -152,6 +155,8 @@ def impressum(lang):
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
                 f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
+                "<p>I teach numerical mathematics and physics. I am happy to compute further constellations "
+                "and events on request, for example for other locations, special events or satellite orbits.</p>"
                 f"<p>Contact: via the issues of the source code repository, {issues}.</p>"
                 "<h2>Licences</h2>"
                 '<p>Results (PDFs, KML, maps and the text of this site): '
@@ -199,6 +204,7 @@ footer a{color:#1747a6}
 .text th{background:#e8ecf4}
 .lbl{background:rgba(255,255,255,.75);border:none;box-shadow:none;font-size:11px;padding:0 3px;color:#222}
 .lbl:before{display:none}
+.lbl.zeit{color:#7a4b00;background:rgba(255,255,255,.6)}
 .hinweis{background:#fff6db;border:1px solid #ecd9a0;padding:.5rem .8rem;border-radius:6px}
 """
 
@@ -214,9 +220,17 @@ function karte(id, url){
     d.ordner.forEach((o, i) => {
       const g = L.geoJSON(o.geojson, {
         style: f => ({color: f.properties.farbe || '#333', weight: f.properties.breite ?? 1.5, stroke: f.properties.breite !== 0,
+                      dashArray: (f.properties.stil || '').includes('weg') ? '6 5' : null,
                       fillColor: f.properties.flaeche || f.properties.farbe, fillOpacity: f.properties.deckkraft || 0}),
         pointToLayer: (f, ll) => {
           const st = f.properties.stil || '';
+          if (st.startsWith('lbl')) {        // reine Beschriftung (z. B. Uhrzeit an einer Linie)
+            const mk = L.circleMarker(ll, {radius: 0, stroke: false, fillOpacity: 0, interactive: false});
+            mk.bindTooltip(f.properties.name, {permanent: true, direction: 'center', className: 'lbl zeit'});
+            mk.zmin = st === 'lbl_f' ? 7 : null;
+            labels.push(mk);
+            return mk;
+          }
           const mk = st.includes('max') || st.includes('best')
             ? L.marker(ll)
             : L.circleMarker(ll, {radius: 3, color: '#222', weight: 1, fillOpacity: .8});
@@ -238,7 +252,7 @@ function karte(id, url){
     });
     m.fitBounds(gesamt || [[20, -30], [65, 40]]);
     const zeige = () => labels.forEach(l => { const t = l.getTooltip(); if (!t) return;
-      if (m.getZoom() >= (d.label_zoom || 5)) l.openTooltip(); else l.closeTooltip(); });
+      if (m.getZoom() >= (l.zmin || d.label_zoom || 5)) l.openTooltip(); else l.closeTooltip(); });
     m.on('zoomend overlayadd', zeige); zeige();
   });
 }
@@ -290,7 +304,9 @@ def kml_zu_karte(pfad, ohne=()):
         prop = dict(name=name, beschreibung=beschr, stil=stil, **stile.get(stil, {}))
         g = None
         if pm.find(".//k:Polygon", NS) is not None:
-            g = {"type": "Polygon", "coordinates": [koords(pm.find(".//k:Polygon//k:coordinates", NS).text)]}
+            pg = pm.find(".//k:Polygon", NS)
+            ringe = [pg.find("k:outerBoundaryIs//k:coordinates", NS)] + pg.findall("k:innerBoundaryIs//k:coordinates", NS)
+            g = {"type": "Polygon", "coordinates": [koords(r.text) for r in ringe]}
         elif pm.find(".//k:LineString", NS) is not None:
             g = {"type": "LineString", "coordinates": koords(pm.find(".//k:LineString/k:coordinates", NS).text)}
         elif pm.find(".//k:Point", NS) is not None:
@@ -495,7 +511,7 @@ def main():
     for d in dateien:
         if d.startswith("OCCULT_") and d.endswith("_Planeten.kml"):
             k = kml_zu_karte(quelle / d)
-            k["label_zoom"] = 7
+            k["label_zoom"] = 3
             for i, o in enumerate(k["ordner"]):          # Standort und erstes Ereignis an, Rahmen um dessen Zone
                 o["rahmen"] = i == 1
                 o["sichtbar"] = i <= 1

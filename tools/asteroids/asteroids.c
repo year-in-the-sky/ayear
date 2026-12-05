@@ -20,6 +20,10 @@
  * (astrometrisch) mal Entfernung. Genauigkeit: Bahn (aktuelle JPL-Loesung) und Tycho-2-Orte (~0,06" + Eigenbewegung)
  * zusammen ~50-150 km in der Lage des Pfades: die Liste nennt Kandidaten, keine Garantie.
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -217,6 +221,9 @@ static void lese_sterne(const char *pfad)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     if (argc < 6) {
         fprintf(stderr, "Aufruf: asteroids <MK> <JAHR> <STANDORT> <ORDNER> bahn|<STERNE.csv> [abstand_km] [teil/teile]\n");
         return 1;

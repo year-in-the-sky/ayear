@@ -11,6 +11,10 @@
  * (IAU_EARTH weicht ~10 km ab). Mondrandprofil und Gelaendehoehe sind nicht beruecksichtigt (Hoehe 0, glatter
  * Mond mit IAU-Radius): an den Grenzen sind deshalb ~1-2 km Unsicherheit einzuplanen.
  */
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,6 +150,9 @@ static void linie_aus(const char *name, int seite, double s)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);   /* Zeilenende LF wie unter Linux, nicht CRLF (MinGW) */
+#endif
     if (argc < 3) { fprintf(stderr, "Aufruf: zone <MK> <UTC> [schritt_s] | zone <MK> <UTC> raster [schritt] [lon0 lon1 lat0 lat1]\n"); return 2; }
     erract_c("SET", 0, "RETURN");
     errprt_c("SET", 0, "NONE");

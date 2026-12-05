@@ -163,12 +163,12 @@ def seite_uebersicht(pdf, fin, year, site):
     fig.text(0.05, 0.25,
              S.T("Geprüft: alle 13 Neumonde und 12 Vollmonde des Jahres (Kegelmodell mit NAIF SPICE, DE442).\n"
                  "Mondschatten um 2 % vergrößert (Chauvenet); NASA/Espenak rechnet nach Danjon, die Größen weichen um wenige Hundertstel ab.\n"
-                 "γ: kleinster Abstand der Schattenachse vom Erdmittelpunkt in Erdradien. Zeiten am Standort in gesetzlicher Zeit.\n"
-                 "ENTWURF – Detailgrafiken (Sternhimmel während der Totalität, Karten mit Küsten) folgen mit star-charter.",
+                 "γ: kleinster Abstand der Schattenachse vom Erdmittelpunkt in Erdradien, positiv nördlich, negativ südlich\n"
+                 "(wie bei NASA/Espenak). Zeiten am Standort in gesetzlicher Zeit.",
                  "Checked: all 13 new moons and 12 full moons of the year (cone model with NAIF SPICE, DE442).\n"
                  "Shadow enlarged by 2 % (Chauvenet); NASA/Espenak use Danjon's method, magnitudes differ by a few hundredths.\n"
-                 "γ: least distance of the shadow axis from Earth's centre in Earth radii. Times at the site in civil time.\n"
-                 "DRAFT – detail graphics (sky during totality, maps with coastlines) to follow with star-charter."),
+                 "γ: least distance of the shadow axis from Earth's centre in Earth radii, positive north, negative south\n"
+                 "(as NASA/Espenak). Times at the site in civil time."),
              fontsize=9.5, color="#333333", va="top")
     pdf.savefig(fig)
     plt.close(fig)

@@ -23,7 +23,7 @@ sys.path.insert(0, str(hier))
 sys.path.insert(0, str(hier.parent))
 sys.path.insert(0, str(hier.parent / "asteroids"))
 import sprache as S  # noqa: E402
-from plot_occult import PLANETEN, de, lokal, objname, parse, sicht  # noqa: E402
+from plot_occult import PLANETEN, de, lokal, objname, parse, sicht, sonne_max  # noqa: E402
 from plot_asteroids import KIEL, STAEDTE, VERSATZ, kreis, km_ab, ort, richtung  # noqa: E402
 
 FEIN = (2.0, 20.0, 49.5, 59.0)      # Ausschnitt des feinen Gitters (lon0, lon1, lat0, lat1)
@@ -41,7 +41,7 @@ def lese_karten(pfad):
                 continue
             if r[0] in ("bed", "welt") and r[1] != "MOND":
                 ev[(r[1], r[2])] = dict(k=r[1], t=parse(r[2]), obj=objname(r[3]), planet=r[3] in PLANETEN,
-                                        v=float(r[4]) if r[4] else None, art=r[0], punkte=[],
+                                        v=float(r[4]) if r[4] else None, art=r[0], punkte=[], alle=[],
                                         t1=parse(r[5]) if r[0] == "bed" else None,
                                         t2=parse(r[6]) if r[0] == "bed" else None)
             elif r[0] == "pk":
@@ -51,7 +51,12 @@ def lese_karten(pfad):
         if e is None:
             continue
         lo, la = float(r[5]), float(r[6])
-        q = dict(gitter=r[4], lon=lo, lat=la, t=parse(r[7]), hk=float(r[8]), hs=float(r[9]))
+        # Randabstand in Bogensekunden (< 0 bedeckt); aeltere CSV ohne diese Spalte enthalten nur bedeckte Punkte
+        q = dict(gitter=r[4], lon=lo, lat=la, t=parse(r[7]), hk=float(r[8]), hs=float(r[9]),
+                 rq=float(r[10]) if len(r) > 10 else -1.0)
+        e["alle"].append(q)
+        if q["rq"] >= 0:
+            continue
         q["ok"] = sicht(q["hk"], q["hs"], e["v"], e["planet"]) is not None
         q["d"] = km_ab(KIEL[0], KIEL[1], lo, la)
         e["punkte"].append(q)
@@ -106,65 +111,220 @@ def ort_txt(q):
     return f"{la}, {lo}"
 
 
-def streifen(punkte, w):
-    """benachbarte Gitterzellen gleicher Klasse je Breitenreihe zu Rechtecken zusammenfassen"""
-    reihen = {}
-    for q in punkte:
-        reihen.setdefault(round(q["lat"], 2), []).append(q)
-    out = []
-    for la, rq in sorted(reihen.items()):
-        rq.sort(key=lambda q: q["lon"])
-        lauf = None
-        for q in rq:
-            if lauf and q["ok"] == lauf[2] and abs(q["lon"] - lauf[1] - w) < w / 4:
-                lauf[1] = q["lon"]
-            else:
-                if lauf:
-                    out.append(tuple(lauf) + (la,))
-                lauf = [q["lon"], q["lon"], q["ok"]]
-        if lauf:
-            out.append(tuple(lauf) + (la,))
-    # (lon_links, lon_rechts, ok, lat) als Zellraender
-    return [(a - w / 2, b + w / 2, ok, la - w / 2, la + w / 2) for a, b, ok, la in out]
+def achsen(g):
+    """Gitterachsen wie die Schleifen in occult.c: (lons, lats) als Listen"""
+    w = W[g]
+    lo0, lo1, la0, la1 = (-180.0, 178.0, -88.0, 88.0) if g == "g" else FEIN
+    n_lo = int(math.floor((lo1 - lo0) / w + 1e-6)) + 1
+    n_la = int(math.floor((la1 - la0) / w + 1e-6)) + 1
+    return [lo0 + i * w for i in range(n_lo)], [la0 + i * w for i in range(n_la)]
 
 
-def isochronen(e):
-    """Linien gleicher Bedeckungsmitte im feinen Gitter: [(Ortszeit-Text, [Segment, ...]), ...]"""
+def felder(e, g):
+    """Felder auf dem Gitter g: lons, lats, Q (Randabstand in Bogensekunden, < 0 bedeckt), M (Reserve der
+    Beobachtbarkeit in Grad, >= 0 beobachtbar), T (Minuten nach dem Ereignis, nur wo bedeckt). Das Weltgitter
+    bekommt eine Spalte bei 180 Grad (Kopie von -180), damit die Flaechen an der Datumsgrenze schliessen."""
     import numpy as np
-    import matplotlib.pyplot as plt
-    fein = [q for q in e["punkte"] if q["gitter"] == "f"]
-    if len(fein) < 4:
+    lons, lats = achsen(g)
+    w = W[g]
+    Q = np.full((len(lats), len(lons)), 600.0)
+    M = np.full_like(Q, -90.0)
+    T = np.full_like(Q, np.nan)
+    smax = sonne_max(e["v"], e["planet"])
+    for q in e["alle"]:
+        if q["gitter"] != g:
+            continue
+        i, j = round((q["lat"] - lats[0]) / w), round((q["lon"] - lons[0]) / w)
+        if 0 <= i < len(lats) and 0 <= j < len(lons):
+            Q[i, j] = q["rq"]
+            M[i, j] = min(q["hk"] - 5.0, smax - q["hs"])
+            if q["rq"] < 0:
+                T[i, j] = (q["t"] - e["t"]).total_seconds() / 60.0
+    if g == "g":
+        lons = lons + [180.0]
+        Q, M, T = (np.hstack([F, F[:, :1]]) for F in (Q, M, T))
+    return np.array(lons), np.array(lats), Q, M, T
+
+
+def flaechen(lons, lats, F):
+    """Gebiet F < 0 als Polygone (je Polygon: [aussen, loch, ...], Ringe als [(lon, lat), ...])"""
+    import numpy as np
+    import contourpy
+    if not (F < 0).any():
         return []
-    lons = np.round(np.arange(FEIN[0], FEIN[1] + 1e-6, W["f"]), 2)
-    lats = np.round(np.arange(FEIN[2], FEIN[3] + 1e-6, W["f"]), 2)
-    t0 = e["t"]
-    z = np.full((len(lats), len(lons)), np.nan)
-    ix = {v: i for i, v in enumerate(lons)}
-    iy = {v: i for i, v in enumerate(lats)}
-    for q in fein:
-        i, j = iy.get(round(q["lat"], 2)), ix.get(round(q["lon"], 2))
-        if i is not None and j is not None:
-            z[i, j] = (q["t"] - t0).total_seconds() / 60.0
-    if np.all(np.isnan(z)):
-        return []
-    lo, hi = np.nanmin(z), np.nanmax(z)
-    schritt = next(s for s in (1, 2, 5, 10, 15, 30, 60) if (hi - lo) / s <= 8)
-    # volle Minuten der Ortszeit
-    m0 = t0.minute + t0.second / 60
-    stufen = [x - m0 for x in range(int(math.floor((lo + m0) / schritt) * schritt),
-                                    int(math.ceil((hi + m0) / schritt) * schritt) + 1, schritt)]
-    if len(stufen) < 1:
-        return []
-    fig = plt.figure()
-    cs = fig.add_subplot().contour(lons, lats, np.ma.masked_invalid(z), levels=sorted(set(stufen)))
+    cg = contourpy.contour_generator(lons, lats, F, fill_type="OuterOffset")
+    pts, offs = cg.filled(-1e12, 0.0)
     out = []
+    for p, o in zip(pts, offs):
+        ringe = [[(float(x), float(y)) for x, y in p[o[i]:o[i + 1]]] for i in range(len(o) - 1)]
+        ringe = [r for r in ringe if len(r) >= 4]
+        if ringe:
+            out.append(ringe)
+    return out
+
+
+def zonen(lons, lats, Q, M):
+    """(grau, gruen): bedeckt, aber nicht beobachtbar (Q < 0 und M < 0) bzw. beobachtbar (Q < 0 und M >= 0)"""
+    import numpy as np
+    s = Q / 60.0                                   # Bogenminuten, grob vergleichbar mit Grad Hoehe
+    return flaechen(lons, lats, np.maximum(s, M)), flaechen(lons, lats, np.maximum(s, -M - 1e-6))
+
+
+def _clip(ring, xmin, xmax, ymin, ymax):
+    """Sutherland-Hodgman: Ring auf ein achsenparalleles Rechteck (Grenzen duerfen unendlich sein)"""
+    def schnitt(a, b, achse, wert):
+        t = (wert - a[achse]) / (b[achse] - a[achse])
+        return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+    pts = ring[:-1] if ring and ring[0] == ring[-1] else ring
+    for achse, wert, innen in ((0, xmin, lambda p: p[0] >= xmin), (0, xmax, lambda p: p[0] <= xmax),
+                               (1, ymin, lambda p: p[1] >= ymin), (1, ymax, lambda p: p[1] <= ymax)):
+        if math.isinf(wert) or not pts:
+            continue
+        neu = []
+        for k, b in enumerate(pts):
+            a = pts[k - 1]
+            if innen(b):
+                if not innen(a):
+                    neu.append(schnitt(a, b, achse, wert))
+                neu.append(b)
+            elif innen(a):
+                neu.append(schnitt(a, b, achse, wert))
+        pts = neu
+    return pts + pts[:1] if len(pts) >= 3 else []
+
+
+def ohne_box(polys, box):
+    """Polygone ohne das Rechteck box (lon_l, lon_r, lat_u, lat_o): in vier konvexen Teilgebieten zugeschnitten"""
+    bl, br, bu, bo = box
+    inf = math.inf
+    teile = ((-inf, bl, -inf, inf), (br, inf, -inf, inf), (bl, br, -inf, bu), (bl, br, bo, inf))
+    out = []
+    for ringe in polys:
+        for t in teile:
+            aussen = _clip(ringe[0], *t)
+            if not aussen:
+                continue
+            out.append([aussen] + [r for r in (_clip(h, *t) for h in ringe[1:]) if r])
+    return out
+
+
+def box_fein():
+    """Rechteck, das das feine Gitter abdeckt (Zellraender)"""
+    lons, lats = achsen("f")
+    h = W["f"] / 2
+    return lons[0] - h, lons[-1] + h, lats[0] - h, lats[-1] + h
+
+
+def _linien_ohne_box(segs, box):
+    """Polylinien ohne die Teile im Rechteck box (Liang-Barsky je Strecke)"""
+    bl, br, bu, bo = box
+    out = []
+    for s in segs:
+        akt = []
+        for a, b in zip(s[:-1], s[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            t0, t1 = 0.0, 1.0
+            for p, q in ((-dx, a[0] - bl), (dx, br - a[0]), (-dy, a[1] - bu), (dy, bo - a[1])):
+                if p == 0:
+                    if q < 0:
+                        t0, t1 = 1.0, 0.0
+                else:
+                    r = q / p
+                    if p < 0:
+                        t0 = max(t0, r)
+                    else:
+                        t1 = min(t1, r)
+            pt = lambda t: (a[0] + t * dx, a[1] + t * dy)   # noqa: E731
+            if t0 >= t1:                                 # Strecke ganz ausserhalb
+                if not akt:
+                    akt = [tuple(a)]
+                akt.append(tuple(b))
+                continue
+            if t0 > 0:
+                if not akt:
+                    akt = [tuple(a)]
+                akt.append(pt(t0))
+            if len(akt) > 1:
+                out.append(akt)
+            akt = [pt(t1), tuple(b)] if t1 < 1 else []
+        if len(akt) > 1:
+            out.append(akt)
+    return out
+
+
+SCHRITTE = (1, 2, 5, 10, 15, 30, 60, 120)
+
+
+def isochronen(e, mit_welt=True):
+    """Linien gleicher Bedeckungsmitte (volle Minuten der Ortszeit):
+    [(Ortszeit-Text, gitter, [Segment, ...]), ...]; Welt ohne das feine Gebiet, dort das feine Gitter mit
+    gleichen und, wo das Gebiet klein ist, zusaetzlichen Zwischenlinien."""
+    import numpy as np
+    import contourpy
     import datetime as dt
-    for lev, segs in zip(cs.levels, cs.allsegs):
-        segs = [s for s in segs if len(s) > 1]
-        if segs:
-            lt, zn = lokal(t0 + dt.timedelta(minutes=float(lev)))
-            out.append((f"{lt:%H:%M} {S.zone_name(zn)}", segs))
-    plt.close(fig)
+    t0 = e["t"]
+    m0 = t0.minute + t0.second / 60
+
+    def stufen(T, schritt):
+        lo, hi = np.nanmin(T), np.nanmax(T)
+        return [x - m0 for x in range(int(math.floor((lo + m0) / schritt) * schritt),
+                                      int(math.ceil((hi + m0) / schritt) * schritt) + 1, schritt)]
+
+    def linien(lons, lats, T, levels):
+        cg = contourpy.contour_generator(lons, lats, np.ma.masked_invalid(T))
+        return [(lev, [[(float(x), float(y)) for x, y in s] for s in cg.lines(lev) if len(s) > 1]) for lev in levels]
+
+    def text(lev):
+        lt, zn = lokal(t0 + dt.timedelta(minutes=float(lev)))
+        return f"{lt:%H:%M} {S.zone_name(zn)}"
+
+    out = []
+    netz = {}
+    for g in ("g", "f") if mit_welt else ("f",):
+        lons, lats, Q, M, T = felder(e, g)
+        if np.isfinite(T).sum() >= 4:
+            netz[g] = (lons, lats, T)
+    sw = None
+    if "g" in netz:
+        T = netz["g"][2]
+        sw = next((s for s in SCHRITTE if (np.nanmax(T) - np.nanmin(T)) / s <= 10), SCHRITTE[-1])
+        for lev, segs in linien(*netz["g"], stufen(T, sw)):
+            segs = _linien_ohne_box(segs, box_fein()) if "f" in netz else segs
+            if segs:
+                out.append((text(lev), "g", segs))
+    if "f" in netz:
+        T = netz["f"][2]
+        kand = [s for s in SCHRITTE if sw is None or sw % s == 0]
+        sf = next((s for s in kand if (np.nanmax(T) - np.nanmin(T)) / s <= 8), kand[-1])
+        for lev, segs in linien(*netz["f"], stufen(T, sf)):
+            if segs:
+                out.append((text(lev), "f", segs))
+    return out
+
+
+def grosskreis(a, b, n=64):
+    """Punkte auf dem Grosskreis von a nach b (lon, lat in Grad), Laengen stetig (auch ueber 180 Grad)"""
+    def v(p):
+        lo, la = map(math.radians, p)
+        return (math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la))
+    va, vb = v(a), v(b)
+    w = math.acos(max(-1.0, min(1.0, sum(x * y for x, y in zip(va, vb)))))
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        if w < 1e-9:
+            p = va
+        else:
+            fa, fb = math.sin((1 - t) * w) / math.sin(w), math.sin(t * w) / math.sin(w)
+            p = tuple(fa * x + fb * y for x, y in zip(va, vb))
+        lo = math.degrees(math.atan2(p[1], p[0]))
+        la = math.degrees(math.atan2(p[2], math.hypot(p[0], p[1])))
+        if out:
+            while lo - out[-1][0] > 180:
+                lo -= 360
+            while lo - out[-1][0] < -180:
+                lo += 360
+        out.append((lo, la))
     return out
 
 
@@ -204,21 +364,28 @@ def titel(e):
                f"{p} occults {e['obj']}{v} on {S.datum(lt)} at about {lt:%H:%M} {S.zone_name(zn)}")
 
 
+def zone_zeichnen(ax, fl, gruen, grau, alpha):
+    """Bedeckungszone als glatte Flaechen (Konturen der Randabstands- und Beobachtbarkeitsfelder)"""
+    import numpy as np
+    lons, lats, Q, M, _ = fl
+    s = Q / 60.0
+    for F, farbe in ((np.maximum(s, M), grau), (np.maximum(s, -M - 1e-6), gruen)):
+        if (F < 0).any():
+            ax.contourf(lons, lats, F, levels=[-1e12, 0], colors=[farbe], alpha=alpha, zorder=2, antialiased=True)
+
+
 def seite_karte(pdf, e, radius, site):
     import matplotlib.pyplot as plt
-    from matplotlib.patches import Rectangle
     fig = plt.figure(figsize=(11.69, 8.27))
     fig.suptitle(titel(e), fontsize=14)
     gruen, grau = "#2ca02c", "#999999"
     # Umkreis, feines Gitter
     ax = fig.add_axes([0.04, 0.07, 0.58, 0.84])
     kueste(ax, (-5, 30, 44, 64))
-    fein = [q for q in e["punkte"] if q["gitter"] == "f"]
-    for a, b, ok, la0, la1 in streifen(fein, W["f"]):
-        ax.add_patch(Rectangle((a, la0), b - a, la1 - la0, color=gruen if ok else grau, alpha=0.35, lw=0, zorder=2))
-    for txt, segs in isochronen(e):
+    zone_zeichnen(ax, felder(e, "f"), gruen, grau, 0.35)
+    for txt, _, segs in isochronen(e, mit_welt=False):
         for s in segs:
-            ax.plot(s[:, 0], s[:, 1], color="#7a4b00", lw=0.8, zorder=3)
+            ax.plot([p[0] for p in s], [p[1] for p in s], color="#7a4b00", lw=0.8, zorder=3)
         s = max(segs, key=len)
         m = s[len(s) // 2]
         ax.annotate(txt, (m[0], m[1]), fontsize=7.5, color="#7a4b00", ha="center", va="center", zorder=6,
@@ -246,11 +413,14 @@ def seite_karte(pdf, e, radius, site):
     # Weltkarte, grobes Gitter
     aw = fig.add_axes([0.66, 0.55, 0.32, 0.32])
     kueste(aw, grenzen=False)
-    for a, b, ok, la0, la1 in streifen([q for q in e["punkte"] if q["gitter"] == "g"], W["g"]):
-        aw.add_patch(Rectangle((a, la0), b - a, la1 - la0, color=gruen if ok else grau, alpha=0.45, lw=0, zorder=2))
+    zone_zeichnen(aw, felder(e, "g"), gruen, grau, 0.45)
     aw.plot(*KIEL, "s", ms=4, color="#1f2f8f", zorder=5)
     if e.get("bester_welt"):
-        aw.plot(e["bester_welt"]["lon"], e["bester_welt"]["lat"], "*", ms=10, color="#d62728", zorder=6)
+        b = e["bester_welt"]
+        gk = grosskreis(KIEL, (b["lon"], b["lat"]))
+        for versatz in (0, 360, -360):    # ueber die Datumsgrenze hinweg auf beiden Seiten zeichnen
+            aw.plot([p[0] + versatz for p in gk], [p[1] for p in gk], color="#d62728", lw=0.8, zorder=4)
+        aw.plot(b["lon"], b["lat"], "*", ms=10, color="#d62728", zorder=6)
     aw.set_xlim(-180, 180)
     aw.set_ylim(-90, 90)
     aw.set_aspect("equal")
@@ -284,10 +454,10 @@ def seite_karte(pdf, e, radius, site):
     fig.text(0.66, 0.47, "\n".join(zeilen), fontsize=9.5, va="top", linespacing=1.45)
     hinweis = S.T("Gitter 0,2° (Karte links) bzw. 2° (Weltkarte); je Ort die Mitte der Bedeckung. Ein- und Austritt "
                   "liegen je nach Planetengröße Sekunden bis über eine Stunde auseinander. Rechnung: NAIF SPICE DE442, "
-                  "Hipparcos, Erdrotation IAU 1976/1980.",
+                  "Hipparcos und Tycho-2, Erdrotation IAU 1976/1980.",
                   "Grid 0.2° (left map) or 2° (world map); for each place the mid-occultation time. Disappearance and "
                   "reappearance are seconds to over an hour apart, depending on the planet's size. Computation: NAIF "
-                  "SPICE DE442, Hipparcos, Earth rotation IAU 1976/1980.")
+                  "SPICE DE442, Hipparcos and Tycho-2, Earth rotation IAU 1976/1980.")
     fig.text(0.66, 0.08, "\n".join(textwrap.wrap(hinweis, 60)), fontsize=8, va="bottom", color="#444444")
     pdf.savefig(fig)
     plt.close(fig)
@@ -309,6 +479,22 @@ def coords(pts):
     return " ".join(f"{lo:.4f},{la:.4f},0" for lo, la in pts)
 
 
+def laenge(s):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(s[:-1], s[1:]))
+
+
+def mitte(s, anteil=0.5):
+    """Punkt auf dem Anteil der Laenge der Linie"""
+    rest = laenge(s) * anteil
+    for a, b in zip(s[:-1], s[1:]):
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        if d >= rest and d > 0:
+            t = rest / d
+            return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+        rest -= d
+    return s[-1]
+
+
 def kml_ereignis(e):
     lt, zn = lokal(e["t"])
     kopf = escape(titel(e)) + "<br/>" + escape(e["bewertung"])
@@ -319,27 +505,46 @@ def kml_ereignis(e):
                               f"in Kiel: disappearance {l1:%H:%M:%S}, reappearance {l2:%H:%M:%S} {S.zone_name(z1)}")
     name = f"{S.datum(lt)} {lt:%H:%M} {S.zone_name(zn)} · {objname(e['k'])} {S.T('bedeckt', 'occults')} {e['obj']}"
     out = [f"<Folder><name>{escape(name)}</name><description><![CDATA[{kopf}]]></description>"]
-    # Weltgitter 2 Grad ohne die Zellen, die das feine Gitter um den Standort ganz abdeckt; dazu das feine Gitter
-    fein = bool([q for q in e["punkte"] if q["gitter"] == "f"])
-    grob = [q for q in e["punkte"] if q["gitter"] == "g"
-            and not (fein and FEIN[0] + 1 <= q["lon"] <= FEIN[1] - 1 and FEIN[2] + 1 <= q["lat"] <= FEIN[3] - 1)]
-    for gitter, pts in (("g", grob), ("f", [q for q in e["punkte"] if q["gitter"] == "f"])):
-        for a, b, ok, la0, la1 in streifen(pts, W[gitter]):
+    # Zonen als glatte Flaechen: Weltgitter 2 Grad ohne das feine Gebiet um Kiel, dort das 0,2-Grad-Gitter
+    box = box_fein()
+    hat_fein = any(q["gitter"] == "f" for q in e["alle"])
+    for g in ("g", "f"):
+        lons, lats, Q, M, _ = felder(e, g)
+        if g == "f" and not hat_fein:
+            continue
+        grau, gruen = zonen(lons, lats, Q, M)
+        for polys, ok in ((grau, False), (gruen, True)):
+            if g == "g" and hat_fein:
+                polys = ohne_box(polys, box)
             nb = (S.T("beobachtbar", "observable") if ok
                   else S.T("bedeckt, aber Tag/Planet zu tief", "occulted, but daylight/planet too low"))
-            ring = [(a, la0), (b, la0), (b, la1), (a, la1), (a, la0)]
-            out.append(f"<Placemark><name>{nb}</name><styleUrl>#{'band_ok' if ok else 'band_nein'}</styleUrl>"
-                       f"<Polygon><outerBoundaryIs><LinearRing><coordinates>{coords(ring)}</coordinates>"
-                       "</LinearRing></outerBoundaryIs></Polygon></Placemark>")
-    for txt, segs in isochronen(e):
+            for ringe in polys:
+                innen = "".join(f"<innerBoundaryIs><LinearRing><coordinates>{coords(r)}</coordinates></LinearRing>"
+                                "</innerBoundaryIs>" for r in ringe[1:])
+                out.append(f"<Placemark><name>{nb}</name><styleUrl>#{'band_ok' if ok else 'band_nein'}</styleUrl>"
+                           f"<Polygon><outerBoundaryIs><LinearRing><coordinates>{coords(ringe[0])}</coordinates>"
+                           f"</LinearRing></outerBoundaryIs>{innen}</Polygon></Placemark>")
+    # Linien gleicher Bedeckungsmitte mit Zeitbeschriftung (Weltlinien ab mittlerem Zoom, feine Linien nah)
+    for txt, g, segs in isochronen(e):
         for s in segs:
             out.append(f"<Placemark><name>{escape(txt)}</name><description>"
                        f"{escape(S.T('Mitte der Bedeckung', 'Mid-occultation'))} {escape(txt)}</description>"
                        f"<styleUrl>#zeit</styleUrl><LineString><tessellate>1</tessellate><coordinates>"
-                       f"{coords([(x, y) for x, y in s])}</coordinates></LineString></Placemark>")
+                       f"{coords(s)}</coordinates></LineString></Placemark>")
+        lang = [s for s in segs if laenge(s) > (8.0 if g == "g" else 1.0)] or [max(segs, key=laenge)]
+        for s in lang:
+            # Weltlinien etwa alle 30 Grad beschriften, damit in jedem Ausschnitt eine Zeit steht; feine einmal
+            n = max(1, round(laenge(s) / 30.0)) if g == "g" else 1
+            for m in (mitte(s, (i + 0.5) / n) for i in range(n)):
+                out.append(f"<Placemark><name>{escape(txt)}</name><styleUrl>#{'lbl' if g == 'g' else 'lbl_f'}</styleUrl>"
+                           f"<Point><coordinates>{m[0]:.4f},{m[1]:.4f},0</coordinates></Point></Placemark>")
     if e.get("bester_welt"):
         b = e["bester_welt"]
         tl, z2 = lokal(b["t"])
+        if b["d"] > 15:
+            out.append(f"<Placemark><name>{escape(S.T('Weg zum nächsten Beobachtungsort', 'Way to the nearest observing site'))}"
+                       f" ({de(b['d'], 0)} km)</name><styleUrl>#weg</styleUrl><LineString><coordinates>"
+                       f"{coords(grosskreis(KIEL, (b['lon'], b['lat'])))}</coordinates></LineString></Placemark>")
         out.append(f"<Placemark><name>{escape(S.T('Nächster Beobachtungsort', 'Nearest observing site'))}</name>"
                    f"<description><![CDATA[{ort_txt(b)}, {de(b['d'], 0)} km "
                    + S.T(f"{richtung(b['lon'], b['lat'])} von Kiel", f"{richtung(b['lon'], b['lat'])} of Kiel")
@@ -372,27 +577,28 @@ def main():
     k = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
          f"<name>{escape(titel_doc)}</name>",
          "<description>" + escape(S.T(
-             "Bedeckungszonen aus NAIF SPICE (DE442) und Hipparcos-Sternörtern: weltweit im 2°-Gitter, um Kiel "
+             "Bedeckungszonen aus NAIF SPICE (DE442) und Sternörtern aus Hipparcos und Tycho-2 (bis 9 mag): weltweit im 2°-Gitter, um Kiel "
              "(2–20° O, 49,5–59° N) im 0,2°-Gitter. Grün: Planet mindestens 5° hoch und Sonne tief genug für die "
-             "Helligkeit des Sterns. Linien: Mitte der Bedeckung in deutscher Zeit (MEZ/MESZ). Roter Stern: "
-             "nächster Ort zu Kiel, an dem die Bedeckung beobachtbar ist.",
-             "Occultation zones from NAIF SPICE (DE442) and Hipparcos star positions: worldwide on a 2° grid, "
+             "Helligkeit des Sterns. Linien: Mitte der Bedeckung in deutscher Zeit (MEZ/MESZ). Roter Stern "
+             "und rote Linie: nächster Ort zu Kiel, an dem die Bedeckung beobachtbar ist, und der Weg dorthin.",
+             "Occultation zones from NAIF SPICE (DE442) and star positions from Hipparcos and Tycho-2 (to 9 mag): worldwide on a 2° grid, "
              "around Kiel (2–20° E, 49.5–59° N) on a 0.2° grid. Green: planet at least 5° high and Sun low enough "
-             "for the star's brightness. Lines: mid-occultation in German local time (CET/CEST). Red star: "
-             "nearest place to Kiel where the occultation is observable.")) + "</description>",
+             "for the star's brightness. Lines: mid-occultation in German local time (CET/CEST). Red star "
+             "and red line: nearest place to Kiel where the occultation is observable, and the way there.")) + "</description>",
          '<Style id="band_ok"><LineStyle><width>0</width></LineStyle><PolyStyle><color>5530b030</color></PolyStyle></Style>',
          '<Style id="band_nein"><LineStyle><width>0</width></LineStyle><PolyStyle><color>40909090</color></PolyStyle></Style>',
          '<Style id="zeit"><LineStyle><color>ff004b7a</color><width>1.2</width></LineStyle></Style>',
-         '<Style id="kreis"><LineStyle><color>ff8f2f1f</color><width>2</width></LineStyle></Style>',
+         '<Style id="weg"><LineStyle><color>ff2827d6</color><width>1.5</width></LineStyle></Style>',
+         '<Style id="lbl"><IconStyle><scale>0</scale></IconStyle><LabelStyle><color>ff004b7a</color>'
+         '<scale>0.8</scale></LabelStyle></Style>',
+         '<Style id="lbl_f"><IconStyle><scale>0</scale></IconStyle><LabelStyle><color>ff004b7a</color>'
+         '<scale>0.7</scale></LabelStyle></Style>',
          f'<Style id="best"><IconStyle><scale>1.2</scale><color>ff2827d6</color><Icon><href>{ICON}star.png</href>'
          "</Icon></IconStyle></Style>",
          f'<Style id="ort"><IconStyle><scale>1.0</scale><Icon><href>{ICON}square.png</href></Icon></IconStyle></Style>',
          f"<Folder><name>{S.T('Standort', 'Site')}</name>",
          f"<Placemark><name>STW Kiel</name><styleUrl>#ort</styleUrl><Point><coordinates>{KIEL[0]},{KIEL[1]},0"
          "</coordinates></Point></Placemark>",
-         f"<Placemark><name>{escape(S.T(f'Umkreis {de(a.km, 0)} km um Kiel', f'Radius {de(a.km, 0)} km around Kiel'))}"
-         f"</name><styleUrl>#kreis</styleUrl><LineString><tessellate>1</tessellate><coordinates>"
-         f"{coords(kreis(*KIEL, a.km))}</coordinates></LineString></Placemark>",
          "</Folder>"]
     for e in wahl:
         k += kml_ereignis(e)

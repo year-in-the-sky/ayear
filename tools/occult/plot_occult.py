@@ -203,12 +203,12 @@ def main():
                "Beobachtbar nur, wenn der Körper mindestens 5° hoch steht und die Sonne tief genug ist: Planeten und "
                "Sterne bis 1,5 mag −3°, bis 4 mag −6°, schwächere −9°;\nschwächere als 4 mag nur am dunklen Rand, "
                "bei über 90 % Mondbeleuchtung nur bis 6,5 mag. (D) = Sonne noch über −12°. – = von Kiel aus nicht "
-               "beobachtbar. Rechnung: NAIF SPICE DE442, Hipparcos; Standort in IAU_EARTH, Zeiten auf wenige s.",
+               "beobachtbar. Rechnung: NAIF SPICE DE442, Hipparcos (Mond bis 8,5 mag), Tycho-2; Standort in IAU_EARTH, Zeiten auf wenige s.",
                f"{a.site}, times CET/CEST. Contact: time, lunar limb (bright/dark), altitude of the body. "
                "Observable only if the body is at least 5° high and the Sun is low enough: planets and "
                "stars to 1.5 mag −3°, to 4 mag −6°, fainter −9°;\nfainter than 4 mag only at the dark limb, "
                "above 90 % lunar illumination only to 6.5 mag. (T) = Sun still above −12° (twilight). – = not "
-               "observable from Kiel. Computation: NAIF SPICE DE442, Hipparcos; site in IAU_EARTH, times to a few s.")
+               "observable from Kiel. Computation: NAIF SPICE DE442, Hipparcos (Moon to 8.5 mag), Tycho-2; site in IAU_EARTH, times to a few s.")
     kopf = S.T(["Datum", "Körper", "Objekt", "mag", "Eintritt", "Austritt", "Mond"],
                ["Date", "Body", "Object", "mag", "Disappearance", "Reappearance", "Moon"])
     breiten = [0.13, 0.08, 0.24, 0.05, 0.2, 0.2, 0.07]
@@ -258,12 +258,12 @@ def main():
                 S.T(["Mitte", "Planet", "Objekt", "mag", "Dauer / Abstand geoz.", "Kiel"],
                     ["Mid-event", "Planet", "Object", "mag", "Duration / geoc. sep.", "Kiel"]),
                 planeten_tabelle(bed, welt), [0.14, 0.07, 0.15, 0.04, 0.16, 0.44],
-                S.T("Vollständige Liste aller Sterne der Liste (Hipparcos bis 8,5 mag, |β| ≤ 18°) und Planeten, die "
+                S.T("Vollständige Liste aller Sterne der Liste (Hipparcos und Tycho-2 bis 9 mag, |β| ≤ 18°) und Planeten, die "
                     "ein Planet irgendwo auf der Erde bedeckt (geozentrischer Abstand < Planetenradius + "
                     "Horizontalparallaxe), auch am Tag. Mitte: in Kiel bzw. geozentrisch, MEZ/MESZ. Abstand geoz.: "
                     "kleinster geozentrischer Abstand < Planetenradius + Parallaxe. Kiel: wie weit der Stern in Kiel am "
                     "Planetenrand vorbeigeht, Höhe des Planeten und der Sonne.",
-                    "Complete list of all stars in the catalogue (Hipparcos to 8.5 mag, |β| ≤ 18°) and planets "
+                    "Complete list of all stars in the catalogue (Hipparcos and Tycho-2 to 9 mag, |β| ≤ 18°) and planets "
                     "occulted by a planet anywhere on Earth (geocentric separation < planet radius + "
                     "horizontal parallax), daytime included. Mid-event: in Kiel or geocentric, CET/CEST. Geoc. sep.: "
                     "minimum geocentric separation < planet radius + parallax. Kiel: how far the star passes the "

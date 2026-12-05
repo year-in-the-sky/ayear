@@ -322,7 +322,36 @@ def kml_zu_karte(pfad, ohne=()):
         fs = [f for f in (feature(pm) for pm in fo.findall("k:Placemark", NS)) if f]
         if fs:
             ordner.append({"name": name, "geojson": {"type": "FeatureCollection", "features": fs}, "rahmen": True})
+    datumsgrenze(ordner)
     return {"ordner": ordner}
+
+
+def datumsgrenze(ordner):
+    """Linien ueber die Datumsgrenze (Sprung > 180 Grad zwischen Nachbarpunkten) zeichnet Leaflet quer ueber die
+    ganze Karte. Dann alle Laengen der Karte auf 0 ... 360 Grad legen (Pazifik zusammenhaengend), und jede Linie
+    zusaetzlich stetig machen."""
+    def linien(g):
+        if g["type"] == "LineString":
+            return [g["coordinates"]]
+        if g["type"] == "Polygon":
+            return g["coordinates"]
+        return []
+    fs = [f for o in ordner for f in o["geojson"]["features"]]
+    if not any(abs(a[0] - b[0]) > 180 for f in fs for l in linien(f["geometry"]) for a, b in zip(l, l[1:])):
+        return
+    for f in fs:
+        g = f["geometry"]
+        if g["type"] == "Point":
+            g["coordinates"][0] %= 360
+            continue
+        for l in linien(g):
+            l[0][0] %= 360
+            for a, b in zip(l, l[1:]):
+                b[0] %= 360
+                while b[0] - a[0] > 180:
+                    b[0] -= 360
+                while b[0] - a[0] < -180:
+                    b[0] += 360
 
 
 BASIS = "https://year-in-the-sky.github.io/"

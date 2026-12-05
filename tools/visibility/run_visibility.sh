@@ -5,7 +5,7 @@
 # Einstellungen per Umgebung (Standard in Klammern):
 #   HORIZON (0)  SUN_HORIZON (=HORIZON, -6 = buergerliche Daemmerung)
 #   ZONE (MEZ = Kurven MEZ, Sommerzeit grau mit MESZ-Achse; oder fester Offset wie +1)
-#   YMIN (16)  YMAX (33 = 9:00 Folgetag)  STEP (10 min Raster)  CONTOUR (5 Grad)
+#   YMIN (15.75 = 15:45, Sonnenuntergang im Dezember)  YMAX (33 = 9:00 Folgetag)  STEP (10 min Raster)  CONTOUR (5 Grad)
 # Beispiele:
 #   run_visibility.sh .../toolkit-mingw/cspice .../kernels/ayear.tm MERCURY 2027
 #   YMIN=12 YMAX=36 run_visibility.sh ... JUPITER 2027
@@ -15,7 +15,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 SPICE_ROOT=${1:?SPICE_ROOT}; MK=${2:?METAKERNEL}; OBJ=${3:?OBJEKT}; YEAR=${4:?JAHR}
 SITE=${5:-KIELSTW}; shift $(( $# < 5 ? $# : 5 ))
 HORIZON=${HORIZON:-0}; SUN_HORIZON=${SUN_HORIZON:-$HORIZON}
-ZONE=${ZONE:-MEZ}; YMIN=${YMIN:-16}; YMAX=${YMAX:-33}; STEP=${STEP:-10}; CONTOUR=${CONTOUR:-5}
+ZONE=${ZONE:-MEZ}; YMIN=${YMIN:-15.75}; YMAX=${YMAX:-33}; STEP=${STEP:-10}; CONTOUR=${CONTOUR:-5}
 case "${ZONE^^}" in MEZ|CET|EU) OFFSET=1 ;; *) OFFSET=$ZONE ;; esac
 
 exe="$here/visibility"; [ -n "${MSYSTEM:-}" ] && exe="$exe.exe"

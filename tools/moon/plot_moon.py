@@ -21,6 +21,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+from matplotlib import patheffects
 from matplotlib.patches import Polygon
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import sprache as S  # noqa: E402,E702
@@ -41,7 +42,18 @@ def parse(s):
 
 
 def lokal(t):
+    """MEZ ohne Sprung (Kalenderraster, Kurve)"""
     return (t + MEZ).replace(tzinfo=None)
+
+
+def oz(t):
+    """gesetzliche Zeit (MEZ/MESZ) fuer Beschriftungen"""
+    return S.ortszeit(t)[0]
+
+
+def oz_text(t, datum=True):
+    l, z = S.ortszeit(t)
+    return (f"{S.datum(l, jahr=False)} " if datum else "") + f"{l:%H:%M} {z}"
 
 
 def lese(pfad):
@@ -102,29 +114,33 @@ def main():
         scheibe_xy(ax, x, y, r, pa, zun, sy / sx)
 
     # Hauptphasen und Apsiden in die Zellen
+    # Texte mit dunklem Rand, damit sie auf Scheibe und Rahmen lesbar bleiben
+    rand = [patheffects.withStroke(linewidth=2.2, foreground=HINTERGRUND)]
     for art, t in phasen:
-        l = lokal(t)
+        l = oz(t)
         if l.year != year:
             continue
         ax.text(l.day, l.month + 0.40, f"{SYMBOL[art]} {l:%H:%M}", ha="center", va="bottom",
-                fontsize=6.5, color="#ffd75e" if art == "vollmond" else "#cfd6e6")
+                fontsize=6.5, color="#ffd75e" if art == "vollmond" else "#cfd6e6", zorder=6, path_effects=rand)
     for art, t, km, dd in apsiden:
-        l = lokal(t)
+        l = oz(t)
         if l.year != year:
             continue
-        ax.text(l.day + 0.42, l.month - 0.40, "P" if art == "perigaeum" else "A", ha="right",
-                va="top", fontsize=7, fontweight="bold",
+        ax.text(l.day + 0.40, l.month - 0.40, "P" if art == "perigaeum" else "A", ha="right",
+                va="top", fontsize=7, fontweight="bold", zorder=6, path_effects=rand,
                 color="#ff6b6b" if art == "perigaeum" else "#6bb8ff")
 
     # groesster / kleinster Vollmond (Durchmesser zum Zeitpunkt des Vollmonds, geozentrisch)
     def d_bei(t):
         return min(serie, key=lambda s: abs((s[0] - t).total_seconds()))[1]
-    vm = [(d_bei(t), t) for art, t in phasen if art == "vollmond" and lokal(t).year == year]
+    vm = [(d_bei(t), t) for art, t in phasen if art == "vollmond" and oz(t).year == year]
     if vm:
+        # Rahmen am Zellrand statt Ring um die Scheibe: verdeckt weder P/A noch die Uhrzeit
         for (dd, t), farbe in ((max(vm), "#ff4d4d"), (min(vm), "#4da6ff")):
-            l = lokal(t)
-            ax.add_patch(matplotlib.patches.Ellipse((l.day, l.month - 0.12), 0.84 * sy / sx, 0.84,
-                                                    fill=False, ec=farbe, lw=1.6))
+            l = oz(t)
+            ax.add_patch(matplotlib.patches.FancyBboxPatch(
+                (l.day - 0.46, l.month - 0.46), 0.92, 0.92, boxstyle="round,pad=0,rounding_size=0.12",
+                mutation_aspect=1, fill=False, ec=farbe, lw=1.6, zorder=5))
     # Tage, die es nicht gibt
     for m in range(1, 13):
         for d in range(29, 32):
@@ -146,13 +162,25 @@ def main():
     sx_ = [mdates.date2num(lokal(t)) for t, g, o in serie]
     ax2.plot(sx_, [o for t, g, o in serie], color="#9aa6c0", lw=0.6, label=S.T(f"vom Standort {a.site}", f"from site {a.site}"))
     ax2.plot(sx_, [g for t, g, o in serie], color="#1f2f8f", lw=1.6, label=S.T("geozentrisch", "geocentric"))
+    x0_, x1_ = mdates.date2num(dt.datetime(year, 1, 1)), mdates.date2num(dt.datetime(year + 1, 1, 1))
     for art, t, km, dd in apsiden:
         if lokal(t).year != year:
             continue
         xx = mdates.date2num(lokal(t))
         per = art == "perigaeum"
-        ax2.text(xx, dd + (0.12 if per else -0.12), f"{S.zahl(dd, 2)}′",
-                 ha="center", va="bottom" if per else "top", fontsize=6.5,
+        # ueber/unter beiden Kurven (die Standortkurve schwankt taeglich um bis zu 0,5′)
+        nah = [s for s in serie if abs((s[0] - t).total_seconds()) < 1.5 * 86400]
+        if per:
+            yy = max([dd] + [max(g, o) for _, g, o in nah]) + 0.08
+        else:
+            yy = min([dd] + [min(g, o) for _, g, o in nah]) - 0.08
+        ha, tx = "center", xx
+        if xx - x0_ < 5:
+            ha, tx = "left", max(xx - 1, x0_ + 1)
+        elif x1_ - xx < 5:
+            ha, tx = "right", min(xx + 1, x1_ - 1)
+        ax2.text(tx, yy, f"{S.zahl(dd, 2)}′",
+                 ha=ha, va="bottom" if per else "top", fontsize=6.5,
                  color="#c03030" if per else "#2060c0")
     for art, t in phasen:
         if lokal(t).year != year or art not in ("vollmond", "neumond"):
@@ -165,7 +193,7 @@ def main():
     ax2.plot([], [], "o", ms=7, mfc="#ffd75e", mec="black", ls="", label=S.T("Vollmond", "Full Moon"))
     ax2.plot([], [], "o", ms=5, mfc="black", ls="", label=S.T("Neumond", "New Moon"))
     gs = [g for t, g, o in serie] + [o for t, g, o in serie]
-    ax2.set_ylim(min(gs) - 0.35, max(gs) + 0.4)
+    ax2.set_ylim(min(gs) - 0.45, max(gs) + 0.45)
     ax2.set_xlim(mdates.date2num(dt.datetime(year, 1, 1)), mdates.date2num(dt.datetime(year + 1, 1, 1)))
     ax2.xaxis.set_major_locator(mdates.MonthLocator())
     ax2.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: S.monat_kurz(mdates.num2date(v).month)))
@@ -178,14 +206,14 @@ def main():
     txt = (S.T(f"Scheibe: Phase um {a.evening}, Größe ∝ Winkeldurchmesser (geozentrisch).   ",
                f"Disc: phase at {a.evening}, size ∝ apparent diameter (geocentric).   ")
            + "   ".join(f"{SYMBOL[k]} {S.T(*NAME[k])}" for k in SYMBOL)
-           + S.T(" (Zeit MEZ)   P Perigäum   A Apogäum   ", f" (time {mez})   P perigee   A apogee   ")
-           + S.T("Ring rot/blau: größter/kleinster Vollmond", "ring red/blue: largest/smallest Full Moon"))
+           + S.T(" (Zeit MEZ/MESZ)   P Perigäum   A Apogäum   ", " (time CET/CEST)   P perigee   A apogee   ")
+           + S.T("Rahmen rot/blau: größter/kleinster Vollmond", "frame red/blue: largest/smallest Full Moon"))
     fig.text(0.05, 0.315, txt, fontsize=8.5, color="#333333")
     if vm:
         (gd, gt), (kd, kt) = max(vm), min(vm)
         de = lambda v, n: S.zahl(v, n)
-        gz = f"{S.datum(lokal(gt), jahr=False)} {lokal(gt):%H:%M} {mez}"
-        kz = f"{S.datum(lokal(kt), jahr=False)} {lokal(kt):%H:%M} {mez}"
+        gz = oz_text(gt)
+        kz = oz_text(kt)
         fig.text(0.05, 0.297,
                  S.T(f"Größter Vollmond {gz}: {de(gd, 2)}′,  "
                      f"kleinster {kz}: {de(kd, 2)}′  "
@@ -198,8 +226,10 @@ def main():
     titel = a.title or S.T(f"Mondphase und Winkeldurchmesser {year} – {a.site}",
                            f"Moon phase and apparent diameter {year} – {a.site}")
     fig.suptitle(titel, fontsize=14, y=0.975)
-    fig.text(0.97, 0.01, S.T("Ephemeriden: NAIF SPICE, DE442; Zeiten MEZ (UTC+1)",
-                             f"Ephemerides: NAIF SPICE, DE442; times {mez} (UTC+1)"),
+    fig.text(0.97, 0.01, S.T("Ephemeriden: NAIF SPICE, DE442; Zeiten MEZ (UTC+1), Sommerzeit MESZ (UTC+2); "
+                             "Diagramm unten in MEZ",
+                             "Ephemerides: NAIF SPICE, DE442; times CET (UTC+1), summer time CEST (UTC+2); "
+                             "lower chart in CET"),
              ha="right", fontsize=7, color="#777777")
     fig.savefig(a.out)
     print(S.T("geschrieben:", "written:"), a.out)

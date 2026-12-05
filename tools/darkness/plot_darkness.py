@@ -238,14 +238,21 @@ def main():
     for n, v in beste_naechte(h, phase, year):
         xx = xnum(n) + 0.5
         ax3.plot(xx, v + 0.25, "v", color="#d00000", ms=6)
-        ax3.text(xx, v + 0.7, f"{S.datum(n, jahr=False)}\n{int(v)}:{round(60 * (v % 1)):02d} h",
-                 ha="center", va="bottom", fontsize=7.5, color="#d00000")
+        # am Jahresrand nach innen ausrichten, damit die Beschriftung in der Achse bleibt
+        ha, tx = "center", xx
+        if xx - x0 < 6:
+            ha, tx = "left", max(xx - 1.5, x0 + 0.5)
+        elif x1 - xx < 6:
+            ha, tx = "right", min(xx + 1.5, x1 - 0.5)
+        hm = round(60 * v)
+        ax3.text(tx, v + 0.7, f"{S.datum(n, jahr=False)}\n{hm // 60}:{hm % 60:02d} h",
+                 ha=ha, va="bottom", fontsize=7.5, color="#d00000")
     ax3.set_ylim(0, hmax * 1.45 + 0.5)
     ax3.set_ylabel(S.T("dunkle Stunden", "dark hours"))
     ax3.grid(True, alpha=0.3)
     ax3.set_xlim(x0, x1)
     ax3.xaxis.set_major_locator(mdates.MonthLocator())
-    ax3.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+    ax3.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: S.monat_kurz(mdates.num2date(v).month)))
     ax3.xaxis.set_minor_locator(mdates.DayLocator(bymonthday=[8, 15, 22]))
     ax3.set_xlabel(S.T(f"Nacht (Datum des Abends), {year}", f"night (evening date), {year}"))
     hd, lb = ax2.get_legend_handles_labels()
@@ -257,10 +264,10 @@ def main():
                            f"Darkness for astrophotography {year} – {a.site}   "
                            f"(Sun < {a.sun:g}°, Moon < {a.moon:g}°)")
     fig.suptitle(titel, fontsize=14, y=0.93)
-    fig.text(0.99, 0.01, S.T("Ephemeriden: NAIF SPICE, DE442; Mittelpunkte, geometrische Höhe",
+    fig.text(0.97, 0.01, S.T("Ephemeriden: NAIF SPICE, DE442; Mittelpunkte, geometrische Höhe",
                              "Ephemerides: NAIF SPICE, DE442; centres, geometric altitude"),
              ha="right", fontsize=7, color="#777777")
-    fig.savefig(a.out, bbox_inches="tight")
+    fig.savefig(a.out, bbox_inches="tight", pad_inches=0.3)
     print(S.T("geschrieben:", "written:"), a.out)
 
 

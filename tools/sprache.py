@@ -58,6 +58,21 @@ def zone_name(z):
     return _ZONEN.get(z, z) if SPRACHE == "en" else z
 
 
+def ortszeit(t):
+    """UTC-Zeitpunkt (aware oder naiv als UTC) -> (gesetzliche Zeit naiv, Zonenkuerzel MEZ/MESZ bzw. CET/CEST).
+    EU-Regel: Sommerzeit vom letzten Sonntag im Maerz bis zum letzten Sonntag im Oktober, jeweils 01:00 UTC."""
+    import datetime as dt
+    if t.tzinfo is not None:
+        t = t.astimezone(dt.timezone.utc).replace(tzinfo=None)
+
+    def letzter_sonntag(m):
+        d = dt.date(t.year, m, 31)
+        return dt.datetime.combine(d - dt.timedelta(days=(d.weekday() + 1) % 7), dt.time(1))
+    if letzter_sonntag(3) <= t < letzter_sonntag(10):
+        return t + dt.timedelta(hours=2), zone_name("MESZ")
+    return t + dt.timedelta(hours=1), zone_name("MEZ")
+
+
 def monat(m):
     return _MONATE[SPRACHE if SPRACHE in _MONATE else "de"][m - 1]
 

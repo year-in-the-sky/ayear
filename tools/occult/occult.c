@@ -177,8 +177,13 @@ static void kontakt_daten(int k, int o, SpiceDouble t, double *h, double *hs, do
         SpiceDouble p[3], lt;
         spkpos_c("SUN", t, "J2000", "LT", ORT, p, &lt);
         vhat_c(p, s);
+        /* Der beleuchtete Rand ist immer der Halbkreis zur Sonne (dw < 90). Auf der anderen Seite liegt
+           zwischen Rand und Terminator ein unbeleuchteter Streifen der Breite 2 (1 - k) |cos dw| Mondradien
+           (k Beleuchtung). Ist er schmaler als 5 % des Radius (~ 45"), verschwindet der Stern praktisch am
+           hellen Terminator (fast Vollmond): dann "hell". */
         double ws = pa(a, s), dw = fabs(fmod(*w - ws + 540.0, 360.0) - 180.0);
-        *rand = dw < 90 ? "hell" : "dunkel";
+        double streifen = 2.0 * (1.0 - beleuchtung(t)) * fabs(cos(dw * rpd_c()));
+        *rand = (dw < 90 || streifen < 0.05) ? "hell" : "dunkel";
     }
 }
 

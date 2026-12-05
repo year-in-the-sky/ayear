@@ -23,7 +23,7 @@ sys.path.insert(0, str(hier))
 sys.path.insert(0, str(hier.parent))
 sys.path.insert(0, str(hier.parent / "asteroids"))
 import sprache as S  # noqa: E402
-from plot_occult import PLANETEN, de, lokal, objname, parse, sicht, sonne_max  # noqa: E402
+from plot_occult import PLANETEN, de, himmel, kiel_txt, lokal, objname, parse, sicht, sonne_max  # noqa: E402
 from plot_asteroids import KIEL, STAEDTE, VERSATZ, kreis, km_ab, ort, richtung  # noqa: E402
 
 FEIN = (2.0, 20.0, 49.5, 59.0)      # Ausschnitt des feinen Gitters (lon0, lon1, lat0, lat1)
@@ -44,6 +44,9 @@ def lese_karten(pfad):
                                         v=float(r[4]) if r[4] else None, art=r[0], punkte=[], alle=[],
                                         t1=parse(r[5]) if r[0] == "bed" else None,
                                         t2=parse(r[6]) if r[0] == "bed" else None)
+                if r[0] == "bed":           # Kontakte in Kiel (fuer dieselbe Bewertung wie in der Tabelle)
+                    ev[(r[1], r[2])].update(h1=float(r[7]), h2=float(r[8]), s1=float(r[9]), s2=float(r[10]),
+                                            r1=r[11], r2=r[12], bel=float(r[15]) if r[15] else None)
             elif r[0] == "pk":
                 reihen.append(r)
     for r in reihen:
@@ -78,27 +81,28 @@ def bewerten(e, radius):
     if e["bester"]:
         b = e["bester"]
         wo = (S.T("in Kiel", "in Kiel") if b["d"] < 15 else
-              S.T(f"{de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von Kiel",
-                  f"{de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} of Kiel"))
+              S.T(f"{de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} von Kiel",
+                  f"{de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} of Kiel"))
         return S.T(f"beobachtbar {wo}: {p} {de(b['hk'], 0)}° hoch, Sonne {de(b['hs'], 0)}°",
                    f"observable {wo}: {p} {de(b['hk'], 0)}° high, Sun {de(b['hs'], 0)}°"), True
     if im:
         hk = max(q["hk"] for q in im)
         hs = min(q["hs"] for q in im)
         if hk < 5:
-            txt = S.T(f"Zone im Umkreis, aber {p} höchstens {de(hk, 0)}° hoch",
-                      f"zone within the radius, but {p} at most {de(hk, 0)}° high")
+            txt = S.T(f"Zone im Umkreis, aber {p} zur Mitte der Bedeckung höchstens {de(hk, 0)}° hoch",
+                      f"zone within the radius, but {p} at most {de(hk, 0)}° high at mid-occultation")
         else:
-            txt = S.T(f"Zone im Umkreis, aber Taghimmel (Sonne ≥ {de(hs, 0)}°)",
-                      f"zone within the radius, but daylight (Sun ≥ {de(hs, 0)}°)")
+            smax = sonne_max(e["v"], e["planet"])
+            txt = S.T(f"Zone im Umkreis, aber {himmel(hs)} (Sonne ≥\u00a0{de(hs, 0)}°, nötig ≤\u00a0{de(smax, 0)}°)",
+                      f"zone within the radius, but {himmel(hs)} (Sun ≥\u00a0{de(hs, 0)}°, needs ≤\u00a0{de(smax, 0)}°)")
     else:
         txt = S.T(f"Zone erreicht den Umkreis von {de(radius, 0)} km nicht",
                   f"zone does not reach the {de(radius, 0)} km radius")
     if welt_ok:
         b = e["bester_welt"]
-        txt += S.T(f"; beobachtbar am nächsten {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von Kiel "
+        txt += S.T(f"; beobachtbar am nächsten {de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} von Kiel "
                    f"({ort_txt(b)})",
-                   f"; nearest observable {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} of Kiel ({ort_txt(b)})")
+                   f"; nearest observable {de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} of Kiel ({ort_txt(b)})")
     else:
         txt += S.T("; nirgends bei dunklem Himmel", "; nowhere against a dark sky")
     return txt, False
@@ -106,8 +110,8 @@ def bewerten(e, radius):
 
 def ort_txt(q):
     """geographische Lage als Text, z. B. 35° S, 150° O"""
-    la = f"{de(abs(q['lat']), 0)}° {S.T('N', 'N') if q['lat'] >= 0 else 'S'}"
-    lo = f"{de(abs(q['lon']), 0)}° {S.T('O', 'E') if q['lon'] >= 0 else 'W'}"
+    la = f"{de(abs(q['lat']), 0)}°\u00a0{S.T('N', 'N') if q['lat'] >= 0 else 'S'}"
+    lo = f"{de(abs(q['lon']), 0)}°\u00a0{S.T('O', 'E') if q['lon'] >= 0 else 'W'}"
     return f"{la}, {lo}"
 
 
@@ -356,6 +360,54 @@ def kueste(ax, box=None, grenzen=True):
             ax.plot(xs, ys, color=farbe, lw=lw, zorder=1)
 
 
+def kontakte_kiel(e):
+    """Ein- und Austritt in Kiel (Ortszeit, Zone geschuetzt vor Umbruch)"""
+    l1, z1 = lokal(e["t1"])
+    l2, _ = lokal(e["t2"])
+    return S.T(f"in Kiel: Eintritt {l1:%H:%M:%S}, Austritt {l2:%H:%M:%S}\u00a0{S.zone_name(z1)}",
+               f"in Kiel: disappearance {l1:%H:%M:%S}, reappearance {l2:%H:%M:%S}\u00a0{S.zone_name(z1)}")
+
+
+def label_ort(segs, box, n_txt=9):
+    """Ort fuer die Zeitbeschriftung einer Isochrone: Punkt auf der Linie mit Abstand zum Kartenrand, moeglichst
+    frei von den Staedten und ihren Namen und nahe der Mitte der Linie; None, wenn die Linie nur am Rand laeuft.
+    Rechnung in Punkten der Karte (etwa 0,038 Grad Laenge bzw. 0,019 Grad Breite je Punkt)."""
+    lo0, lo1, la0, la1 = box
+    px, py = (lo1 - lo0) / 470.0, (la1 - la0) / 500.0
+    wl, hl = n_txt * 2.2 + 3, 7.0                        # halbe Breite/Hoehe der Beschriftung (7,5 pt)
+    staedte = []
+    for n, lo, la in STAEDTE:
+        ox, oy = VERSATZ.get(n, (4, -9))
+        wn = len(ort(n)) * 2.1 + 2
+        cx = lo + ((ox + wn) if ox >= 0 else (ox - wn)) * px
+        staedte.append((cx, la + (oy + 3) * py, wn, 6.0))        # Name
+        staedte.append((lo, la, 3.0, 3.0))                       # Punkt
+    best, bw = None, -1e9
+    for s in segs:
+        n = len(s)
+        for i, (x, y) in enumerate(s):
+            if not (lo0 + (wl + 4) * px <= x <= lo1 - (wl + 4) * px and la0 + (hl + 4) * py <= y <= la1 - (hl + 4) * py):
+                continue
+            frei = min(max((abs(x - cx) / px) - (wl + wn), (abs(y - cy) / py) - (hl + hn))
+                       for cx, cy, wn, hn in staedte)
+            w = min(frei, 15.0) - 20.0 * abs(i / max(n - 1, 1) - 0.5) + 0.01 * n
+            if w > bw:
+                best, bw = (x, y), w
+    return best
+
+
+def polstuecke(pts):
+    """Linie in Stuecke ohne Laengensprung (Weg ueber einen Pol: kein waagerechter Strich am Rand)"""
+    out, akt = [], [pts[0]]
+    for a, b in zip(pts[:-1], pts[1:]):
+        if abs(b[0] - a[0]) > 20:
+            out.append(akt)
+            akt = []
+        akt.append(b)
+    out.append(akt)
+    return [x for x in out if len(x) > 1]
+
+
 def titel(e):
     lt, zn = lokal(e["t"])
     p = objname(e["k"])
@@ -383,13 +435,15 @@ def seite_karte(pdf, e, radius, site):
     ax = fig.add_axes([0.06, 0.07, 0.56, 0.84])
     kueste(ax, (-5, 30, 44, 64))
     zone_zeichnen(ax, felder(e, "f"), gruen, grau, 0.35)
-    for txt, _, segs in isochronen(e, mit_welt=False):
+    lons_f, lats_f = achsen("f")
+    iso = isochronen(e, mit_welt=False)
+    for txt, _, segs in iso:
         for s in segs:
             ax.plot([p[0] for p in s], [p[1] for p in s], color="#7a4b00", lw=0.8, zorder=3)
-        s = max(segs, key=len)
-        m = s[len(s) // 2]
-        ax.annotate(txt, (m[0], m[1]), fontsize=7.5, color="#7a4b00", ha="center", va="center", zorder=6,
-                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=0.4))
+        m = label_ort(segs, (lons_f[0], lons_f[-1], lats_f[0], lats_f[-1]), len(txt))
+        if m is not None:
+            ax.annotate(txt.replace(" ", "\u00a0"), m, fontsize=7.5, color="#7a4b00", ha="center", va="center",
+                        zorder=8, bbox=dict(facecolor="white", edgecolor="none", alpha=0.9, pad=0.4))
     k = kreis(*KIEL, radius)
     ax.plot([p[0] for p in k], [p[1] for p in k], color="#1f2f8f", lw=1.0, ls=":", zorder=3)
     for n, lo, la in STAEDTE:
@@ -400,16 +454,17 @@ def seite_karte(pdf, e, radius, site):
     b = e.get("bester_welt")
     if b and FEIN[0] <= b["lon"] <= FEIN[1] and FEIN[2] <= b["lat"] <= FEIN[3]:
         ax.plot(b["lon"], b["lat"], "*", ms=14, color="#d62728", zorder=7)
-    ax.set_xlim(FEIN[0], FEIN[1])
-    ax.set_ylim(FEIN[2], FEIN[3])
+    ax.set_xlim(lons_f[0], lons_f[-1])        # genau das gerechnete Gitter (oben 58,9 Grad), kein leerer Streifen
+    ax.set_ylim(lats_f[0], lats_f[-1])
     ax.set_aspect(1 / math.cos(math.radians(54.3)))
     ax.grid(True, alpha=0.3)
     ax.set_xlabel(S.T("geogr. Länge [°]", "longitude [°]"))
     ax.set_ylabel(S.T("geogr. Breite [°]", "latitude [°]"))
-    ax.set_title(S.T(f"Bedeckungszone: grün beobachtbar, grau bedeckt, aber Tag oder {objname(e['k'])} zu tief;\n"
-                     f"braun: Mitte der Bedeckung; gepunktet: {de(radius, 0)} km um {site}",
-                     f"Occultation zone: green observable, grey occulted but daylight or {objname(e['k'])} too low;\n"
-                     f"brown: mid-occultation; dotted: {de(radius, 0)} km around {site}"), fontsize=8.5)
+    braun = (S.T("braun: Mitte der Bedeckung; ", "brown: mid-occultation; ") if iso else "")
+    ax.set_title(S.T(f"Bedeckungszone: grün zur Mitte der Bedeckung beobachtbar, grau bedeckt, aber Tag oder {objname(e['k'])} zu tief;\n"
+                     f"{braun}gepunktet: {de(radius, 0)} km um {site}",
+                     f"Occultation zone: green observable at mid-occultation, grey occulted but daylight or {objname(e['k'])} too low;\n"
+                     f"{braun}dotted: {de(radius, 0)} km around {site}"), fontsize=8.5)
     # Weltkarte, grobes Gitter
     aw = fig.add_axes([0.66, 0.55, 0.32, 0.32])
     kueste(aw, grenzen=False)
@@ -419,8 +474,11 @@ def seite_karte(pdf, e, radius, site):
         b = e["bester_welt"]
         gk = grosskreis(KIEL, (b["lon"], b["lat"]))
         for versatz in (0, 360, -360):    # ueber die Datumsgrenze hinweg auf beiden Seiten zeichnen
-            aw.plot([p[0] + versatz for p in gk], [p[1] for p in gk], color="#d62728", lw=0.8, zorder=4)
-        aw.plot(b["lon"], b["lat"], "*", ms=10, color="#d62728", zorder=6)
+            for st in polstuecke(gk):     # am Pol nicht waagerecht am Kartenrand entlang
+                aw.plot([p[0] + versatz for p in st], [p[1] for p in st], color="#d62728", lw=0.8, zorder=4)
+        for x in (b["lon"], b["lon"] + 360, b["lon"] - 360):   # an der Datumsgrenze auf beiden Seiten
+            if -180 <= x <= 180:
+                aw.plot(x, b["lat"], "*", ms=10, color="#d62728", zorder=6, clip_on=False)
     aw.set_xlim(-180, 180)
     aw.set_ylim(-90, 90)
     aw.set_aspect("equal")
@@ -432,20 +490,18 @@ def seite_karte(pdf, e, radius, site):
     # Text
     p = objname(e["k"])
     txt = [S.T(f"Planet {p}, Objekt {e['obj']}", f"Planet {p}, object {e['obj']}")
-           + (f", V = {de(e['v'])} mag" if e["v"] is not None else "")]
+           + (f", V\u00a0=\u00a0{de(e['v'])}\u00a0mag" if e["v"] is not None else "")]
     if e["art"] == "bed" and e["t1"]:
-        l1, z1 = lokal(e["t1"])
-        l2, _ = lokal(e["t2"])
-        txt.append(S.T(f"in Kiel: Eintritt {l1:%H:%M:%S}, Austritt {l2:%H:%M:%S} {S.zone_name(z1)}",
-                       f"in Kiel: disappearance {l1:%H:%M:%S}, reappearance {l2:%H:%M:%S} {S.zone_name(z1)}"))
+        txt.append(kontakte_kiel(e))
+        txt.append("   " + kiel_txt(e))
     txt += ["", S.T("Bewertung:", "Assessment:")] + textwrap.wrap(e["bewertung"], 46)
     if e.get("bester_welt"):
         b = e["bester_welt"]
         tl, z2 = lokal(b["t"])
         txt += ["", S.T("Nächster Beobachtungsort (roter Stern):", "Nearest observing site (red star):"),
                 f"   {ort_txt(b)}",
-                S.T(f"   Mitte der Bedeckung {tl:%H:%M} {S.zone_name(z2)} ({b['t']:%H:%M} UTC)",
-                    f"   mid-occultation {tl:%H:%M} {S.zone_name(z2)} ({b['t']:%H:%M} UTC)"),
+                S.T(f"   Mitte der Bedeckung {tl:%H:%M}\u00a0{S.zone_name(z2)} ({b['t']:%H:%M}\u00a0UTC)",
+                    f"   mid-occultation {tl:%H:%M}\u00a0{S.zone_name(z2)} ({b['t']:%H:%M}\u00a0UTC)"),
                 S.T(f"   {objname(e['k'])} {de(b['hk'], 0)}° hoch, Sonne {de(b['hs'], 0)}°",
                     f"   {objname(e['k'])} {de(b['hk'], 0)}° high, Sun {de(b['hs'], 0)}°")]
     zeilen = []
@@ -500,10 +556,7 @@ def kml_ereignis(e):
     lt, zn = lokal(e["t"])
     kopf = escape(titel(e)) + "<br/>" + escape(e["bewertung"])
     if e["art"] == "bed" and e["t1"]:
-        l1, z1 = lokal(e["t1"])
-        l2, _ = lokal(e["t2"])
-        kopf += "<br/>" + S.T(f"in Kiel: Eintritt {l1:%H:%M:%S}, Austritt {l2:%H:%M:%S} {S.zone_name(z1)}",
-                              f"in Kiel: disappearance {l1:%H:%M:%S}, reappearance {l2:%H:%M:%S} {S.zone_name(z1)}")
+        kopf += "<br/>" + escape(kontakte_kiel(e).replace("\u00a0", " ")) + "<br/>" + escape(kiel_txt(e))
     name = f"{S.datum(lt)} {lt:%H:%M} {S.zone_name(zn)} · {objname(e['k'])} {S.T('bedeckt', 'occults')} {e['obj']}"
     out = [f"<Folder><name>{escape(name)}</name><description><![CDATA[{kopf}]]></description>"]
     # Zonen als glatte Flaechen: Weltgitter 2 Grad ohne das feine Gebiet um Kiel, dort das 0,2-Grad-Gitter

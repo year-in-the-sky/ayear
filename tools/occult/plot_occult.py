@@ -48,7 +48,14 @@ def lokal(t):
 
 
 def de(v, n=1):
-    return S.zahl(v, n)
+    """Zahl in der aktiven Sprache, ohne negative Null (-0,3 auf 0 Stellen -> 0)"""
+    v = round(v, n)
+    return S.zahl(v + 0.0 if v != 0 else 0.0, n)
+
+
+def mag(e):
+    """Helligkeit fuer die mag-Spalte; Planeten (ohne Helligkeit in der CSV): –"""
+    return de(e["v"], 1) if e["v"] is not None else "–"
 
 
 def objname(s):
@@ -111,25 +118,56 @@ def datum(t):
     return f"{S.wochentag(lt)} {S.datum(lt, jahr=False)} {lt:%H:%M} {S.zone_name(zone)}"
 
 
+def himmel(hs):
+    """Himmel bei Sonnenhoehe hs, fuer Begruendungen: ueber -0,8 Grad Taghimmel, sonst zu helle Daemmerung"""
+    return S.T("Taghimmel", "daylight") if hs > -0.8 else S.T("Dämmerung zu hell", "twilight too bright")
+
+
+def kiel_txt(e):
+    """Bewertung einer Planetenbedeckung in Kiel aus den beiden Kontakten (gleiche Regel wie sicht(), auch fuer
+    die Kartenseite): beobachtbar, sonst je Kontakt der Grund (Koerper unter 5 Grad bzw. Sonne zu hoch)"""
+    v1 = sicht(e["h1"], e["s1"], e["v"], e["planet"], e["r1"], e["bel"])
+    v2 = sicht(e["h2"], e["s2"], e["v"], e["planet"], e["r2"], e["bel"])
+    if v1 is not None or v2 is not None:
+        nur = ("" if v1 is not None and v2 is not None else
+               S.T(" (nur Eintritt)", " (disappearance only)") if v1 is not None else
+               S.T(" (nur Austritt)", " (reappearance only)"))
+        return S.T("in Kiel beobachtbar", "observable in Kiel") + nur + (
+            S.T(" (Dämmerung)", " (twilight)") if "D" in (v1, v2) else "")
+    p = objname(e["k"])
+    smax = sonne_max(e["v"], e["planet"])
+
+    h1, h2, s1, s2 = e["h1"], e["h2"], e["s1"], e["s2"]
+    tief1, tief2 = h1 < 5, h2 < 5
+
+    def hell(hs):
+        return S.T("am Taghimmel", "in daylight") if hs > -0.8 else S.T("zu hell", "too bright")
+    if tief1 and tief2:
+        g = (f"{de(h1, 0)}°" if de(h1, 0) == de(h2, 0) else
+             S.T(f"Eintritt {de(h1, 0)}°, Austritt {de(h2, 0)}°", f"disapp. {de(h1, 0)}°, reapp. {de(h2, 0)}°"))
+        return S.T(f"in Kiel, aber {p} zu tief ({g})", f"in Kiel, but {p} too low ({g})")
+    if not tief1 and not tief2:
+        g = (f"{de(s1, 0)}°" if de(s1, 0) == de(s2, 0) else f"{de(s1, 0)}°/{de(s2, 0)}°")
+        w = himmel(min(s1, s2))
+        return S.T(f"in Kiel, aber {w} (Sonne {g}, nötig ≤\u00a0{de(smax, 0)}°)",
+                   f"in Kiel, but {w} (Sun {g}, needs ≤\u00a0{de(smax, 0)}°)")
+    hs, ht = (s1, h2) if tief2 else (s2, h1)
+    ein = S.T("Eintritt", "disapp.")
+    aus = S.T("Austritt", "reapp.")
+    a_hell, a_tief = (ein, aus) if tief2 else (aus, ein)
+    return S.T(f"in Kiel, aber {a_hell} {hell(hs)} (Sonne {de(hs, 0)}°, nötig ≤\u00a0{de(smax, 0)}°), {a_tief} {p} zu tief ({de(ht, 0)}°)",
+               f"in Kiel, but {a_hell} {hell(hs)} (Sun {de(hs, 0)}°, needs ≤\u00a0{de(smax, 0)}°), {a_tief} {p} too low ({de(ht, 0)}°)")
+
+
 def planeten_tabelle(bed, welt):
     """alle Bedeckungen durch Planeten, egal ob in Kiel sichtbar: Kiel-Bedeckungen und welt-Zeilen"""
     z = []
     for e in bed:
         if e["k"] == "MOND":
             continue
-        v1 = sicht(e["h1"], e["s1"], e["v"], e["planet"], e["r1"], e["bel"])
-        v2 = sicht(e["h2"], e["s2"], e["v"], e["planet"], e["r2"], e["bel"])
-        if v1 is not None or v2 is not None:
-            kiel = S.T("in Kiel beobachtbar", "observable in Kiel") + (S.T(" (Dämmerung)", " (twilight)")
-                                                                       if "D" in (v1, v2) else "")
-        elif max(e["h1"], e["h2"]) < 5:
-            kiel = S.T(f"in Kiel, aber {objname(e['k'])} unter 5° ({de(max(e['h1'], e['h2']), 0)}°)",
-                       f"in Kiel, but {objname(e['k'])} below 5° ({de(max(e['h1'], e['h2']), 0)}°)")
-        else:
-            kiel = S.T(f"in Kiel, aber Taghimmel (Sonne {de(min(e['s1'], e['s2']), 0)}°)",
-                       f"in Kiel, but daylight (Sun {de(min(e['s1'], e['s2']), 0)}°)")
+        kiel = kiel_txt(e)
         dauer = (e["t2"] - e["t1"]).total_seconds() / 60
-        z.append((e["t"], [datum(e["t"]), objname(e["k"]), e["obj"], de(e["v"], 1) if e["v"] is not None else "",
+        z.append((e["t"], [datum(e["t"]), objname(e["k"]), e["obj"], mag(e),
                            f"{de(dauer, 0)} min in Kiel", kiel]))
     for w in welt:
         frei = w["rand"]
@@ -137,16 +175,18 @@ def planeten_tabelle(bed, welt):
                    f"Sonne {de(w['hs'], 0)}°)",
                    f"elsewhere only (Kiel: misses by {de(frei, 1)}\"; {objname(w['k'])} {de(w['h'], 0)}°, "
                    f"Sun {de(w['hs'], 0)}°)")
-        z.append((w["t"], [datum(w["t"]), objname(w["k"]), w["obj"], de(w["v"], 1) if w["v"] is not None else "",
+        z.append((w["t"], [datum(w["t"]), objname(w["k"]), w["obj"], mag(w),
                            f"{de(w['dgeo'], 1)}\" < {de(w['rad'], 1)}\" + {de(w['par'], 1)}\"",
                            kiel]))
     return [r for _, r in sorted(z, key=lambda x: x[0])]
 
 
-def kontakt_txt(t, h, hs, rand, vis):
+def kontakt_txt(t, h, hs, rand, vis, tag=None):
+    """Kontakt als Text; liegt er auf einem anderen Ortsdatum als die Zeile (tag), steht das Datum davor"""
     if vis is None:
         return "–"
-    z = f"{lokal(t)[0]:%H:%M:%S}"
+    lt = lokal(t)[0]
+    z = (f"{S.datum(lt, jahr=False)} " if tag is not None and lt.date() != tag else "") + f"{lt:%H:%M:%S}"
     rand = {"hell": S.T("hell", "bright"), "dunkel": S.T("dunkel", "dark")}.get(rand, rand)
     return z + (f" {rand}" if rand else "") + f" {de(h, 0)}°" + {"": "", "D": S.T(" (D)", " (T)")}[vis]
 
@@ -166,24 +206,28 @@ def tabelle(pdf, titel, kopf, zeilen, breiten, fuss, pro_seite=38):
         tb.scale(1, 1.55)
         for (r, c), cell in tb.get_celld().items():
             cell.set_edgecolor("#cccccc")
+            cell.PAD = 0.1 * min(1.0, 0.08 / breiten[c])     # Innenabstand absolut etwa gleich, nicht je Spaltenbreite
             if r == 0:
                 cell.set_facecolor("#e8ecf4")
                 cell.set_text_props(weight="bold")
-        fig.text(0.04, 0.015, "\n".join(textwrap.fill(x, 165) for x in fuss.split("\n")), fontsize=7.5,
+        fig.text(0.04, 0.015, "\n".join(textwrap.fill(x, 185) for x in fuss.split("\n")), fontsize=7.5,
                  color="#555555", va="bottom")
         pdf.savefig(fig)
         plt.close(fig)
 
 
 def bed_zeile(e):
+    """Tabellenzeile; Datum, Wochentag und Zone gehoeren zum ersten angezeigten (beobachtbaren) Kontakt in
+    Ortszeit, nicht zur Mitte. Rueckgabe: Zeile, (v1, v2), Zeitpunkt fuer die Sortierung"""
     v1 = sicht(e["h1"], e["s1"], e["v"], e["planet"], e["r1"], e["bel"])
     v2 = sicht(e["h2"], e["s2"], e["v"], e["planet"], e["r2"], e["bel"])
-    lt, zone = lokal(e["t"])
+    t = e["t1"] if v1 is not None or v2 is None else e["t2"]
+    lt, zone = lokal(t)
     return [f"{S.wochentag(lt)} {S.datum(lt, jahr=False)} {S.zone_name(zone)}",
-            objname(e["k"]), e["obj"], de(e["v"], 1) if e["v"] is not None else "",
-            kontakt_txt(e["t1"], e["h1"], e["s1"], e["r1"], v1),
-            kontakt_txt(e["t2"], e["h2"], e["s2"], e["r2"], v2),
-            f"{de(100 * e['bel'], 0)} %" if e["bel"] is not None else ""], (v1, v2)
+            objname(e["k"]), e["obj"], mag(e),
+            kontakt_txt(e["t1"], e["h1"], e["s1"], e["r1"], v1, lt.date()),
+            kontakt_txt(e["t2"], e["h2"], e["s2"], e["r2"], v2, lt.date()),
+            f"{de(100 * e['bel'], 0)} %" if e["bel"] is not None else ""], (v1, v2), t
 
 
 def main():
@@ -201,21 +245,25 @@ def main():
     jahr = bed[0]["t"].year if bed else ""
     fuss = S.T(f"{a.site}, Zeiten MEZ/MESZ. Kontakt: Uhrzeit, Mondrand (hell/dunkel), Höhe des Körpers. "
                "Beobachtbar nur, wenn der Körper mindestens 5° hoch steht und die Sonne tief genug ist: Planeten und "
-               "Sterne bis 1,5 mag −3°, bis 4 mag −6°, schwächere −9°;\nschwächere als 4 mag nur am dunklen Rand, "
+               "Sterne bis 1,5 mag −3°, bis 4 mag −6°, schwächere −9°; schwächere als 4 mag nur am dunklen Rand, "
                "bei über 90 % Mondbeleuchtung nur bis 6,5 mag. (D) = Sonne noch über −12°. – = von Kiel aus nicht "
-               "beobachtbar. Rechnung: NAIF SPICE DE442, Hipparcos (Mond bis 8,5 mag), Tycho-2; Standort in IAU_EARTH, Zeiten auf wenige s.",
+               "beobachtbar. Datum und Zone gelten für den ersten angezeigten Kontakt; ein Kontakt am Folgetag trägt sein Datum. "
+               "Dunkler Rand nur, wenn der unbeleuchtete Randstreifen breiter als 5 % des Mondradius ist (fast Vollmond: hell). "
+               "Rechnung: NAIF SPICE DE442, Hipparcos (Mond bis 8,5 mag), Tycho-2; Standort in IAU_EARTH, Zeiten auf wenige s.",
                f"{a.site}, times CET/CEST. Contact: time, lunar limb (bright/dark), altitude of the body. "
                "Observable only if the body is at least 5° high and the Sun is low enough: planets and "
-               "stars to 1.5 mag −3°, to 4 mag −6°, fainter −9°;\nfainter than 4 mag only at the dark limb, "
+               "stars to 1.5 mag −3°, to 4 mag −6°, fainter −9°; fainter than 4 mag only at the dark limb, "
                "above 90 % lunar illumination only to 6.5 mag. (T) = Sun still above −12° (twilight). – = not "
-               "observable from Kiel. Computation: NAIF SPICE DE442, Hipparcos (Moon to 8.5 mag), Tycho-2; site in IAU_EARTH, times to a few s.")
+               "observable from Kiel. Date and zone refer to the first contact shown; a contact on the next day carries its date. "
+               "Dark limb only if the unlit strip at the limb is wider than 5 % of the lunar radius (near full Moon: bright). "
+               "Computation: NAIF SPICE DE442, Hipparcos (Moon to 8.5 mag), Tycho-2; site in IAU_EARTH, times to a few s.")
     kopf = S.T(["Datum", "Körper", "Objekt", "mag", "Eintritt", "Austritt", "Mond"],
                ["Date", "Body", "Object", "mag", "Disappearance", "Reappearance", "Moon"])
     breiten = [0.13, 0.08, 0.24, 0.05, 0.2, 0.2, 0.07]
 
     hoehe, alle = [], []
-    for e in sorted(bed, key=lambda x: x["t"]):
-        z, (v1, v2) = bed_zeile(e)
+    zeilen = sorted((bed_zeile(e) + (e,) for e in bed), key=lambda x: x[2])    # nach dem angezeigten Kontakt
+    for z, (v1, v2), _, e in zeilen:
         if v1 is None and v2 is None:
             continue
         if e["k"] != "MOND" or e["planet"] or (e["v"] is not None and e["v"] <= 3.5):
@@ -234,7 +282,7 @@ def main():
             continue
         lm, zm = lokal(e["t"])
         nz.append([datum(e["ts"]),
-                   objname(e["k"]), e["obj"], de(e["v"], 1) if e["v"] is not None else "",
+                   objname(e["k"]), e["obj"], mag(e),
                    f"{de(e['seps'], 2)}°", f"{de(e['hsicht'], 0)}°", f"{de(e['hssicht'], 0)}°",
                    f"{de(e['sep'], 2)}° {S.T('am', 'on')} {S.datum(lm, jahr=False)} {lm:%H:%M}"])
 

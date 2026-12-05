@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-plot_eclipse.py - Entwurf: Finsternisse eines Jahres aus der CSV von eclipse.c (mehrseitiges PDF).
+plot_eclipse.py - Finsternisse eines Jahres aus der CSV von eclipse.c (mehrseitiges PDF).
 
   Seite 1:  Uebersicht aller Finsternisse mit Sichtbarkeit am Standort
   Sonne:    links Zentrallinie (Plattkarte, Laenge/Breite), rechts Ansicht vom Standort
@@ -416,6 +416,8 @@ def seite_sonne(pdf, f, site):
 
     # Standort
     lok = f["lokal"]
+    if not any(x[3] > 0 for x in lok):     # Sonne die ganze Zeit unter dem Horizont: Mond "durch die Erde"
+        lok = []
     if not lok:
         fig.text(0.7, 0.5, S.T(f"in {site} nicht sichtbar", f"not visible from {site}"), fontsize=14)
     else:
@@ -467,7 +469,7 @@ def seite_sonne(pdf, f, site):
                          f"ends {oz(k['C4'][0], '%H:%M:%S')}\n"
                          f"up to {de(100 * k['MAX'][4], 1)} % of the Sun's disc covered (magnitude {de(k['MAX'][3], 3)}), "
                          f"Sun {de(k['MAX'][1], 0)}° high"), fontsize=9)
-    fig.text(0.97, 0.01, S.T("Entwurf · NAIF SPICE, DE442", "Draft · NAIF SPICE, DE442"), ha="right", fontsize=7,
+    fig.text(0.97, 0.01, "NAIF SPICE, DE442", ha="right", fontsize=7,
              color="#777777")
     pdf.savefig(fig)
     plt.close(fig)
@@ -542,7 +544,7 @@ def _kontakte_mond(fig, f, site, unten=False):
     fig.text(tx, ty - 0.04, S.T(f"Größe Kernschatten {de(float(f['w'][0]), 3)} (negativ: Mond streift den Kernschatten nicht)",
                                 f"Umbral magnitude {de(float(f['w'][0]), 3)} (negative: Moon misses the umbra)"),
              fontsize=9, color="#333333")
-    fig.text(0.97, 0.01, S.T("Entwurf · NAIF SPICE, DE442", "Draft · NAIF SPICE, DE442"), ha="right", fontsize=7,
+    fig.text(0.97, 0.01, "NAIF SPICE, DE442", ha="right", fontsize=7,
              color="#777777")
 
 

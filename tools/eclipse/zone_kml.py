@@ -193,7 +193,7 @@ def main():
     tg = gr["t"]
     hyb = a.art == "hybrid"                   # Mitte total, Enden ringfoermig; Zone = zentrale Zone
     if hyb:
-        PH = S.T("zentrale Phase", "central phase")
+        PH = S.T("Zentralphase", "central phase")
         ZO = S.T("Zentrale Zone (Mitte total, Enden ringförmig)", "Central path (total in the middle, annular at the ends)")
     titel = a.titel or S.T(f"{'Hybride' if hyb else 'Ringförmige' if ring else 'Totale'} Sonnenfinsternis {S.datum_lang(tg)}",
                            f"{'Hybrid' if hyb else 'Annular' if ring else 'Total'} solar eclipse {S.datum_lang(tg)}")

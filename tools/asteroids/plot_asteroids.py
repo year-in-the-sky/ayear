@@ -172,7 +172,7 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
                  fontsize=13)
     d0 = z[0]["d"] - dt.timedelta(days=5)
     d1 = z[-1]["d"] + dt.timedelta(days=5)
-    ax = fig.add_axes([0.06, 0.55, 0.56, 0.34])
+    ax = fig.add_axes([0.06, 0.55, 0.56, 0.31])      # Abstand zum Seitentitel
     for s in fenster(z):
         ax.plot([x["d"] for x in s], [x["m"] for x in s], color="#1f2f8f", lw=2.2)
     ax.set_ylim(max(x["m"] for x in z) + 0.2, min(x["m"] for x in z) - 0.3)
@@ -188,10 +188,10 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
            label=S.T("Abend/vor Mitternacht", "evening/before midnight"))
     a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
            label=S.T("nach Mitternacht/Morgen", "after midnight/morning"))
-    a2.set_ylim(0, max(x["h"] for x in z) + 8)
+    a2.set_ylim(0, max(x["h"] for x in z) * 1.3 + 14)      # Platz fuer Uhrzeiten und Legende
     a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
     a2.grid(True, alpha=0.3)
-    a2.legend(fontsize=9, loc="upper right")
+    a2.legend(fontsize=8.5, loc="upper right", ncol=2)
     a2.xaxis.set_major_locator(mdates.MonthLocator() if (d1 - d0).days > 90
                                else mdates.WeekdayLocator(byweekday=mdates.MO))
     a2.xaxis.set_major_formatter(datumsachse())
@@ -218,7 +218,7 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte):
     fig.text(0.65, 0.88, "\n".join(txt), fontsize=9.5, va="top", linespacing=1.5)
     if karte:
         a3 = fig.add_axes([0.64, 0.05, 0.35, 0.58])
-        a3.imshow(plt.imread(str(karte)))
+        a3.imshow(plt.imread(str(karte)), interpolation="none")   # Bild unveraendert ins PDF (sonst 100 dpi)
         a3.axis("off")
     fig.text(0.06, 0.02, S.T("Bahn: JPL Horizons (SPK, aktuelle Bahnlösung), Positionen mit NAIF SPICE; "
                              "Helligkeit nach dem H,G-System.",
@@ -484,15 +484,19 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
     # Seite 1: Fazit und die beobachtbaren Ereignisse
     fig = plt.figure(figsize=(11.69, 8.27))
     fig.suptitle(titel, fontsize=14)
-    fazit = S.T(f"{len(alle)} Kandidaten mit Sternen bis {de(vmax)} mag (schwächere sind mit der Kamera kaum zu "
+    ka = S.T("Kandidat" if len(alle) == 1 else "Kandidaten", "candidate" if len(alle) == 1 else "candidates")
+    gd = (S.T("Das trifft auf keinen zu.", "This applies to none.") if not gute else
+          S.T(f"Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten.",
+              f"This applies to {len(gute)} (green), each with a map on the following pages."))
+    fazit = S.T(f"{len(alle)} {ka} mit Sternen bis {de(vmax)} mag (schwächere sind mit der Kamera kaum zu "
                 f"messen), deren Schatten höchstens {de(km, 0)} km von Kiel entfernt vorbeiläuft "
                 f"(etwa bis zum Harz). Beobachtbar heißt: irgendwo im Umkreis liegt der Pfad bei Stern ≥ 10° und "
-                f"Sonne ≤ −12°. Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten."
+                f"Sonne ≤ −12°. {gd}"
                 + ("" if len(alle) <= KURZLISTE else " Hier stehen nur sie, die vollständige Liste folgt nach den Karten."),
-                f"{len(alle)} candidates with stars to {de(vmax)} mag (fainter ones are hard to measure with a "
+                f"{len(alle)} {ka} with stars to {de(vmax)} mag (fainter ones are hard to measure with a "
                 f"camera) whose shadow passes at most {de(km, 0)} km from Kiel "
                 f"(roughly as far as the Harz). Observable means: somewhere within the radius the path has star ≥ 10° "
-                f"and Sun ≤ −12°. This applies to {len(gute)} (green), each with a map on the following pages."
+                f"and Sun ≤ −12°. {gd}"
                 + ("" if len(alle) <= KURZLISTE else " Only these are listed here; the full list follows the maps."))
     fig.text(0.03, 0.90, "\n".join(textwrap.wrap(fazit, 140)), fontsize=10, va="top", linespacing=1.4)
     liste = alle if len(alle) <= KURZLISTE else gute

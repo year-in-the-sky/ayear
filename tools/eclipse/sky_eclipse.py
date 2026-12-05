@@ -123,7 +123,7 @@ def mondbahn(sc_inc, f, aus):
     xc, yc = (xa + xe) / 2, (ya + ye) / 2
     dc = dec0 + yc
     rac = ra0 + xc / math.cos(math.radians(dc)) / 15.0
-    breite = abs(xe - xa) + 2 * sm + 1.6
+    breite = abs(xe - xa) + 2 * sm + 2.8          # Rand fuer die Kontakt-Beschriftungen links und rechts
     hoehe = abs(ye - ya) + 2 * sm + 1.0
     aspekt = min(0.75, max(0.5, hoehe / breite))
     # Richtung der Bahn (Ost, Nord) und Seite abseits des Schattens

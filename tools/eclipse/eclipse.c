@@ -418,10 +418,18 @@ static void sonnenfinsternis(SpiceDouble tn)
     printf("pruef,neumond,%s,%.4f\n", s, g);
     if (g >= 1.0 + pkm / RE) return;
     int zentral = achse_erde(tm, &lon, &lat);
-    /* ukm gilt in der Ebene durch den Erdmittelpunkt; an der Oberflaeche (um RE*sqrt(1-g^2) naeher am Mond)
-       ist der Kernschatten um 2*RE*sqrt(1-g^2)*tan(f2) breiter. Total dort, ringfoermig in der Ebene: hybrid. */
-    double ukm_o = ukm + 2.0 * RE * sqrt(fmax(0.0, 1.0 - g * g)) * (RS - RM) / 1.496e8;   /* tan f2, Abstand Sonne-Mond ~ 1 AE */
-    const char *typ = !zentral ? "partiell" : ukm > 0 ? "total" : ukm_o > 0 ? "hybrid" : "ringfoermig";
+    /* ukm gilt in der Ebene durch den Erdmittelpunkt (dort ringfoermig = Enden der Zone ringfoermig).
+       Hybrid, wenn der Mond am Achsenpunkt auf der Oberflaeche zur groessten Finsternis die Sonne ganz verdeckt. */
+    const char *typ = "partiell";
+    if (zentral) {
+        typ = ukm > 0 ? "total" : "ringfoermig";
+        if (ukm <= 0) {
+            Ort oa;
+            ort_geo(lon, lat, &oa);
+            Lokal La = lokal_geo(tm, &oa);
+            if (La.rm >= La.rs) typ = "hybrid";
+        }
+    }
     printf("sofi,%s,%s,%.4f,%.1f\n", typ, s, g * gamma_vz(tm), ukm);
     if (zentral) {
         for (SpiceDouble t = tm - 4 * 3600.0; t <= tm + 4 * 3600.0; t += 60.0)

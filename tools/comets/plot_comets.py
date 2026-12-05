@@ -172,10 +172,10 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
     a2.bar([x["d"] for x in morgen], [x["h"] for x in morgen], width=0.85, color="#1f2f8f",
            label=S.T("Morgenhimmel", "morning sky"))
     a2.set_ylabel(S.T(f"beste Höhe in {site} [°]\n(Sonne ≤ −12°)", f"best altitude at {site} [°]\n(Sun ≤ −12°)"))
-    a2.set_ylim(0, max(30, max(x["h"] for x in z) + 5))
+    a2.set_ylim(0, max(30, max(x["h"] for x in z) * 1.3 + 14))      # Platz fuer Uhrzeiten und Legende
     a2.axhline(10, color="#999999", lw=0.8, ls=":")
     a2.grid(True, alpha=0.3)
-    a2.legend(fontsize=9, loc="upper right")
+    a2.legend(fontsize=8.5, loc="upper right", ncol=2)
     a2.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO) if (d1 - d0).days < 120
                                else mdates.MonthLocator())
     a2.xaxis.set_major_formatter(datumsachse())
@@ -202,9 +202,13 @@ def seite_komet(pdf, n, z, bb, site, jahr, grenze, karte=None):
            f"{S.T('Perihel', 'Perihelion')} {bb.get('T', '')[:10]}, q = {de(bb.get('q', 0), 3)} {ae}, "
            f"e = {de(bb.get('e', 0), 3)}"]
     fig.text(0.66, 0.87, "\n".join(txt), fontsize=10.5, va="top", linespacing=1.6)
+    if not karte:
+        fig.text(0.66, 0.35, S.T("Keine Sternkarte: die Bahn am Himmel ist für eine\nlesbare Karte zu lang (über 30°).",
+                                 "No star chart: the path across the sky is too long\nfor a readable chart (over 30°)."),
+                 fontsize=9.5, color="#555555", va="top")
     if karte:
         a3 = fig.add_axes([0.65, 0.08, 0.33, 0.52])
-        a3.imshow(plt.imread(str(karte)))
+        a3.imshow(plt.imread(str(karte)), interpolation="none")   # Bild unveraendert ins PDF (sonst 100 dpi)
         a3.axis("off")
     fig.text(0.06, 0.02, S.T("Bahnelemente: Minor Planet Center (CometEls.txt), Zweikörperbahn mit NAIF SPICE. "
                              "Helligkeit m = H + 5 lg Δ + 2,5 n lg r; Kometen weichen davon oft um mehrere "

@@ -19,6 +19,7 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import FuncFormatter  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import sprache as S  # noqa: E402,E702
 
@@ -158,6 +159,17 @@ def series(times, year, zone, pivot):
     return xs, ys
 
 
+NAMEN = {"MERCURY": ("Merkur", "Mercury"), "VENUS": ("Venus", "Venus"), "MARS": ("Mars", "Mars"),
+         "JUPITER": ("Jupiter", "Jupiter"), "SATURN": ("Saturn", "Saturn"), "URANUS": ("Uranus", "Uranus"),
+         "NEPTUNE": ("Neptun", "Neptune"), "PLUTO": ("Pluto", "Pluto")}
+
+
+def name(k):
+    """Koerpername aus SPICE (MERCURY ...) in der aktiven Sprache"""
+    n = NAMEN.get(k.upper().split()[0])
+    return S.T(*n) if n else k.title()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv")
@@ -249,13 +261,13 @@ def main():
         xs, ys = series(times, a.year, a.zone, pivot)
         color, ls = style[(kind, body == "SUN")]
         ax.plot(xs, ys, color=color, linestyle=ls, linewidth=1.0,
-                label=f"{S.T('Sonne', 'Sun') if body == 'SUN' else body} "
+                label=f"{S.T('Sonne', 'Sun') if body == 'SUN' else name(body)} "
                       f"{S.T('Aufgang', 'rise') if kind == 'rise' else S.T('Untergang', 'set')}")
 
     ax.set_xlim(dt.datetime(a.year, 1, 1), dt.datetime(a.year + 1, 1, 1))
     ax.set_ylim(a.ymin, a.ymax)
     ax.xaxis.set_major_locator(mdates.MonthLocator())
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%b"))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, _: S.monat_kurz(mdates.num2date(x).month)))
     ticks = [h for h in range(int(a.ymin), int(a.ymax) + 1)]
     ax.set_yticks(ticks)
     ax.set_yticklabels([f"{h % 24:2d}:00" for h in ticks])
@@ -274,9 +286,9 @@ def main():
         zone_txt = f"{S.zone_name('MEZ')}, UTC+1"
     else:
         zone_txt = f"UTC{float(a.zone):+g}"
-    ax.set_ylabel(f"time ({zone_txt}) local time @{a.site}")
-    ax.set_xlabel("date")
-    ax.set_title(a.title or f"{obj} visibility")
+    ax.set_ylabel(S.T(f"Uhrzeit ({zone_txt}) in {a.site}", f"time ({zone_txt}) at {a.site}"))
+    ax.set_xlabel(S.T("Datum", "date"))
+    ax.set_title(a.title or S.T(f"Sichtbarkeit {name(obj)}", f"{name(obj)} visibility"))
     ax.text(1.0, -0.06, str(a.year), transform=ax.transAxes, ha="right", va="top")
     ax.tick_params(direction="in", top=True, right=not is_mez(a.zone))
     # Legende unter dem Diagramm: bei aeusseren Planeten ist die Nachtmitte belegt

@@ -451,7 +451,8 @@ def seite_karte(pdf, e, radius, site):
     zeilen = []
     for z in txt:
         zeilen += textwrap.wrap(z, 46, subsequent_indent="   ") or [""]
-    fig.text(0.66, 0.47, "\n".join(zeilen), fontsize=9.5, va="top", linespacing=1.45)
+    fs = 9.5 if len(zeilen) <= 15 else max(7.0, 9.5 * 15 / len(zeilen))   # passt ueber den Hinweis unten
+    fig.text(0.66, 0.47, "\n".join(zeilen), fontsize=fs, va="top", linespacing=1.45 if fs == 9.5 else 1.3)
     hinweis = S.T("Gitter 0,2° (Karte links) bzw. 2° (Weltkarte); je Ort die Mitte der Bedeckung. Ein- und Austritt "
                   "liegen je nach Planetengröße Sekunden bis über eine Stunde auseinander. Rechnung: NAIF SPICE DE442, "
                   "Hipparcos und Tycho-2, Erdrotation IAU 1976/1980.",

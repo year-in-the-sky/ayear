@@ -79,6 +79,8 @@ def lese(pfad):
                            zentral=[], lokal=[], kern=[], raster=[], orte={}, global_={})
                 fin.append(akt)
             elif e == "pruef" or akt is None:
+                if e == "pruef":
+                    SYZ[r["art"]] = SYZ.get(r["art"], 0) + 1
                 akt = None if e == "pruef" else akt
             elif e == "kontakt":
                 akt["kontakte"][r["art"]] = (parse(r["utc"]), float(w[0]), float(w[1]))
@@ -104,11 +106,18 @@ def lese(pfad):
     return sorted(fin, key=lambda f: f["t"])
 
 
+SYZ = {}                # Anzahl gepruefter Neu- und Vollmonde (aus den pruef-Zeilen)
+
+
 def sichtbar(f):
     if f["art"] == "mofi":
         hs = [h for t, h, az in f["kontakte"].values()]
         if min(hs) > 0:
             return S.T("ganz sichtbar", "fully visible")
+        ku = [f["kontakte"][c][1] for c in ("U1", "MAX", "U4") if c in f["kontakte"]]
+        if max(hs) > 0 and f["typ"] != "penumbral" and ku and max(ku) <= 0:
+            return S.T("nur Halbschattenphase sichtbar (Mond geht auf/unter)",
+                       "only the penumbral phase visible (Moon rises/sets)")
         if max(hs) > 0:
             return S.T("teilweise sichtbar (Mond geht auf/unter)", "partly visible (Moon rises/sets)")
         return S.T("nicht sichtbar (Mond unter dem Horizont)", "not visible (Moon below the horizon)")
@@ -156,16 +165,16 @@ def seite_uebersicht(pdf, fin, year, site):
     tb = ax.table(cellText=zeilen, colLabels=[S.T("Datum", "Date"), "Maximum", S.T("Art", "Type"),
                                               S.T("Kenngrößen (global)", "Parameters (global)"),
                                               S.T(f"in {site}", f"from {site}")],
-                  loc="upper center", cellLoc="left", colLoc="left", colWidths=[0.08, 0.08, 0.13, 0.37, 0.34])
+                  loc="upper center", cellLoc="left", colLoc="left", colWidths=[0.10, 0.08, 0.13, 0.35, 0.34])
     tb.auto_set_font_size(False)
     tb.set_fontsize(9.5)
     tb.scale(1, 2.0)
     fig.text(0.05, 0.25,
-             S.T("Geprüft: alle 13 Neumonde und 12 Vollmonde des Jahres (Kegelmodell mit NAIF SPICE, DE442).\n"
+             S.T(f"Geprüft: alle {SYZ.get('neumond', 0)} Neumonde und {SYZ.get('vollmond', 0)} Vollmonde des Jahres (Kegelmodell mit NAIF SPICE, DE442).\n"
                  "Mondschatten um 2 % vergrößert (Chauvenet); NASA/Espenak rechnet nach Danjon, die Größen weichen um wenige Hundertstel ab.\n"
                  "γ: kleinster Abstand der Schattenachse vom Erdmittelpunkt in Erdradien, positiv nördlich, negativ südlich\n"
                  "(wie bei NASA/Espenak). Zeiten am Standort in gesetzlicher Zeit.",
-                 "Checked: all 13 new moons and 12 full moons of the year (cone model with NAIF SPICE, DE442).\n"
+                 f"Checked: all {SYZ.get('neumond', 0)} new moons and {SYZ.get('vollmond', 0)} full moons of the year (cone model with NAIF SPICE, DE442).\n"
                  "Shadow enlarged by 2 % (Chauvenet); NASA/Espenak use Danjon's method, magnitudes differ by a few hundredths.\n"
                  "γ: least distance of the shadow axis from Earth's centre in Earth radii, positive north, negative south\n"
                  "(as NASA/Espenak). Times at the site in civil time."),
@@ -424,13 +433,14 @@ def seite_sonne(pdf, f, site):
         a2 = fig.add_axes([0.64, 0.45, 0.33, 0.41])
         rs = lok[0][7]
         a2.add_patch(Circle((0, 0), rs, color="#ffcc33", zorder=1))
-        for x in lok:
+        hell = [x for x in lok if x[3] > 0]           # nur sichtbare Zeitpunkte (Sonne ueber dem Horizont)
+        for x in hell:
             t = x[0]
             if t.minute % 20 == 0:
                 a2.add_patch(Circle((x[5], x[6]), x[8], fc="none", ec="#2d3a5a", lw=0.8, alpha=0.8, zorder=2))
                 a2.annotate(oz(t, "%H:%M").split()[0], (x[5], x[6]), ha="center", va="center", fontsize=7,
                             color="#2d3a5a")
-        m = max(lok, key=lambda x: x[2])
+        m = max(hell, key=lambda x: x[2])
         a2.add_patch(Circle((m[5], m[6]), m[8], color="#1c2438", alpha=0.85, zorder=3))
         a2.set_xlim(-1.2, 1.2)               # dx > 0: groesserer Azimut = westlich (Blick nach Sueden)
         a2.set_ylim(-1.0, 1.0)
@@ -459,7 +469,16 @@ def seite_sonne(pdf, f, site):
         h2, l2 = a4.get_legend_handles_labels()
         a3.legend(h1 + h2, l1 + l2, fontsize=8, loc="upper left")
         k = next((o["k"] for n, o in f["orte"].items() if n != "GROESSTE"), {})
-        if {"C1", "MAX", "C4"} <= set(k):
+        if {"C1", "MAX", "C4"} <= set(k) and min(k[c][1] for c in ("C1", "MAX", "C4")) <= 0:
+            auf = k["C1"][1] <= 0                       # Sonne geht waehrend der Finsternis auf bzw. unter
+            fig.text(0.64, 0.025,
+                     S.T(f"{site}: Sonne geht während der Finsternis {'auf' if auf else 'unter'} "
+                         f"(Kontakte {oz(k['C1'][0], '%H:%M')} – {oz(k['C4'][0], '%H:%M')}, Sonne {de(k['C1'][1], 0)}° … "
+                         f"{de(k['C4'][1], 0)}°)\nsichtbar: {sichtbar(f)}",
+                         f"{site}: the Sun {'rises' if auf else 'sets'} during the eclipse "
+                         f"(contacts {oz(k['C1'][0], '%H:%M')} – {oz(k['C4'][0], '%H:%M')}, Sun {de(k['C1'][1], 0)}° … "
+                         f"{de(k['C4'][1], 0)}°)\nvisible: {sichtbar(f)}"), fontsize=9)
+        elif {"C1", "MAX", "C4"} <= set(k):
             fig.text(0.64, 0.025,
                      S.T(f"{site}: Beginn {oz(k['C1'][0], '%H:%M:%S')}, Maximum {oz(k['MAX'][0], '%H:%M:%S')}, "
                          f"Ende {oz(k['C4'][0], '%H:%M:%S')}\n"
@@ -486,7 +505,7 @@ def seite_mond(pdf, f, site):
     if png and png.exists():
         # eine Grafik je Mondfinsternis: Mondbahn durch den Erdschatten vor den Sternen (star-charter)
         ax.set_position([0.01, 0.23, 0.98, 0.68])   # Karte gross, Kontakte darunter
-        ax.imshow(plt.imread(str(png)))
+        ax.imshow(plt.imread(str(png)), interpolation="none")   # Bild unveraendert ins PDF
         ax.axis("off")
         b = []
     if b:                                   # ohne star-charter: eigenes Schattendiagramm

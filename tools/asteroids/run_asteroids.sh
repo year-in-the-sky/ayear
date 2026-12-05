@@ -15,7 +15,17 @@ fi
 "$exe" "$MK" "$YEAR" "$SITE" "$AD" bahn > ast_bahn.csv
 python3 "$here/tycho_select.py" ast_bahn.csv "$TY" ast_sterne.csv
 base="ASTEROIDS_${SITE}_$YEAR"
-"$exe" "$MK" "$YEAR" "$SITE" "$AD" ast_sterne.csv "$KM" > "$base.csv"
+# parallel in N Prozessen (AYEAR_JOBS, Standard: Kerne - 2), je Prozess jeder N-te Kleinplanet
+N=${AYEAR_JOBS:-$(( $(nproc) > 3 ? $(nproc) - 2 : 1 ))}
+pids=()
+for ((k = 0; k < N; k++)); do
+    "$exe" "$MK" "$YEAR" "$SITE" "$AD" ast_sterne.csv "$KM" "$k/$N" > "$base.teil$k" &
+    pids+=($!)
+done
+for p in "${pids[@]}"; do wait "$p"; done
+cat "$base.teil0" > "$base.csv"
+for ((k = 1; k < N; k++)); do cat "$base.teil$k" >> "$base.csv"; done
+rm -f "$base".teil*
 for L in ${AYEAR_LANGS:-de en}; do          # je Sprache PDF und KML (englisch: _EN)
     sfx=""; [ "$L" = en ] && sfx="_EN"
     if [ -f "$here/plot_asteroids.py" ]; then

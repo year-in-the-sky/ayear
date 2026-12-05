@@ -218,7 +218,7 @@ static void lese_sterne(const char *pfad)
 int main(int argc, char **argv)
 {
     if (argc < 6) {
-        fprintf(stderr, "Aufruf: asteroids <MK> <JAHR> <STANDORT> <ORDNER> bahn|<STERNE.csv> [abstand_km]\n");
+        fprintf(stderr, "Aufruf: asteroids <MK> <JAHR> <STANDORT> <ORDNER> bahn|<STERNE.csv> [abstand_km] [teil/teile]\n");
         return 1;
     }
     snprintf(ORT, sizeof ORT, "%s", argv[3]);
@@ -250,11 +250,16 @@ int main(int argc, char **argv)
 
     lese_sterne(argv[5]);
     double grenze_km = argc > 6 ? atof(argv[6]) : 300.0;
-    fprintf(stderr, "%d Kleinplaneten, %d Sterne\n", NA, NS);
-    printf("ereignis,objekt,utc,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10\n");
+    /* optional Teil k/n: nur jeder n-te Kleinplanet ab k (CSPICE ist nicht threadsicher, daher parallele Prozesse) */
+    int teil = 0, teile = 1;
+    if (argc > 7 && sscanf(argv[7], "%d/%d", &teil, &teile) != 2) { teil = 0; teile = 1; }
+    if (teile < 1 || teil < 0 || teil >= teile) { teil = 0; teile = 1; }
+    fprintf(stderr, "%d Kleinplaneten, %d Sterne, Teil %d/%d\n", NA, NS, teil, teile);
+    if (teil == 0) printf("ereignis,objekt,utc,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10\n");
 
     /* Sichtbarkeit: je Nacht beste Hoehe bei Sonne <= -12 Grad */
     for (int i = 0; i < NA; i++) {
+        if (i % teile != teil) continue;
         for (SpiceDouble d = t0; d < t1; d += 86400.0) {
             double hb = -90; SpiceDouble tb = 0;
             for (SpiceDouble t = d; t < d + 86400.0; t += 1200.0) {
@@ -281,6 +286,7 @@ int main(int argc, char **argv)
 
     /* Bedeckungen: je Kleinplanet nur seine Sterne (Spalte nr), Raster 10 min, lokale Minima verfeinern */
     for (int i = 0; i < NA; i++) {
+        if (i % teile != teil) continue;
         const Ast *a = &A[i];
         int *idx = malloc(NS * sizeof(int)), n = 0;
         for (int j = 0; j < NS; j++) if (ST[j].nr == a->nr) idx[n++] = j;

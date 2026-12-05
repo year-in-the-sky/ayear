@@ -206,6 +206,9 @@ footer a{color:#1747a6}
 .lbl:before{display:none}
 .lbl.zeit{color:#7a4b00;background:rgba(255,255,255,.6)}
 .hinweis{background:#fff6db;border:1px solid #ecd9a0;padding:.5rem .8rem;border-radius:6px}
+body{position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(hintergrund.svg) center/cover no-repeat}
+@media(max-width:1300px){body::before{opacity:.55}}
 """
 
 JS = """
@@ -577,6 +580,7 @@ def main():
     (ziel / "en" / "index.html").write_text(jahresseite(j, "en", dateien, karten, a.site), encoding="utf-8")
     (repo / "stil.css").write_text(CSS.strip() + "\n", encoding="utf-8")
     (repo / "karte.js").write_text(JS.strip() + "\n", encoding="utf-8")
+    shutil.copy2(pathlib.Path(__file__).with_name("hintergrund.svg"), repo / "hintergrund.svg")
     (repo / "index.html").write_text(startseite(repo, "de"), encoding="utf-8")
     (repo / "en" / "index.html").write_text(startseite(repo, "en"), encoding="utf-8")
     for lang, ordner in (("de", repo / "impressum"), ("en", repo / "en" / "impressum")):

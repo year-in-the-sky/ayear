@@ -177,7 +177,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
     ap.add_argument("out")
-    ap.add_argument("--art", choices=["total", "ring"], default="total")
+    ap.add_argument("--art", choices=["total", "ring", "hybrid"], default="total")
     ap.add_argument("--titel", default=None)
     ap.add_argument("--k", type=float, default=None, help="Verhaeltnis Mond-/Sonnenradius fuer die Flaechenangabe")
     ap.add_argument("--raster", default=None, help="Groessenraster aus 'zone ... raster' fuer Linien der partiellen Phase")
@@ -191,8 +191,12 @@ def main():
     ZO = S.T("Zone der ringförmigen Phase" if ring else "Zone der Totalität",
              "Path of annularity" if ring else "Path of totality")
     tg = gr["t"]
-    titel = a.titel or S.T(f"{'Ringförmige' if ring else 'Totale'} Sonnenfinsternis {S.datum_lang(tg)}",
-                           f"{'Annular' if ring else 'Total'} solar eclipse {S.datum_lang(tg)}")
+    hyb = a.art == "hybrid"                   # Mitte total, Enden ringfoermig; Zone = zentrale Zone
+    if hyb:
+        PH = S.T("zentrale Phase", "central phase")
+        ZO = S.T("Zentrale Zone (Mitte total, Enden ringförmig)", "Central path (total in the middle, annular at the ends)")
+    titel = a.titel or S.T(f"{'Hybride' if hyb else 'Ringförmige' if ring else 'Totale'} Sonnenfinsternis {S.datum_lang(tg)}",
+                           f"{'Hybrid' if hyb else 'Annular' if ring else 'Total'} solar eclipse {S.datum_lang(tg)}")
     _, zz0 = dzeit(tg)
     k = ['<?xml version="1.0" encoding="UTF-8"?>',
          '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',

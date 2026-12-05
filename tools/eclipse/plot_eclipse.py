@@ -27,7 +27,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Circle
 
 UTC = dt.timezone.utc
-TYP = {"total": ("total", "total"), "ringfoermig": ("ringförmig", "annular"), "partiell": ("partiell", "partial"),
+TYP = {"total": ("total", "total"), "ringfoermig": ("ringförmig", "annular"), "hybrid": ("hybrid", "hybrid"), "partiell": ("partiell", "partial"),
        "penumbral": ("Halbschatten", "penumbral")}
 KONTAKT = {"P1": ("Beginn Halbschatten", "Penumbral phase begins"), "U1": ("Beginn partiell", "Partial phase begins"),
            "U2": ("Beginn total", "Totality begins"), "MAX": ("Maximum", "Maximum"),
@@ -296,7 +296,7 @@ def karte_umrisse(ax, f):
             _lesbar(ax.clabel(ci, fmt=lambda v: namen.get(v, ""), inline=True, inline_spacing=4), 7.5)
     if f["kern"]:
         links, rechts, umrisse = _grenzen(f)
-        farbe = "#c00000" if f["typ"] == "total" else "#e08000"
+        farbe = "#c00000" if f["typ"] in ("total", "hybrid") else "#e08000"
         for p in umrisse:
             if len(p) >= 3:
                 ax.fill(p[:, 0], p[:, 1], color=farbe, alpha=0.35, lw=0, zorder=2)
@@ -395,7 +395,7 @@ def seite_sonne(pdf, f, site):
                 seg_x.append([]); seg_y.append([])
             seg_x[-1].append(a); seg_y[-1].append(b)
         for xs, ys in zip(seg_x, seg_y):
-            ax.plot(xs, ys, color="#c00000" if f["typ"] == "total" else "#e08000", lw=2.5)
+            ax.plot(xs, ys, color="#c00000" if f["typ"] in ("total", "hybrid") else "#e08000", lw=2.5)
         for z in f["zentral"]:
             if z[0].minute % 30 == 0 and z[0].second < 60:
                 ax.plot(z[1], z[2], "o", color="black", ms=3)

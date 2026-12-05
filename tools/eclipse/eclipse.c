@@ -15,7 +15,7 @@
  *   kontakt,<P1|U1|U2|U3|U4|P4|MAX>,utc,mond_hoehe_standort,mond_azimut
  *   bahn,,utc,x,y,f1,f2,s_mond,ra,dec  Mond relativ zur Schattenmitte (x Ost, y Nord, Grad);
  *                                  ra [h], dec [Grad] der Schattenmitte (Gegensonne, J2000, geozentrisch)
- *   sofi,<partiell|ringfoermig|total>,utc_max,gamma,umbra_km
+ *   sofi,<partiell|ringfoermig|hybrid|total>,utc_max,gamma,umbra_km (in der Ebene durch den Erdmittelpunkt)
  *   zentral,,utc,lon,lat            Schnittpunkt Schattenachse/Erdellipsoid (geodaetisch, IAU_EARTH)
  *   lokal,,utc,groesse,bedeckung,sonne_hoehe,sonne_az,dx,dy,r_sonne,r_mond
  *                                  Standort: dx/dy Mond relativ Sonne (dx = Azimut-Richtung, Grad)
@@ -418,7 +418,10 @@ static void sonnenfinsternis(SpiceDouble tn)
     printf("pruef,neumond,%s,%.4f\n", s, g);
     if (g >= 1.0 + pkm / RE) return;
     int zentral = achse_erde(tm, &lon, &lat);
-    const char *typ = !zentral ? "partiell" : ukm > 0 ? "total" : "ringfoermig";
+    /* ukm gilt in der Ebene durch den Erdmittelpunkt; an der Oberflaeche (um RE*sqrt(1-g^2) naeher am Mond)
+       ist der Kernschatten um 2*RE*sqrt(1-g^2)*tan(f2) breiter. Total dort, ringfoermig in der Ebene: hybrid. */
+    double ukm_o = ukm + 2.0 * RE * sqrt(fmax(0.0, 1.0 - g * g)) * (RS - RM) / 1.496e8;   /* tan f2, Abstand Sonne-Mond ~ 1 AE */
+    const char *typ = !zentral ? "partiell" : ukm > 0 ? "total" : ukm_o > 0 ? "hybrid" : "ringfoermig";
     printf("sofi,%s,%s,%.4f,%.1f\n", typ, s, g * gamma_vz(tm), ukm);
     if (zentral) {
         for (SpiceDouble t = tm - 4 * 3600.0; t <= tm + 4 * 3600.0; t += 60.0)

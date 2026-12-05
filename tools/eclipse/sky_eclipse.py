@@ -257,12 +257,12 @@ def main():
     for f in lese(a.csv):
         if f["art"] == "sofi" and a.sofi:              # Horizontansichten zu Sonnenfinsternissen nur auf Wunsch
             tag = f"{f['t']:%Y%m%d}"
-            dunkel = f["typ"] in ("total", "ringfoermig")
+            dunkel = f["typ"] in ("total", "ringfoermig", "hybrid")
             g = f["orte"].get("GROESSTE")
             if g and "MAX" in g["k"]:
                 t, h, az = g["k"]["MAX"][:3]
-                art = S.T("Totalität" if f["typ"] == "total" else "Ringphase",
-                          "totality" if f["typ"] == "total" else "the annular phase")
+                art = S.T("Totalität" if f["typ"] in ("total", "hybrid") else "Ringphase",
+                          "totality" if f["typ"] in ("total", "hybrid") else "the annular phase")
                 ns = "N" if g["lat"] >= 0 else "S"
                 ow = S.richtung("O") if g["lon"] >= 0 else "W"
                 png = pathlib.Path(S.endung(out / f"SOFI_{tag}_zentral.png"))      # _EN: englische Fassung

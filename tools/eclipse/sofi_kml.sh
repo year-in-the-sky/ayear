@@ -24,6 +24,7 @@ finsternis() {   # finsternis <typ> <utc>
     local typ=$1 utc=$2 tag art=total
     tag=$(echo "$utc" | cut -c1-10 | tr -d -)
     [ "$typ" = ringfoermig ] && art=ring
+    [ "$typ" = hybrid ] && art=hybrid
     echo "== $tag $typ $utc"
     if [ -n "${NUR_KML:-}" ] && [ -s "ZONE_$tag.csv" ] && [ -s "ZONE_${tag}_raster.csv" ]; then
         echo "   NUR_KML: Zone und Raster vorhanden, nur KML neu"

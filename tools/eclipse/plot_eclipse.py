@@ -25,6 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Circle
+from matplotlib.ticker import FuncFormatter
 
 UTC = dt.timezone.utc
 TYP = {"total": ("total", "total"), "ringfoermig": ("ringförmig", "annular"), "hybrid": ("hybrid", "hybrid"), "partiell": ("partiell", "partial"),
@@ -341,8 +342,7 @@ def kontakt_tabelle(fig, rect, f, site):
         m = k.get("MAX")
         z += [de(m[3], 3) if m else "–", f"{de(100 * m[4], 1)} %" if m else "–"]
         if m and m[1] <= 0:                     # Maximum mit Sonne unter dem Horizont: nicht zu sehen
-            z[-2] += "\n" + S.T("(Sonne unter", "(Sun below")
-            z[-1] += "\n" + S.T("dem Horizont)", "the horizon)")
+            z[0] += "\n" + S.T("(Sonne beim Maximum\nunter dem Horizont)", "(Sun below the horizon\nat maximum)")
         if "C2" in k and "C3" in k:
             d = (k["C3"][0] - k["C2"][0]).total_seconds()
             z.append(f"{int(d // 60)} min {int(round(d % 60))} s")
@@ -433,7 +433,7 @@ def seite_sonne(pdf, f, site):
     if not lok:
         fig.text(0.7, 0.5, S.T(f"in {site} nicht sichtbar", f"not visible from {site}"), fontsize=14)
     else:
-        a2 = fig.add_axes([0.64, 0.45, 0.33, 0.41])
+        a2 = fig.add_axes([0.67, 0.45, 0.30, 0.41])
         rs = lok[0][7]
         a2.add_patch(Circle((0, 0), rs, color="#ffcc33", zorder=1))
         hell = [x for x in lok if x[3] > 0]           # nur sichtbare Zeitpunkte (Sonne ueber dem Horizont)
@@ -448,6 +448,10 @@ def seite_sonne(pdf, f, site):
         a2.set_xlim(-1.2, 1.2)               # dx > 0: groesserer Azimut = westlich (Blick nach Sueden)
         a2.set_ylim(-1.0, 1.0)
         a2.set_aspect("equal")
+        a2.set_xticks([-1, -0.5, 0, 0.5, 1])
+        a2.set_yticks([-1, -0.5, 0, 0.5, 1])
+        a2.xaxis.set_major_formatter(FuncFormatter(lambda v, _: de(v, 1)))
+        a2.yaxis.set_major_formatter(FuncFormatter(lambda v, _: de(v, 1)))
         a2.set_xlabel(S.T("← Osten     Azimut-Richtung [°]     Westen →", "← East     azimuth direction [°]     West →"))
         a2.set_ylabel(S.T("Richtung Höhe [°]", "altitude direction [°]"))
         a2.set_title(S.T(f"Blick von {site}: Mond relativ zur Sonne, alle 20 min ({ortszeit(m[0])[1]}), dunkel = Maximum",

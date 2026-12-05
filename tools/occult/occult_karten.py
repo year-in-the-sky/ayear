@@ -432,7 +432,7 @@ def seite_karte(pdf, e, radius, site):
     # Text
     p = objname(e["k"])
     txt = [S.T(f"Planet {p}, Objekt {e['obj']}", f"Planet {p}, object {e['obj']}")
-           + (f", V = {de(e['v'])} mag" if e["v"] is not None else "")]
+           + (f", V = {de(e['v'])} mag" if e["v"] is not None else "")]
     if e["art"] == "bed" and e["t1"]:
         l1, z1 = lokal(e["t1"])
         l2, _ = lokal(e["t2"])

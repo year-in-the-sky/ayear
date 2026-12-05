@@ -16,7 +16,8 @@ base="COMETS_${SITE}_$YEAR"
 "$exe" "$MK" "$YEAR" "$SITE" "$ELS" "$GRENZ" > "$base.csv"
 sc=()
 [ -n "${STARCHARTER:-}" ] && sc=(--starcharter "$STARCHARTER")
-for L in ${AYEAR_LANGS:-de en}; do          # je Sprache ein PDF (englisch: _EN)
+for L in ${AYEAR_LANGS:-de en}; do (          # Sprachen parallel; je Sprache ein PDF (englisch: _EN)
     sfx=""; [ "$L" = en ] && sfx="_EN"
     AYEAR_LANG=$L python3 "$here/plot_comets.py" "$base.csv" --out "$base$sfx.pdf" "${sc[@]}"
-done
+) & done
+for p in $(jobs -p); do wait "$p" || exit 1; done

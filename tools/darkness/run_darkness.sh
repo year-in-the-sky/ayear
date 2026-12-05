@@ -17,8 +17,9 @@ fi
 
 base="DARK_${SITE}_$YEAR"
 "$exe" "$MK" "$YEAR" "$SITE" "$SUN" "$MOON" "$SUN2" > "$base.csv"
-for L in ${AYEAR_LANGS:-de en}; do          # je Sprache ein PDF (englisch: _EN)
+for L in ${AYEAR_LANGS:-de en}; do (          # Sprachen parallel; je Sprache ein PDF (englisch: _EN)
     sfx=""; [ "$L" = en ] && sfx="_EN"
     AYEAR_LANG=$L python3 "$here/plot_darkness.py" "$base.csv" --year "$YEAR" --out "$base$sfx.pdf" \
         --sun "$SUN" --moon "$MOON" --sun2 "$SUN2" --ymin "$YMIN" --ymax "$YMAX" "$@"
-done
+) & done
+for p in $(jobs -p); do wait "$p" || exit 1; done

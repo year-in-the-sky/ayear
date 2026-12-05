@@ -17,8 +17,9 @@ fi
 
 base="MOON_${SITE}_$YEAR"
 "$exe" "$MK" "$YEAR" "$SITE" "$EVENING_UTC" > "$base.csv"
-for L in ${AYEAR_LANGS:-de en}; do          # je Sprache ein PDF (englisch: _EN)
+for L in ${AYEAR_LANGS:-de en}; do (          # Sprachen parallel; je Sprache ein PDF (englisch: _EN)
     sfx=""; zn=MEZ; [ "$L" = en ] && { sfx="_EN"; zn=CET; }
     AYEAR_LANG=$L python3 "$here/plot_moon.py" "$base.csv" --year "$YEAR" --out "$base$sfx.pdf" \
         --evening "$(printf "%02d:00 $zn" $(( (EVENING_UTC + 1) % 24 )))" "$@"
-done
+) & done
+for p in $(jobs -p); do wait "$p" || exit 1; done

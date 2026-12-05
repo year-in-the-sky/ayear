@@ -496,12 +496,13 @@ def main():
         if d.startswith("OCCULT_") and d.endswith("_Planeten.kml"):
             k = kml_zu_karte(quelle / d)
             k["label_zoom"] = 7
-            for i, o in enumerate(k["ordner"]):          # Rahmen um den Umkreis, nur das erste Ereignis an
-                o["rahmen"] = i == 0
+            for i, o in enumerate(k["ordner"]):          # Standort und erstes Ereignis an, Rahmen um dessen Zone
+                o["rahmen"] = i == 1
                 o["sichtbar"] = i <= 1
             schreibe(d, k)
-            karten.append(("Sternbedeckungen durch Planeten (Zonen um Kiel)",
-                           "Stellar occultations by planets (zones near Kiel)", d.replace(".kml", ".geojson"), d))
+            karten.append(("Sternbedeckungen durch Planeten (weltweit, fein um Kiel; Ereignis rechts oben wählen)",
+                           "Stellar occultations by planets (worldwide, detailed near Kiel; pick the event top right)",
+                           d.replace(".kml", ".geojson"), d))
     (ziel / "index.html").write_text(jahresseite(j, "de", dateien, karten, a.site), encoding="utf-8")
     (ziel / "en" / "index.html").write_text(jahresseite(j, "en", dateien, karten, a.site), encoding="utf-8")
     (repo / "stil.css").write_text(CSS.strip() + "\n", encoding="utf-8")

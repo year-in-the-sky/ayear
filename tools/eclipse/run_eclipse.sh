@@ -15,7 +15,7 @@ if [ ! -x "$exe" ] || [ "$here/eclipse.c" -nt "$exe" ]; then
 fi
 base="ECLIPSE_${SITE}_$YEAR"
 "$exe" "$MK" "$YEAR" "$SITE" > "$base.csv"
-for L in ${AYEAR_LANGS:-de en}; do          # je Sprache ein PDF (englisch: _EN), Himmelsansichten je Sprache
+for L in ${AYEAR_LANGS:-de en}; do (          # Sprachen parallel; je Sprache ein PDF (englisch: _EN), Himmelsansichten je Sprache
     sfx=""; [ "$L" = en ] && sfx="_EN"
     himmel=()
     if [ -n "${STARCHARTER:-}" ]; then
@@ -28,4 +28,5 @@ for L in ${AYEAR_LANGS:-de en}; do          # je Sprache ein PDF (englisch: _EN)
         AYEAR_LANG=$L python3 "$here/plot_eclipse.py" "$base.csv" --year "$YEAR" --out "$base$sfx.pdf" --ne "$ne" \
             "${himmel[@]}" "$@"
     fi
-done
+) & done
+for p in $(jobs -p); do wait "$p" || exit 1; done

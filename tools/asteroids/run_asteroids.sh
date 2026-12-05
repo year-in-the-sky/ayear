@@ -26,7 +26,7 @@ for p in "${pids[@]}"; do wait "$p"; done
 cat "$base.teil0" > "$base.csv"
 for ((k = 1; k < N; k++)); do cat "$base.teil$k" >> "$base.csv"; done
 rm -f "$base".teil*
-for L in ${AYEAR_LANGS:-de en}; do          # je Sprache PDF und KML (englisch: _EN)
+for L in ${AYEAR_LANGS:-de en}; do (          # Sprachen parallel; je Sprache PDF und KML (englisch: _EN)
     sfx=""; [ "$L" = en ] && sfx="_EN"
     if [ -f "$here/plot_asteroids.py" ]; then
         sc=()
@@ -36,4 +36,5 @@ for L in ${AYEAR_LANGS:-de en}; do          # je Sprache PDF und KML (englisch: 
     fi
     # Schattenpfade im Umkreis als KML (Google Earth, Leaflet-Karte der Jahresseite)
     AYEAR_LANG=$L python3 "$here/ast_kml.py" "$base.csv" "${base}_Bedeckungen$sfx.kml" --km "$KM"
-done
+) & done
+for p in $(jobs -p); do wait "$p" || exit 1; done

@@ -1,7 +1,9 @@
 /*
  * occult.c - Bedeckungen und enge Begegnungen eines Jahres, von einem Standort aus (CSPICE)
  *
- * Aufruf: occult <METAKERNEL> <JAHR> <STANDORT> <STERNE.csv>
+ * Aufruf: occult <METAKERNEL> <JAHR> <STANDORT> <STERNE.csv> [k0-k1] [teil/teile]
+ *   k0-k1: nur diese Koerper (0 Mond, 1 Merkur ... 8 Pluto); teil/teile: nur jeder teile-te Stern ab teil.
+ *   Beides fuer parallele Prozesse (run_occult.sh), CSPICE ist nicht threadsicher.
  *   STERNE.csv aus stars_prepare.py: hip,ra,dec,pmra,pmdec,v,name (ICRS, Epoche J1991.25)
  *
  * Koerper: Mond und die Planeten bis Pluto (DE442; Mars bis Pluto als Baryzentren, Abweichung vom
@@ -339,6 +341,8 @@ static void ereignis(int k, int o, SpiceDouble tmin, double schritt)
            hoehe(KSPICE[k], tmin), hoehe("SUN", tmin), btxt, sb, ab, hb, hsb);
 }
 
+static int TEIL = 0, TEILE = 1;          /* nur jeder TEILE-te Stern ab TEIL (parallele Prozesse, CSPICE nicht threadsicher) */
+
 static void suche(int k, SpiceDouble t0, SpiceDouble t1, double schritt)
 {
     int no = NS + NK;
@@ -353,6 +357,7 @@ static void suche(int k, SpiceDouble t0, SpiceDouble t1, double schritt)
         for (int p = 0; p < NK; p++) dpl[p] = (p > k) ? asin(KRAD[p] / koerper(p, t, us[p])) : 0;
         for (int o = 0; o < no; o++) {
             double b[3];
+            if (o < NS ? o % TEILE != TEIL : TEIL != 0) continue;   /* Planet-Planet nur im Teil 0 */
             if (o < NS) stern(o, t, b);
             else if (o - NS > k) { vequ_c(us[o - NS], b); }
             else continue;
@@ -406,7 +411,7 @@ static int lese_sterne(const char *pfad)
 int main(int argc, char **argv)
 {
     if (argc < 5) {
-        fprintf(stderr, "Aufruf: occult <METAKERNEL> <JAHR> <STANDORT> <STERNE.csv>\n");
+        fprintf(stderr, "Aufruf: occult <METAKERNEL> <JAHR> <STANDORT> <STERNE.csv> [k0-k1] [teil/teile]\n");
         return 1;
     }
     snprintf(ORT, sizeof ORT, "%s", argv[3]);
@@ -426,7 +431,13 @@ int main(int argc, char **argv)
     str2et_c(s, &t1);
     pruefe("Zeit");
     printf("ereignis,art,utc,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14\n");
-    for (int k = 0; k < NK; k++) {
+    int ka = 0, kb = NK - 1;                 /* optional nur diese Koerper (0 = Mond ... 8 = Pluto) */
+    if (argc > 5 && sscanf(argv[5], "%d-%d", &ka, &kb) < 1) { ka = 0; kb = NK - 1; }
+    if (argc > 5 && !strchr(argv[5], '-')) kb = ka;
+    if (argc > 6 && (sscanf(argv[6], "%d/%d", &TEIL, &TEILE) != 2 || TEILE < 1 || TEIL < 0 || TEIL >= TEILE)) {
+        TEIL = 0; TEILE = 1;
+    }
+    for (int k = ka; k <= kb && k < NK; k++) {
         suche(k, t0, t1, k == 0 ? 600.0 : 3600.0);
         fprintf(stderr, "%s fertig\n", KNAME[k]);
     }

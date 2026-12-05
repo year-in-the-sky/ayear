@@ -26,9 +26,10 @@ fi
 base="${OBJ// /_}_$YEAR"
 "$exe" "$MK" "$OBJ" "$YEAR" "$SITE" "$HORIZON" "$SUN_HORIZON" \
     --grid "${base}_hoehe.csv" --offset "$OFFSET" --ymin "$YMIN" --ymax "$YMAX" --step "$STEP" > "$base.csv"
-for L in ${AYEAR_LANGS:-de en}; do          # je Sprache ein PDF (englisch: _EN)
+for L in ${AYEAR_LANGS:-de en}; do (          # Sprachen parallel; je Sprache ein PDF (englisch: _EN)
     sfx=""; [ "$L" = en ] && sfx="_EN"
     AYEAR_LANG=$L python3 "$here/plot_visibility.py" "$base.csv" --year "$YEAR" --out "$base$sfx.pdf" \
         --zone "$ZONE" --ymin "$YMIN" --ymax "$YMAX" --grid "${base}_hoehe.csv" --contour-step "$CONTOUR" \
         --horizon "$HORIZON" --sun-horizon "$SUN_HORIZON" "$@"
-done
+) & done
+for p in $(jobs -p); do wait "$p" || exit 1; done

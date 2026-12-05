@@ -402,6 +402,16 @@ def fassung(d, lang, dateien):
     return e if e in dateien else d
 
 
+KARTEN_ORDNER = None
+
+
+def version(geo):
+    """Kurzer Inhalts-Hash als ?v=..., damit Browser (GitHub Pages: max-age 600) neue Kartendaten sofort laden"""
+    import hashlib
+    p = KARTEN_ORDNER / geo if KARTEN_ORDNER else None
+    return hashlib.md5(p.read_bytes()).hexdigest()[:8] if p and p.exists() else "0"
+
+
 def jahresseite(j, lang, dateien, karten, site):
     t = T[lang]
     tiefe = 2 if lang == "en" else 1
@@ -432,7 +442,7 @@ def jahresseite(j, lang, dateien, karten, site):
             geo = fassung(geo, lang, [g.replace(".kml", ".geojson") for g in dateien])
             h.append(f'<div class="karte-titel">{html.escape(tt)}</div><div id="k{i}" class="karte"></div>'
                      f'<a href="{pfad}{kml}">{t["kml"]}</a>'
-                     f'<script>karte("k{i}", "{kp}{geo}");</script>')
+                     f'<script>karte("k{i}", "{kp}{geo}?v={version(geo)}");</script>')
     h.append(f'<h2>{t["ergebnisse"]}</h2><div class="liste">')
     for muster, tde, ten, bde, ben in DATEIEN:
         for d in dateien:
@@ -561,6 +571,8 @@ def main():
             karten.append(("Sternbedeckungen durch Planeten (weltweit, fein um Kiel; Ereignis rechts oben wählen)",
                            "Stellar occultations by planets (worldwide, detailed near Kiel; pick the event top right)",
                            d.replace(".kml", ".geojson"), d))
+    global KARTEN_ORDNER
+    KARTEN_ORDNER = ziel / "karten"
     (ziel / "index.html").write_text(jahresseite(j, "de", dateien, karten, a.site), encoding="utf-8")
     (ziel / "en" / "index.html").write_text(jahresseite(j, "en", dateien, karten, a.site), encoding="utf-8")
     (repo / "stil.css").write_text(CSS.strip() + "\n", encoding="utf-8")

@@ -58,12 +58,30 @@ def zone_name(z):
     return _ZONEN.get(z, z) if SPRACHE == "en" else z
 
 
-def ortszeit(t):
-    """UTC-Zeitpunkt (aware oder naiv als UTC) -> (gesetzliche Zeit naiv, Zonenkuerzel MEZ/MESZ bzw. CET/CEST).
-    EU-Regel: Sommerzeit vom letzten Sonntag im Maerz bis zum letzten Sonntag im Oktober, jeweils 01:00 UTC."""
+def zeitzone():
+    """IANA-Zeitzone des Standorts: Umgebung AYEAR_TZ (aus tools/orte.py), Standard Europe/Berlin"""
+    return os.environ.get("AYEAR_TZ") or "Europe/Berlin"
+
+
+def ortszeit(t, tz=None):
+    """UTC-Zeitpunkt (aware oder naiv als UTC) -> (gesetzliche Zeit naiv, Zonenkuerzel).
+    tz: IANA-Zone, Standard zeitzone(). Europe/Berlin (und gleiche Zonen): EU-Regel, Kuerzel MEZ/MESZ bzw. CET/CEST,
+    Sommerzeit vom letzten Sonntag im Maerz bis zum letzten Sonntag im Oktober, jeweils 01:00 UTC.
+    Andere Zonen ueber zoneinfo, Kuerzel der Zone (z. B. EST, AEST) oder UTC+h, wo es keins gibt."""
     import datetime as dt
     if t.tzinfo is not None:
         t = t.astimezone(dt.timezone.utc).replace(tzinfo=None)
+    tz = tz or zeitzone()
+    if tz not in ("Europe/Berlin", "Europe/Copenhagen", "Europe/Amsterdam", "Europe/Vienna", "Europe/Zurich",
+                  "Europe/Paris", "Europe/Rome", "Europe/Madrid", "Europe/Prague", "Europe/Warsaw", "Europe/Brussels",
+                  "Europe/Luxembourg", "Europe/Oslo", "Europe/Stockholm", "CET"):
+        from zoneinfo import ZoneInfo
+        lo = t.replace(tzinfo=dt.timezone.utc).astimezone(ZoneInfo(tz))
+        k = lo.tzname() or ""
+        if not k or k[0] in "+-":
+            h = lo.utcoffset().total_seconds() / 3600.0
+            k = "UTC" if h == 0 else f"UTC{'+' if h > 0 else '−'}{zahl(abs(h), 0 if h == int(h) else 1)}"
+        return lo.replace(tzinfo=None), k
 
     def letzter_sonntag(m):
         d = dt.date(t.year, m, 31)
@@ -71,6 +89,52 @@ def ortszeit(t):
     if letzter_sonntag(3) <= t < letzter_sonntag(10):
         return t + dt.timedelta(hours=2), zone_name("MESZ")
     return t + dt.timedelta(hours=1), zone_name("MEZ")
+
+
+def normalzeit(jahr, tz=None):
+    """Normalzeit (Winterzeit) der Zone: (Versatz zu UTC als timedelta, Kuerzel), z. B. (1 h, "MEZ"/"CET").
+    Fuer Diagramme mit fester Uhrzeit-Achse wie in den PDFs (Achse in Normalzeit, Sommerzeit als zweite Achse).
+    Suedhalbkugel: die Zeit des Juli ist dort die Normalzeit; massgeblich ist der kleinere Versatz."""
+    import datetime as dt
+    a = [ortszeit(dt.datetime(jahr, m, 15, 12), tz) for m in (1, 7)]
+    v = [(lo - dt.datetime(jahr, m, 15, 12), k) for (lo, k), m in zip(a, (1, 7))]
+    return min(v, key=lambda x: x[0])
+
+
+def sommerzeit(jahr, tz=None):
+    """Sommerzeit der Zone: (Versatz, Kuerzel) oder None, wenn die Zone keine hat"""
+    import datetime as dt
+    a = [ortszeit(dt.datetime(jahr, m, 15, 12), tz) for m in (1, 7)]
+    v = [(lo - dt.datetime(jahr, m, 15, 12), k) for (lo, k), m in zip(a, (1, 7))]
+    return None if v[0][0] == v[1][0] else max(v, key=lambda x: x[0])
+
+
+def versatz_text(td):
+    """timedelta -> "UTC+1", "UTC+5,5" bzw. "UTC+5.5" """
+    h = td.total_seconds() / 3600.0
+    return "UTC" if h == 0 else f"UTC{'+' if h > 0 else '−'}{zahl(abs(h), 0 if h == int(h) else 1)}"
+
+
+def ort_name(kurz=False, lang=False):
+    """Name des Standorts aus der Umgebung (run_ort.sh setzt sie aus data/orte.json):
+    Standard: AYEAR_ORT_NAME(_EN) = kurz_* fuer Titel ("STW Kiel");
+    kurz=True: AYEAR_ORT_KURZ(_EN) = name_* ("Kiel", "von Kiel aus");
+    lang=True: AYEAR_ORT_LANG(_EN) = lang_* fuer Fliesstext ("Sternwarte der HAW Kiel")."""
+    k = "AYEAR_ORT_KURZ" if kurz else "AYEAR_ORT_LANG" if lang else "AYEAR_ORT_NAME"
+    if SPRACHE == "en" and os.environ.get(k + "_EN"):
+        return os.environ[k + "_EN"]
+    if lang and not os.environ.get(k):
+        return ort_name()
+    return os.environ.get(k) or ("Kiel" if kurz else "STW Kiel")
+
+
+def ort_region():
+    """(Region des Standorts, Kartenart) aus der Umgebung (orte.umgebung / run_ort.sh): AYEAR_ORT_REGION(_EN),
+    AYEAR_ORT_KARTE ("europa" = Europakarte wie bisher; leer = Ausschnitt um den Ort). Ohne Umgebung: Kiel/Europa."""
+    k = "AYEAR_ORT_REGION_EN" if SPRACHE == "en" and os.environ.get("AYEAR_ORT_REGION_EN") else "AYEAR_ORT_REGION"
+    if not os.environ.get("AYEAR_ORT_LAT"):
+        return T("Norddeutschland", "Northern Germany"), "europa"
+    return os.environ.get(k, ""), os.environ.get("AYEAR_ORT_KARTE", "")
 
 
 def monat(m):

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-stars_prepare.py <STARCHARTER_DIR> <AUSGABE.csv> [--vmax 9.0] [--tvmax 9.0] [--beta 18]
+stars_prepare.py <STERNE_ORDNER> <AUSGABE.csv> [--vmax 9.0] [--tvmax 9.0] [--beta 18]
 
-Sternliste fuer occult.c aus den Katalogen, die star-charter schon geladen hat:
+Sternliste fuer occult.c aus den Originalkatalogen in <STERNE_ORDNER> (ueblich $HIMMEL_DATEN/quellen/stars mit
+tycho1/, tycho2/, bayerAndFlamsteed/, brightStars/; siehe tools/himmel/bau_kataloge.sh):
   Hipparcos (I/239, hip_main.dat.gz): Position ICRS zur Epoche J1991.25, Eigenbewegung, V
   Kostjuk-Kreuzindex (IV/27A):         Bayer/Flamsteed + Sternbild zu HIP
   IAU-WGSN-Namensliste:                Eigenname zu HIP
@@ -33,13 +34,13 @@ def bayer(b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("sc")
+    ap.add_argument("sterne")
     ap.add_argument("out")
     ap.add_argument("--vmax", type=float, default=9.0)
     ap.add_argument("--beta", type=float, default=18.0)
     ap.add_argument("--tvmax", type=float, default=9.0, help="Tycho-2-Sterne ohne HIP bis zu dieser V (0 = keine)")
     a = ap.parse_args()
-    d = pathlib.Path(a.sc) / "data" / "stars"
+    d = pathlib.Path(a.sterne)
 
     namen = {}
     for z in (d / "bayerAndFlamsteed" / "catalog.dat").read_text(encoding="latin-1").splitlines():

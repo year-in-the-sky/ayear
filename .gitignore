@@ -41,3 +41,9 @@ __pycache__/
 !ergebnisse/**/*.pdf
 !ergebnisse/**/*.kml
 !ergebnisse/**/*.md
+
+# lokal, nicht ins Repo
+pruefung/
+tools/.claude/
+site/WERBUNG.md
+__pycache__/

@@ -1,0 +1,5 @@
+{"v": 1, "standard": "kiel",
+ "orte": [
+  {"id": "kiel", "name_de": "Kiel", "name_en": "Kiel", "lat": 54.3333, "lon": 10.1803, "hoehe": 20, "tz": "Europe/Berlin"},
+  {"id": "hamburg", "name_de": "Hamburg", "name_en": "Hamburg", "lat": 53.5503, "lon": 9.9930, "hoehe": 10, "tz": "Europe/Berlin"}
+ ]}

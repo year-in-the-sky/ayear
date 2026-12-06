@@ -1,0 +1,75 @@
+/* Year in the Sky – Satelliten. Farben wie stil.css der Hauptseite; Dunkelmodus automatisch. */
+:root{--grund:#f7f8fb;--text:#1d2330;--leise:#4a5160;--flaeche:#fff;--rand:#dde2ee;--link:#1747a6;
+  --kopf:#101a33;--kopftext:#fff;--kopfleise:#c8d0e4;--kopflink:#9fc1ff;--hinweis:#fff6db;--hinweisrand:#ecd9a0;
+  --marke:#a8506a;--fokus:#c97a00}
+@media(prefers-color-scheme:dark){:root{--grund:#0c1222;--text:#e3e7f0;--leise:#aab3c5;--flaeche:#151d31;
+  --rand:#2a3550;--link:#9fc1ff;--kopf:#070c18;--hinweis:#2b2512;--hinweisrand:#5c4c1e;--marke:#e59ab0;--fokus:#ffb84d}}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:var(--text);background:var(--grund);line-height:1.5}
+a{color:var(--link)}
+header{background:var(--kopf);color:var(--kopftext);padding:1.4rem 1.2rem}
+header h1{margin:0;font-size:1.7rem}header p{margin:.3rem 0 0;color:var(--kopfleise)}
+header a{color:var(--kopflink)}
+nav.kopfnav{display:flex;flex-wrap:wrap;gap:.1rem 1.1rem;font-size:.95rem;margin-bottom:.5rem}
+nav.kopfnav a{text-decoration:none;padding:.35rem 0;display:inline-block}
+nav.kopfnav a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+header h1 .logo{display:inline-block;vertical-align:-.5rem;margin-right:.6rem;line-height:0}header h1 .logo img{width:2.4rem;height:2.4rem;display:block}
+@media(max-width:600px){header h1 .logo img{width:2rem;height:2rem}header h1 .logo{vertical-align:-.35rem;margin-right:.45rem}}
+main,footer{max-width:1100px;margin:0 auto;padding:1rem 1.2rem}
+footer{font-size:.82rem;color:var(--leise);padding-bottom:2rem}
+h2{border-bottom:2px solid var(--rand);padding-bottom:.2rem;margin-top:1.8rem}
+h3{margin:1.4rem 0 .3rem;font-size:1.05rem}
+.sat-heute{background:var(--flaeche);border:1px solid var(--rand);border-radius:6px;padding:.2rem 1rem .6rem}
+.sat-heute h2{margin-top:.6rem;border:none}
+.sat-liste{list-style:none;padding:0;margin:.3rem 0}
+.sat-liste li{display:grid;grid-template-columns:minmax(9.5rem,max-content) minmax(8rem,max-content) 1fr;
+  gap:.1rem 1rem;align-items:baseline;padding:.5rem 0;border-bottom:1px solid var(--rand)}
+.sat-liste li>.sat-warn,.sat-liste li>.sat-aktion,.sat-liste li>.sat-karte,.sat-liste li>.sat-himmel{grid-column:1/-1}
+.sat-zeit{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.sat-name{white-space:nowrap}
+.sat-angaben{color:var(--text)}
+.sat-liste li.sat-transit{background:var(--hinweis);border:1px solid var(--hinweisrand);border-radius:6px;padding:.6rem .8rem;margin:.4rem 0}
+.sat-vorl{display:inline-block;margin-left:.5rem;font-size:.8rem;font-weight:600;border-radius:3px;padding:0 .4rem;
+  background:#6b4200;color:#fff;white-space:nowrap}
+.sat-warn{color:var(--marke);font-weight:600;font-size:.92rem;margin-top:.3rem}
+.sat-aktion{margin-top:.4rem}
+.sat-stand{font-size:.85rem;color:var(--leise)}.sat-alt{color:var(--marke)}
+.sat-filter{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;margin:.6rem 0}
+.sat-filter label{display:flex;align-items:center;gap:.5rem}
+.sat-filter select,.sat-knopf{font:inherit;min-height:44px;background:var(--flaeche);color:var(--text);
+  border:1px solid var(--leise);border-radius:5px;padding:.3rem .7rem}
+.sat-knopf{cursor:pointer}
+.sat-knopf+.sat-knopf{margin-left:.5rem}
+.sat-filter select:focus-visible,.sat-knopf:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
+.sat-kartenfehler{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.sat-heute h3{margin:1rem 0 .2rem}
+@media(prefers-color-scheme:dark){.sat-vorl{background:#ffcf7a;color:#1d1400}}
+@media(max-width:640px){
+  .sat-liste li{grid-template-columns:auto 1fr;gap:.1rem .7rem}
+  .sat-liste li>.sat-angaben{grid-column:1/-1}
+  .sat-filter{flex-direction:column;align-items:stretch}
+  .sat-filter label{display:grid;grid-template-columns:6.5rem 1fr}
+  .sat-filter select{width:100%}
+}
+.sat-kartenfeld{height:420px;border:1px solid var(--rand);border-radius:6px;margin:.4rem 0}
+.erklaerung{font-size:.92rem;color:var(--leise)}
+.sat-erklaerung dl{margin:.4rem 0}.sat-erklaerung dt{font-weight:600;margin-top:.7rem}
+.sat-erklaerung dd{margin:.1rem 0 0;color:var(--text);max-width:48rem}
+.sat-liste li.sat-zusammen{display:block;color:var(--leise);font-size:.92rem}
+.sat-filter label.sat-haken{display:flex;align-items:center;gap:.5rem;min-height:44px}
+.sat-haken input{width:1.2rem;height:1.2rem}
+@media(max-width:640px){.sat-filter label.sat-haken{display:flex}}
+.sat-legende{font-size:.88rem;color:var(--leise);margin:.2rem 0 .4rem}
+.sat-heute>.sat-stand{margin:-.3rem 0 .3rem}
+.sat-karte .sat-kartenfeld.leaflet-container .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px}
+.sat-himmelfeld{position:relative;height:560px;max-width:680px;margin:.4rem 0;border-radius:6px;overflow:hidden;background:#0b1020}
+.sat-himmelfeld svg{width:100%;height:100%;display:block}
+@media(max-width:640px){.sat-himmelfeld{height:360px}}
+.sat-spur{fill:none;stroke:#ffd23f;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.sat-spur-dunkel{fill:none;stroke:#ffd23f;stroke-width:1.8;stroke-dasharray:5 4;opacity:.95}
+.sat-pfeil{fill:#ff6b3d;stroke:#0b1020;stroke-width:1.5;stroke-linejoin:round}
+.sat-marke{fill:#0b1020;stroke:#ffd23f;stroke-width:2}
+.sat-marke-schatten{fill:#0b1020;stroke:#ffd23f;stroke-width:2}.sat-marke-schattenhalb{fill:#ffd23f}
+.sat-zeitmarke{fill:#fff;font:600 13px system-ui,sans-serif}
+.sat-zeitgrund{fill:#0b1020;fill-opacity:.85;stroke:#ffd23f;stroke-width:1}
+.sat-ring{fill:#c8d0e4;font:12px system-ui,sans-serif;paint-order:stroke;stroke:#0b1020;stroke-width:3px}

@@ -1,80 +1,113 @@
 #!/usr/bin/env python3
 """
-make_site.py <ERGEBNIS_ORDNER> <SEITEN_REPO> <JAHR> [--site "STW Kiel"]
+make_site.py <ERGEBNIS_ORDNER> <SEITEN_REPO> <JAHR> [--ort kiel] [--orte data/orte.json] [--ereignisse ORDNER]
+             [--himmel DATEN_JS] [--site NAME]
 
-Baut die Jahresseite fuer GitHub Pages (year-in-the-sky.github.io), deutsch und englisch:
-  <SEITEN_REPO>/<JAHR>/index.html        deutsch
-  <SEITEN_REPO>/<JAHR>/en/index.html     englisch
-  <SEITEN_REPO>/<JAHR>/dateien/          alle PDF und KML des Jahres (aus ERGEBNIS_ORDNER kopiert)
-  <SEITEN_REPO>/<JAHR>/karten/*.geojson  Karten aus den KML, fuer Leaflet (OpenStreetMap-Hintergrund)
-  <SEITEN_REPO>/index.html, en/index.html Startseite mit allen vorhandenen Jahren
-Nur Standardbibliothek. Leaflet kommt vom CDN (unpkg), Kartenkacheln von OpenStreetMap.
+Baut die Seite fuer GitHub Pages (year-in-the-sky.github.io), deutsch und englisch, nach build/site/KONZEPT_SEITE.md:
+Orte: Ortsliste data/orte.json. Der erste Ort (Kiel) liegt in der Wurzel, jeder weitere unter <ort>/:
+  /<J>/, /<J>/en/, /, /en/ (Kiel)   und   /<ort>/<J>/, /<ort>/<J>/en/, /<ort>/, /<ort>/en/ (weitere Orte).
+  /himmel/, /impressum/ und stil.css, seite.js usw. gelten fuer alle Orte. Ein neuer Ort braucht nur seine eigenen
+  Ergebnisse und ereignisse_<ort>_<J>.*; die Startseiten aller gebauten Orte werden mit Ortswahl neu geschrieben.
+Je Ort (P = "" fuer Kiel, sonst "<ort>/"):
+  <SEITEN_REPO>/P<JAHR>/index.html, P<JAHR>/en/index.html   Jahresseite (Hoehepunkte, Jahresband, Ereignisliste, Themen,
+                                                          Karten auf Klick)
+  <SEITEN_REPO>/P<JAHR>/dateien/         alle PDF und KML des Jahres, dazu ereignisse_<ort>_<J>_de/en.ics
+  <SEITEN_REPO>/P<JAHR>/daten/           ereignisse_<ort>_<J>.json, heute_<ort>_<J>.json (tools/ereignisse)
+  <SEITEN_REPO>/P<JAHR>/karten/*.geojson Karten aus den KML, fuer Leaflet
+  <SEITEN_REPO>/Pindex.html, Pen/        Startseite (Als Naechstes, Heute Nacht, Jahre, Zitat, Ortswahl)
+  <SEITEN_REPO>/himmel/, en/himmel/      Himmelsansicht (HimmelAnsicht aus tools/himmel/web), daten_<J>.js
+  <SEITEN_REPO>/impressum/, en/impressum/
+  <SEITEN_REPO>/stil.css, seite.js, karte.js, hintergrund.svg, leaflet/, sternkatalog.json
+--ereignisse: Ordner mit ereignisse_<ort>_<J>.json, heute_<ort>_<J>.json, ereignisse_<ort>_<J>_de/en.ics
+  (Standard: ERGEBNIS_ORDNER).
+--himmel: bahnen_<J>.json (kompakt) oder daten_<J>.js (alt) fuer die Himmelsansicht (tools/himmel); ohne: vorhandene
+  bleiben. Dazu kommen /sternkatalog.json (data/himmel) und /himmel/orte.json (Kopie von data/orte.json).
+Nur Standardbibliothek. Leaflet (build/site/leaflet/, lokal) wird erst auf Klick geladen.
 """
 import argparse
+import datetime as dt
 import fnmatch
+import functools
+import hashlib
 import html
 import json
-import hashlib
+import os
 import pathlib
 import re
 import shutil
+import sys
 import xml.etree.ElementTree as ET
 
+HIER = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HIER.parent / "tools" / "ereignisse"))
+from zeit import zonen_text  # noqa: E402
 NS = {"k": "http://www.opengis.net/kml/2.2"}
-LEAFLET = ('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" '
-           'integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">\n'
-           '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" '
-           'integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>')
+LEAFLET_LOKAL = HIER / "leaflet"          # leaflet.js, leaflet.css, images/, LICENSE (Leaflet 1.9.4, BSD-2-Clause,
+                                          # von unpkg.com/leaflet@1.9.4, SRI-geprueft am 6.12.2026)
 
-# Ergebnisdateien: Muster -> (Titel de, Titel en, Beschreibung de, Beschreibung en)
+# Ergebnisdateien: Kuerzel, Muster -> (Titel de, Titel en, Beschreibung de, Beschreibung en)
 DATEIEN = [
-    ("ECLIPSE_*_{j}.pdf", "Finsternisse", "Eclipses",
+    ("ECLIPSE", "ECLIPSE_*_{j}.pdf", "Finsternisse", "Eclipses",
      "Alle Sonnen- und Mondfinsternisse des Jahres, Ablauf von Kiel aus, Karten und Himmelsansichten.",
      "All solar and lunar eclipses of the year, circumstances from Kiel, maps and sky views."),
-    ("OCCULT_*_{j}.pdf", "Bedeckungen und Begegnungen", "Occultations and conjunctions",
+    ("OCCULT", "OCCULT_*_{j}.pdf", "Bedeckungen und Begegnungen", "Occultations and conjunctions",
      "Sternbedeckungen durch Mond und Planeten, alle Planetenbedeckungen weltweit, enge Begegnungen.",
      "Occultations of stars by the Moon and planets, all planetary occultations worldwide, close conjunctions."),
-    ("ASTEROIDS_*_{j}.pdf", "Kleinplaneten", "Asteroids",
+    ("ASTEROIDS", "ASTEROIDS_*_{j}.pdf", "Kleinplaneten", "Asteroids",
      "Sichtbarkeit der hellsten Kleinplaneten und Sternbedeckungen mit Schattenpfad bis 300 km um Kiel.",
      "Visibility of the brightest asteroids and stellar occultations with shadow paths within 300 km of Kiel."),
-    ("COMETS_*_{j}.pdf", "Kometen", "Comets",
-     "Kometen bis 10 mag mit Helligkeit, bester Höhe je Nacht und Bahnkarte.",
+    ("COMETS", "COMETS_*_{j}.pdf", "Kometen", "Comets",
+     "Kometen bis 10 mag mit Helligkeit, bester Höhe je Nacht und Aufsuchkarte.",
      "Comets brighter than 10 mag with brightness, best altitude per night and finder chart."),
-    ("MOON_*_{j}.pdf", "Mond", "Moon",
+    ("MOON", "MOON_*_{j}.pdf", "Mond", "Moon",
      "Mondkalender, Phasen, Perigäum und Apogäum, scheinbarer Durchmesser.",
      "Moon calendar, phases, perigee and apogee, apparent diameter."),
-    ("DARK_*_{j}.pdf", "Dunkle Nächte", "Dark nights",
+    ("DARK", "DARK_*_{j}.pdf", "Dunkle Nächte", "Dark nights",
      "Astrofoto-Dunkelheit: Sonne unter −18°, Mond unter dem Horizont, dunkle Stunden je Nacht.",
      "Astrophotography darkness: Sun below −18°, Moon below the horizon, dark hours per night."),
 ]
 PLANETEN = [("MERCURY", "Merkur", "Mercury"), ("VENUS", "Venus", "Venus"), ("MARS", "Mars", "Mars"),
             ("JUPITER", "Jupiter", "Jupiter"), ("SATURN", "Saturn", "Saturn"), ("URANUS", "Uranus", "Uranus"),
             ("NEPTUNE", "Neptun", "Neptune"), ("PLUTO", "Pluto", "Pluto")]
+TYPEN = [("fin", "Finsternisse", "Eclipses"), ("bed", "Bedeckungen", "Occultations"),
+         ("beg", "Begegnungen", "Conjunctions"), ("pla", "Planeten", "Planets"), ("mond", "Mond", "Moon"),
+         ("met", "Meteore", "Meteors"), ("kom", "Kometen", "Comets"), ("klp", "Kleinplaneten", "Asteroids")]
+AUSR = {"auge": ("bloßes Auge", "naked eye"), "fernglas": ("Fernglas", "binoculars"),
+        "teleskop": ("Teleskop", "telescope"), "filter": ("Sonnenfilter", "solar filter")}
+MON = {"de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+              "November", "Dezember"],
+       "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+              "November", "December"]}
+MON_K = {"de": ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."],
+         "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]}
 
+TITEL_DE = "Himmel über Norddeutschland und Regionen der Erde"
+TITEL_EN = "Sky over Northern Germany and regions of the Earth"
 T = {
-    "de": dict(lang="de", titel="Year in the Sky {j}", unter="Himmelsjahr {j}: astronomische Ereignisse für Hobby-Astronomen in Norddeutschland",
-               karten="Karten", ergebnisse="Ergebnisse (PDF)", planeten="Sichtbarkeit der Planeten",
-               kml="KML herunterladen (Google Earth, GIS)", andere="English", andere_url="en/",
-               fuss="Gerechnet mit NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Tycho-2/Hipparcos und "
-                    "star-charter. Kartenhintergrund © OpenStreetMap-Mitwirkende. Alle Angaben ohne Gewähr.",
-               jahre="Jahre", start="Year in the Sky",
-               start_text="Das Himmelsjahr: jedes Jahr die interessanten Himmelsereignisse für Hobby-Astronomen in Norddeutschland: "
-                          "Finsternisse, Bedeckungen, Planeten, Kometen und Kleinplaneten, mit Karten und PDFs.",
-               ebenen="Ebenen", zurueck="Alle Jahre", hinweis_en="", standort="Standort",
-               impressum="Impressum und Lizenzen", code="Quellcode",
-               lizenz="Ergebnisse (PDF, KML, Karten) unter CC BY 4.0, Code unter MIT-Lizenz."),
-    "en": dict(lang="en", titel="Year in the Sky {j}", unter="Astronomical events {j} for amateur astronomers in Northern Germany",
-               karten="Maps", ergebnisse="Results (PDF)", planeten="Visibility of the planets",
-               kml="Download KML (Google Earth, GIS)", andere="Deutsch", andere_url="../",
-               fuss="Computed with NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Tycho-2/Hipparcos and "
-                    "star-charter. Map background © OpenStreetMap contributors. No warranty.",
-               jahre="Years", start="Year in the Sky",
-               start_text="Every year the interesting sky events for amateur astronomers in Northern Germany: "
-                          "eclipses, occultations, planets, comets and asteroids, with maps and PDFs.",
-               ebenen="Layers", zurueck="All years",
-               hinweis_en="The PDFs and map labels are in German for now; English versions will follow.",
-               standort="Site", impressum="Legal notice and licences", code="Source code",
-               lizenz="Results (PDF, KML, maps) under CC BY 4.0, code under the MIT licence."),
+    "de": dict(lang="de", titel=TITEL_DE, unter="Year in the Sky {j} · Zeiten MEZ/MESZ für Kiel",
+               karten="Karten", ergebnisse="PDFs und Karten nach Thema", ortname="Kiel", planeten="Sichtbarkeit der Planeten",
+               kml="KML (Google Earth, GIS)", andere="English", andere_url="en/",
+               fuss="Gerechnet mit NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
+                    "IMO. Alle Angaben ohne Gewähr.", osm=" Kartenhintergrund © OpenStreetMap-Mitwirkende.",
+               jahre="Jahre", start="Start", himmel="Himmel", sat="Satelliten",
+               start_text="Himmelsereignisse für Norddeutschland und Regionen der Erde, gerechnet für die Sternwarte "
+                          "der HAW Kiel. Zeiten in MEZ/MESZ.",
+               zurueck="Alle Jahre", standort="Standort", impressum="Impressum und Lizenzen", code="Quellcode",
+               lizenz="Ergebnisse (PDF, KML, Karten, Daten) unter CC BY 4.0, Code unter MIT-Lizenz.",
+               sprung="Zum Inhalt", hoehepunkte="Höhepunkte {j}", liste="Ereignisse nach Datum",
+               naechste="Als Nächstes über Kiel"),
+    "en": dict(lang="en", titel=TITEL_EN, unter="Year in the Sky {j} · times CET/CEST for Kiel",
+               karten="Maps", ergebnisse="PDFs and maps by topic", ortname="Kiel", planeten="Visibility of the planets",
+               kml="KML (Google Earth, GIS)", andere="Deutsch", andere_url="../",
+               fuss="Computed with NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
+                    "IMO. No warranty.", osm=" Map background © OpenStreetMap contributors.",
+               jahre="Years", start="Home", himmel="Sky", sat="Satellites",
+               start_text="Sky events for Northern Germany and regions of the Earth, computed for the observatory of "
+                          "Kiel University of Applied Sciences. Times in CET/CEST.",
+               zurueck="All years", standort="Site", impressum="Legal notice and licences", code="Source code",
+               lizenz="Results (PDF, KML, maps, data) under CC BY 4.0, code under the MIT licence.",
+               sprung="Skip to content", hoehepunkte="Highlights {j}", liste="Events by date",
+               naechste="Coming up over Kiel"),
 }
 REPO_CODE = "https://github.com/year-in-the-sky/ayear"
 REPO_SEITE = "https://github.com/year-in-the-sky/year-in-the-sky.github.io"
@@ -96,12 +129,27 @@ QUELLEN = [
      "Kometen- und Kleinplanetendaten", "comet and asteroid data", "IAU Minor Planet Center",
      "IAU Minor Planet Center"),
     ("Hipparcos, Tycho-2", "https://cdsarc.cds.unistra.fr/",
-     "Sternörter und Helligkeiten für Bedeckungen", "star positions and magnitudes for occultations",
-     "ESA, über CDS Strasbourg (VizieR I/239, I/259)", "ESA, via CDS Strasbourg (VizieR I/239, I/259)"),
-    ("star-charter (Dominic Ford)", "https://github.com/dcf21/star-charter",
-     "Himmelskarten und Bahnkarten in den PDFs", "sky charts and finder charts in the PDFs", "GPL-3.0", "GPL-3.0"),
+     "Sternörter und Helligkeiten für Bedeckungen, Himmelskarten und Himmelsansicht",
+     "star positions and magnitudes for occultations, sky charts and the sky view",
+     "ESA, über CDS Strasbourg (VizieR I/239, I/259), frei mit Quellenangabe",
+     "ESA, via CDS Strasbourg (VizieR I/239, I/259), free with attribution"),
+    (("Bayer/Flamsteed (Kostjuk 2002), Sternbildgrenzen (Davenhall & Leggett 1989)",
+      "Bayer/Flamsteed (Kostjuk 2002), constellation boundaries (Davenhall & Leggett 1989)"), "https://cdsarc.cds.unistra.fr/",
+     "Sternbezeichnungen und Sternbilder", "star designations and constellations",
+     "CDS IV/27A, VI/49, frei mit Quellenangabe", "CDS IV/27A, VI/49, free with attribution"),
+    ("IAU Working Group on Star Names (WGSN)", "https://exopla.net/star-names/modern-iau-star-names/",
+     "Eigennamen der Sterne", "proper names of stars", "IAU, frei mit Quellenangabe", "IAU, free with attribution"),
+    ("d3-celestial (Olaf Frohn)", "https://github.com/ofrohn/d3-celestial",
+     "Sternbildfiguren und Beschriftungsorte", "constellation figures and label positions",
+     "BSD-3-Clause, © 2015 Olaf Frohn", "BSD-3-Clause, © 2015 Olaf Frohn"),
+    ("OpenNGC (Mattia Verga)", "https://github.com/mattiaverga/OpenNGC",
+     "Messier-Objekte in der Himmelsansicht", "Messier objects in the sky view",
+     "CC BY-SA 4.0", "CC BY-SA 4.0"),
+    ("International Meteor Organization (IMO)", "https://www.imo.net/",
+     "Meteorströme (Maximum, Radiant, Zenitstundenrate)", "meteor showers (maximum, radiant, ZHR)",
+     "Werte aus dem IMO-Meteorstromkalender, mit Quellenangabe", "values from the IMO shower calendar, with attribution"),
     ("Natural Earth", "https://www.naturalearthdata.com/",
-     "Küsten und Grenzen in den PDF-Karten", "coastlines and borders in the PDF maps", "gemeinfrei", "public domain"),
+     "Küsten und Grenzen in den PDF-Karten, Landflächen (1:110 Mio.) in den Kartenvorschauen", "coastlines and borders in the PDF maps, land areas (1:110 million) in the map previews", "gemeinfrei", "public domain"),
     ("Python, Matplotlib, NumPy", "https://matplotlib.org/",
      "Auswertung, Diagramme, PDFs", "analysis, charts, PDFs",
      "PSF-Lizenz, Matplotlib-Lizenz, BSD-3-Clause", "PSF licence, Matplotlib licence, BSD-3-Clause"),
@@ -110,123 +158,79 @@ QUELLEN = [
     ("OpenStreetMap", "https://www.openstreetmap.org/copyright",
      "Kartenhintergrund (Kacheln von tile.openstreetmap.org)", "map background (tiles from tile.openstreetmap.org)",
      "© OpenStreetMap-Mitwirkende, ODbL", "© OpenStreetMap contributors, ODbL"),
+    ("Skyfield (Brandon Rhodes)", "https://rhodesmill.org/skyfield/",
+     "Rechnung der Satellitenüberflüge", "computation of the satellite passes", "MIT-Lizenz", "MIT licence"),
+    ("CelesTrak", "https://celestrak.org/",
+     "Bahndaten (OMM) der Satelliten für die Überflüge", "orbital data (OMM) of satellites for the passes",
+     "frei mit Quellenangabe", "free with attribution"),
     ("GCC / MSYS2", "https://www.msys2.org/",
      "Übersetzen der C-Programme", "compiling the C programs", "GPL (nur Werkzeug, nicht im Ergebnis)",
      "GPL (build tool only, not part of the results)"),
 ]
 
 
-def fusszeile(t, lang, tiefe, zusatz=""):
-    """Fusszeile aller Seiten: Quellen, Lizenzhinweis, Impressum, Quellcode"""
-    pre = "../" * tiefe + ("en/" if lang == "en" else "")
-    return (f'<footer>{html.escape(t["fuss"])}{zusatz} {html.escape(t["lizenz"])}<br>'
-            f'<a href="{pre}impressum/">{t["impressum"]}</a> · <a href="{REPO_CODE}">{t["code"]}</a></footer>')
-
-
-def impressum(lang):
-    t = T[lang]
-    tiefe = 2 if lang == "en" else 1
-    de = lang == "de"
-    zeilen = "".join(
-        f'<tr><td><a href="{u}">{html.escape(n)}</a></td><td>{html.escape(vd if de else ve)}</td>'
-        f'<td>{html.escape(ld if de else le)}</td></tr>' for n, u, vd, ve, ld, le in QUELLEN)
-    haw = '<a href="https://www.haw-kiel.de/">' + ("Hochschule für Angewandte Wissenschaften Kiel" if de else
-                                                    "Kiel University of Applied Sciences") + "</a>"
-    issues = f'<a href="{REPO_CODE}/issues">{REPO_CODE.replace("https://", "")}/issues</a>'
-    if de:
-        text = (f"<h2>Impressum</h2><p>Year in the Sky (Himmelsjahr) ist ein privates, nicht-kommerzielles Projekt "
-                f"für Hobby-Astronomen.</p><p>Verantwortlich: Prof. Thomas Rinder, {haw}, Sternwarte.</p>"
-                "<p>Ich unterrichte numerische Mathematik und Physik. Weitere Konstellationen und Berechnungen "
-                "führe ich auf Anfrage gerne durch, zum Beispiel für andere Standorte, besondere Ereignisse "
-                "oder Satellitenbahnen.</p>"
-                f"<p>Kontakt: über die Issues des Quellcode-Repositorys, {issues}.</p>"
-                "<h2>Lizenzen</h2>"
-                '<p>Ergebnisse (PDFs, KML, Karten und Texte dieser Seite): '
-                '<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, '
-                "Namensnennung „Year in the Sky“.<br>"
-                f'Quellcode (Rechnung, Auswertung, Seitengenerator): MIT-Lizenz, <a href="{REPO_CODE}">{REPO_CODE}</a>.<br>'
-                f'Seite selbst: <a href="{REPO_SEITE}">{REPO_SEITE}</a>.</p>'
-                "<h2>Werkzeuge und Daten</h2>"
-                "<table><tr><th>Werkzeug / Daten</th><th>wofür</th><th>Lizenz, Bedingungen</th></tr>"
-                f"{zeilen}</table>"
-                "<h2>Haftung und Datenschutz</h2><p>Alle Angaben ohne Gewähr; Zeiten und Orte sind gerechnet und "
-                "vor einer Beobachtung zu prüfen. Diese Seite setzt keine Cookies und erhebt selbst keine Daten. "
-                "Sie liegt bei GitHub Pages; beim Abruf der Karten werden Leaflet von unpkg.com und Kartenkacheln "
-                "von tile.openstreetmap.org geladen, die dabei wie jeder Webserver die IP-Adresse sehen.</p>")
-    else:
-        text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
-                f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
-                "<p>I teach numerical mathematics and physics. I am happy to compute further constellations "
-                "and events on request, for example for other locations, special events or satellite orbits.</p>"
-                f"<p>Contact: via the issues of the source code repository, {issues}.</p>"
-                "<h2>Licences</h2>"
-                '<p>Results (PDFs, KML, maps and the text of this site): '
-                '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, '
-                "attribution “Year in the Sky”.<br>"
-                f'Source code (computation, analysis, site generator): MIT licence, <a href="{REPO_CODE}">{REPO_CODE}</a>.<br>'
-                f'This site: <a href="{REPO_SEITE}">{REPO_SEITE}</a>.</p>'
-                "<h2>Tools and data</h2>"
-                "<table><tr><th>Tool / data</th><th>used for</th><th>licence, terms</th></tr>"
-                f"{zeilen}</table>"
-                "<h2>Disclaimer and privacy</h2><p>No warranty; times and places are computed and should be checked "
-                "before observing. This site sets no cookies and collects no data itself. It is hosted on GitHub "
-                "Pages; the maps load Leaflet from unpkg.com and map tiles from tile.openstreetmap.org, which, "
-                "like any web server, see your IP address.</p>")
-    andere = "../../impressum/" if lang == "en" else "../en/impressum/"
-    inhalt = (f'<header><h1>{html.escape(t["impressum"])}</h1><p><a href="{"../" * tiefe}{"en/" if lang == "en" else ""}">'
-              f'{t["start"]}</a> · <a href="{andere}">{t["andere"]}</a></p></header>'
-              f'<main class="text">{text}</main>' + fusszeile(t, lang, tiefe))
-    meta = kopf_meta(S_T(lang, "Impressum, Lizenzen und verwendete Werkzeuge und Daten von Year in the Sky.",
-                         "Legal notice, licences, and the tools and data used by Year in the Sky."),
-                     "impressum/", "en/impressum/", lang)
-    return seite(f'{t["impressum"]} | Year in the Sky', lang, inhalt, t, tiefe, meta)
-
-
 def S_T(lang, de_, en_):
     return de_ if lang == "de" else en_
 
-CSS = """
-body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:#1d2330;background:#f7f8fb;line-height:1.5}
-header{background:#101a33;color:#fff;padding:1.6rem 1.2rem}
-header h1{margin:0;font-size:1.8rem}header p{margin:.3rem 0 0;color:#c8d0e4}
-header a{color:#9fc1ff}
-main{max-width:1100px;margin:0 auto;padding:1rem 1.2rem 3rem}
-h2{border-bottom:2px solid #dde2ee;padding-bottom:.2rem;margin-top:2.2rem}
-.karte{height:520px;border:1px solid #ccd;border-radius:6px;margin:.4rem 0 .3rem}
-.karte-titel{font-weight:600;margin-top:1.4rem}
-.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.8rem}
-.kachel{background:#fff;border:1px solid #dde2ee;border-radius:6px;padding:.8rem 1rem}
-.kachel a{font-weight:600;color:#1747a6;text-decoration:none}.kachel p{margin:.3rem 0 0;font-size:.92rem;color:#444}
-.planeten a{display:inline-block;margin:.2rem .6rem .2rem 0;color:#1747a6}
-footer{font-size:.8rem;color:#666;max-width:1100px;margin:0 auto;padding:0 1.2rem 2rem}
-footer a{color:#1747a6}
-.text table{border-collapse:collapse;width:100%;font-size:.9rem;background:#fff}
-.text th,.text td{border:1px solid #dde2ee;padding:.35rem .5rem;text-align:left;vertical-align:top}
-.text th{background:#e8ecf4}
-.lbl{background:rgba(255,255,255,.75);border:none;box-shadow:none;font-size:11px;padding:0 3px;color:#222}
-.lbl:before{display:none}
-.lbl.zeit{color:#7a4b00;background:rgba(255,255,255,.6)}
-.hinweis{background:#fff6db;border:1px solid #ecd9a0;padding:.5rem .8rem;border-radius:6px}
-body{position:relative}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(hintergrund.svg) center/cover no-repeat}
-@media(max-width:1300px){body::before{opacity:.55}}
-.zitat{margin:2.6rem auto 0;max-width:680px;padding:1rem 1.4rem;border-left:3px solid #c9a86a;background:rgba(255,255,255,.8);border-radius:0 6px 6px 0;font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#2a3142}
-.zitat p{margin:0;line-height:1.6}.zitat footer{margin:.6rem 0 0;padding:0;font-style:normal;font-family:system-ui,sans-serif;font-size:.85rem;color:#666;max-width:none}
-"""
+
+e_ = html.escape
+CSS = (HIER / "stil.css").read_text(encoding="utf-8")
 # Versionsstempel fuer stil.css (CSS und Hintergrundbild), damit Browser nach Aenderungen neu laden
-_svg = pathlib.Path(__file__).with_name("hintergrund.svg")
+_svg = HIER / "hintergrund.svg"
 CSS = CSS.replace("hintergrund.svg)", "hintergrund.svg?v=" + hashlib.md5(_svg.read_bytes()).hexdigest()[:8] + ")")
 CSS_V = hashlib.md5(CSS.encode()).hexdigest()[:8]
+SEITE_JS = (HIER / "seite.js").read_text(encoding="utf-8")
+SEITE_JS_V = hashlib.md5(SEITE_JS.encode()).hexdigest()[:8]
+
+
+# Spendenlink (GitHub Sponsors): nur mit --sponsors bzw. AYEAR_SPONSORS=1 (baue_alles.py --sponsors setzt es fuer alle Teile)
+SPONSORS_URL = "https://github.com/sponsors/year-in-the-sky"
+SPONSORS = os.environ.get("AYEAR_SPONSORS") == "1"
+
+
+def spendenlink(lang):
+    return (f'<a href="{SPONSORS_URL}">{S_T(lang, "Year in the Sky unterstützen", "Support Year in the Sky")}</a>'
+            if SPONSORS else "")
+
+
+def fusszeile(t, lang, tiefe, zusatz=""):
+    """Fusszeile aller Seiten: Quellen, Lizenzhinweis, Impressum, Quellcode (auch von make_interaktiv.py genutzt)"""
+    pre = "../" * tiefe + ("en/" if lang == "en" else "")
+    sp = spendenlink(lang)
+    return (f'<footer class="fuss">{e_(t["fuss"])}{zusatz} {e_(t["lizenz"])}<br>'
+            f'<a href="{pre}impressum/">{t["impressum"]}</a> · <a href="{REPO_CODE}">{t["code"]}</a>'
+            + (f' · {sp}' if sp else "") + '</footer>')
+
+
+def sat_url(tiefe, lang):
+    return "../" * tiefe + "sat/" + ("en/" if lang == "en" else "")
+
+
+def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None):
+    """Start · Jahre · Himmel · Satelliten · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix des Orts
+    (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
+    start = ort_start(tiefe, lang, op)
+    himmel = "../" * tiefe + ("en/" if lang == "en" else "") + "himmel/"
+    sat = sat_url(tiefe, lang)                   # eigene Project Page year-in-the-sky/sat (nicht im Bau)
+    punkte = [("start", t["start"], start or "./"), ("jahre", t["jahre"], f"{start}#jahre"),
+              ("himmel", t["himmel"], himmel), ("sat", t["sat"], sat)]
+    a = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u in punkte)
+    a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
+          f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
+    return f'<nav class="kopfnav" aria-label="{S_T(lang, "Hauptnavigation", "Main navigation")}">{a}</nav>'
+
 
 JS = """
 function karte(id, url){
-  const m = L.map(id, {worldCopyJump:true});
+  // gleich eine Ansicht setzen: ohne sie zeichnet Leaflet manche Linien (Zone bis 85°) beim spaeteren fitBounds nicht
+  const m = L.map(id, {worldCopyJump:true, scrollWheelZoom:false, maxBoundsViscosity: 1}).setView([30, 0], 2);   // Mausrad erst nach Klick (Seite scrollt sonst nicht)
+  m.once('click focus', () => m.scrollWheelZoom.enable());
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     {maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
   fetch(url).then(r => r.json()).then(d => {
-    const ctl = L.control.layers(null, null, {collapsed: false}).addTo(m);
+    const ctl = L.control.layers(null, null, {collapsed: innerWidth < 700}).addTo(m);   // am Handy eingeklappt
     const labels = [];
-    let gesamt = null;
+    let gesamt = null, hatOrt = false;
     d.ordner.forEach((o, i) => {
       const g = L.geoJSON(o.geojson, {
         style: f => ({color: f.properties.farbe || '#333', weight: f.properties.breite ?? 1.5, stroke: f.properties.breite !== 0,
@@ -241,13 +245,16 @@ function karte(id, url){
             labels.push(mk);
             return mk;
           }
-          const mk = st.includes('max') || st.includes('best')
-            ? L.marker(ll)
-            : L.circleMarker(ll, {radius: 3, color: '#222', weight: 1, fillOpacity: .8});
+          const mk = st.includes('max') ? L.marker(ll)
+            : st.includes('best')            // bester Beobachtungsort: Punkt statt grosser Nadel (verdeckt sonst die Mitte)
+              ? L.circleMarker(ll, {radius: 6, color: '#fff', weight: 2, fillColor: '#2a6fdb', fillOpacity: 1})
+              : L.circleMarker(ll, {radius: 3, color: '#222', weight: 1, fillOpacity: .8});
           if (f.properties.name && !st.includes('max') && !st.includes('best')) {
             mk.bindTooltip(f.properties.name, {permanent: true, direction: 'right', className: 'lbl'});
+            mk.zmin = st === 'partlabel' ? 4 : null;          // Grad der Bedeckung ab Zoom 4 (darunter zu dicht)
             labels.push(mk);
           }
+          if (st === 'ort') hatOrt = true;
           return mk;
         },
         onEachFeature: (f, l) => {
@@ -260,7 +267,13 @@ function karte(id, url){
       const b = g.getBounds();
       if (b.isValid() && o.rahmen) gesamt = gesamt ? gesamt.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast());
     });
+    if (d.ort && !hatOrt)                    // Standort markieren, falls die Karte ihn nicht selbst hat
+      L.circleMarker([d.ort.lat, d.ort.lon], {radius: 6, color: '#fff', weight: 2, fillColor: '#d4145a', fillOpacity: 1})
+        .bindTooltip(d.ort.name, {permanent: true, direction: 'right', className: 'lbl'}).addTo(m);
+    if (gesamt)                              // Rahmen auf ±80° begrenzen (Mercator endet bei 85°)
+      gesamt = L.latLngBounds([Math.max(gesamt.getSouth(), -80), gesamt.getWest()], [Math.min(gesamt.getNorth(), 80), gesamt.getEast()]);
     m.fitBounds(gesamt || [[20, -30], [65, 40]]);
+    m.setMaxBounds([[-85, -1e3], [85, 1e3]]);   // kein grauer Rand ueber 85° (erst nach fitBounds, sonst zeichnet Leaflet ohne Ansicht)
     const zeige = () => labels.forEach(l => { const t = l.getTooltip(); if (!t) return;
       if (m.getZoom() >= (l.zmin || d.label_zoom || 5)) l.openTooltip(); else l.closeTooltip(); });
     m.on('zoomend overlayadd', zeige); zeige();
@@ -365,39 +378,124 @@ def datumsgrenze(ordner):
 
 
 BASIS = "https://year-in-the-sky.github.io/"
+# Logo (Entwurf C): build/site/logo/ wird in die Wurzel der Seite kopiert; favicon.svg = logo_klein.svg, og.png 512 px
+LOGO = HIER / "logo"
+LOGO_V = hashlib.md5(b"".join(p.read_bytes() for p in sorted(LOGO.glob("*")))).hexdigest()[:8] if LOGO.exists() else "0"
+
+# ---------------------------------------------------------------- Orte
+# Ortsliste data/orte.json; der Standardort ("standard", Kiel) liegt in der Wurzel (/<J>/), weitere unter /<id>/<J>/.
+KIEL = {"id": "kiel", "kuerzel": "KIELSTW", "name_de": "Kiel", "name_en": "Kiel",
+        "lang_de": "Sternwarte der HAW Kiel", "lang_en": "Observatory of Kiel University of Applied Sciences",
+        "lat": 54.3333, "lon": 10.1803, "hoehe": 20, "tz": "Europe/Berlin",
+        "region_de": "Norddeutschland", "region_en": "Northern Germany"}
+ORTE = [KIEL]
+STANDARD = "kiel"                         # Ort in der Wurzel ("standard" in orte.json)
+ORT = KIEL
+OP = ""                                   # URL-Praefix des Orts: "" fuer den ersten, sonst "<id>/"
+
+
+def lade_orte(pfad):
+    global ORTE, STANDARD
+    if pfad and pathlib.Path(pfad).exists():
+        liste = json.loads(pathlib.Path(pfad).read_text(encoding="utf-8"))
+        ORTE = liste["orte"]
+        STANDARD = liste.get("standard", ORTE[0]["id"])
+        ORTE.sort(key=lambda o: o["id"] != STANDARD)          # Standardort zuerst (Ortswahl, Sitemap)
+    return ORTE
+
+
+def praefix(o):
+    return "" if o["id"] == STANDARD else o["id"] + "/"
+
+
+def kurz(o, lang):
+    """kurzer Ortsname fuer Titel und enge Stellen (orte.json: kurz_<lang>), sonst lang_<lang>, zuletzt name_<lang>
+    (wie make_interaktiv.py)"""
+    return o.get("kurz_" + lang) or o.get("kurz") or o.get("lang_" + lang) or o["name_" + lang]
+
+
+def setze_ort(o):
+    """Ort fuer alle folgenden Seiten; passt Titel, Unterzeile und 'Als Naechstes ueber' an."""
+    global ORT, OP
+    ORT, OP = o, praefix(o)
+    for lang in ("de", "en"):
+        t, name = T[lang], o["name_" + lang]
+        reg = o.get("region_" + lang) or name
+        z = zonen_text(o["tz"], lang)
+        t["titel"] = S_T(lang, f"Himmel über {reg} und Regionen der Erde", f"Sky over {reg} and regions of the Earth")
+        t["unter"] = S_T(lang, f"Year in the Sky {{j}} · Zeiten {z} für {kurz(o, lang)}",
+                         f"Year in the Sky {{j}} · times {z} for {kurz(o, lang)}")
+        t["start_text"] = S_T(lang, f"gerechnet für: {o.get('lang_de') or name} · Zeiten {z}",
+                              f"computed for: {o.get('lang_en') or name} · times {z}")
+        t["naechste"] = S_T(lang, f"Als Nächstes über {name}", f"Coming up over {name}")
+        t["ortname"] = name
+        t["ortkurz"] = kurz(o, lang)
+
+
+def w(tiefe):
+    return "../" * tiefe
+
+
+def ort_start(tiefe, lang, op=None):
+    """relativer Pfad zur Startseite des Orts (Kiel: / bzw. /en/, sonst /<id>/ bzw. /<id>/en/)"""
+    return w(tiefe) + (OP if op is None else op) + ("en/" if lang == "en" else "")
+
+
+def geteilt(tiefe, lang, name):
+    """relativer Pfad zu einer Seite fuer alle Orte (himmel/, impressum/)"""
+    return w(tiefe) + ("en/" if lang == "en" else "") + name
 
 
 def kopf_meta(beschr, pfad_de, pfad_en, lang):
     """Beschreibung, kanonische Adresse und Sprachfassungen (hreflang) fuer Suchmaschinen"""
     eigen = pfad_de if lang == "de" else pfad_en
-    return (f'<meta name="description" content="{html.escape(beschr)}">\n'
+    return (f'<meta name="description" content="{e_(beschr)}">\n'
             f'<link rel="canonical" href="{BASIS}{eigen}">\n'
             f'<link rel="alternate" hreflang="de" href="{BASIS}{pfad_de}">\n'
             f'<link rel="alternate" hreflang="en" href="{BASIS}{pfad_en}">\n'
             f'<link rel="alternate" hreflang="x-default" href="{BASIS}{pfad_de}">\n'
             f'<meta property="og:title" content="{{titel}}">\n'
-            f'<meta property="og:description" content="{html.escape(beschr)}">\n'
+            f'<meta property="og:description" content="{e_(beschr)}">\n'
             f'<meta property="og:url" content="{BASIS}{eigen}">\n<meta property="og:type" content="website">\n'
-            f'<meta property="og:locale" content="{"de_DE" if lang == "de" else "en_GB"}">')
+            f'<meta property="og:locale" content="{"de_DE" if lang == "de" else "en_GB"}">\n'
+            f'<meta property="og:image" content="{BASIS}og.png">\n<meta property="og:image:width" content="512">\n'
+            f'<meta property="og:image:height" content="512">')
 
 
-def seite(kopf_titel, lang, inhalt, t, tiefe, meta=""):
-    pre = "../" * tiefe
-    meta = meta.replace("{titel}", html.escape(kopf_titel))
+def seite(kopf_titel, lang, inhalt, t, tiefe, meta="", js="", kopf_zusatz=""):
+    """tiefe = Ebenen bis zur Wurzel des Repos (fuer stil.css, seite.js)"""
+    pre = w(tiefe)
+    meta = meta.replace("{titel}", e_(kopf_titel))
+    # Logo links im Titel, als Link zur Startseite (erste h1 im Kopf)
+    start = pre + ("en/" if lang == "en" else "")
+    logo = (f'<a class="logo" href="{start}" aria-label="{S_T(lang, "Startseite", "Home page")}">'
+            f'<img src="{pre}logo.svg?v={LOGO_V}" alt="" width="40" height="40"></a>')
+    i = inhalt.find("<header")
+    j = inhalt.find("<h1", i) if i >= 0 else -1
+    if j >= 0:
+        k = inhalt.find(">", j) + 1
+        inhalt = inhalt[:k] + logo + inhalt[k:]
     return f"""<!DOCTYPE html>
 <html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="msvalidate.01" content="339094EED65F6CF83B2E66010290F10C">
-<title>{html.escape(kopf_titel)}</title>
+<title>{e_(kopf_titel)}</title>
+<link rel="icon" href="{pre}favicon.svg?v={LOGO_V}" type="image/svg+xml">
+<link rel="icon" href="{pre}favicon-32.png?v={LOGO_V}" sizes="32x32" type="image/png">
+<link rel="icon" href="{pre}favicon-16.png?v={LOGO_V}" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="{pre}apple-touch-icon.png?v={LOGO_V}">
 {meta}
-{LEAFLET}
 <link rel="stylesheet" href="{pre}stil.css?v={CSS_V}">
-<script src="{pre}karte.js"></script>
-</head>
+<script>document.documentElement.classList.add('js')</script>
+{kopf_zusatz}</head>
 <body>
+<a class="sprung" href="#inhalt">{t["sprung"]}</a>
 {inhalt}
+<script src="{pre}seite.js?v={SEITE_JS_V}"></script>
+{js}
 </body>
 </html>
 """
@@ -412,110 +510,765 @@ def fassung(d, lang, dateien):
     return e if e in dateien else d
 
 
-KARTEN_ORDNER = None
+ZIEL = None
 
 
-def version(geo, ordner="karten"):
+def version(name, ordner="karten"):
     """Kurzer Inhalts-Hash als ?v=..., damit Browser (GitHub Pages: max-age 600) neue Daten sofort laden"""
-    import hashlib
-    p = KARTEN_ORDNER.parent / ordner / geo if KARTEN_ORDNER else None
+    p = ZIEL / ordner / name if ZIEL else None
     return hashlib.md5(p.read_bytes()).hexdigest()[:8] if p and p.exists() else "0"
 
 
-def jahresseite(j, lang, dateien, karten, site):
+def groesse(p, lang="de"):
+    n = p.stat().st_size if p.exists() else 0
+    s = f"{n / 1048576:.1f} MB" if n >= 1048576 else f"{max(1, round(n / 1024))} kB"
+    return s.replace(".", ",") if lang == "de" else s
+
+
+WT = {"de": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+
+
+def tag_text(t, lang):
+    return f"{t.day}. {MON_K[lang][t.month - 1]}" if lang == "de" else f"{t.day} {MON_K[lang][t.month - 1]}"
+
+
+def nacht_text(e, lang):
+    """'12./13. Aug.' (Abenddatum e['nacht'] und der Morgen danach) oder None"""
+    if not e.get("nacht"):
+        return None
+    d0 = dt.date.fromisoformat(e["nacht"])
+    d1 = d0 + dt.timedelta(days=1)
+    if d0.month != d1.month:
+        return f"{tag_text(d0, lang)}/{tag_text(d1, lang)}"
+    return f"{d0.day}./{tag_text(d1, lang)}" if lang == "de" else f"{d0.day}/{tag_text(d1, lang)}"
+
+
+def uhr_text(e, t, lang):
+    """Uhrzeit, bei Planeten die Tageszeit statt einer Minute; mit Feld nacht: 'Nacht, gegen 3 Uhr'"""
+    if e.get("nacht"):
+        if e["art"] == "opposition":
+            return S_T(lang, "ganze Nacht", "all night")
+        n = S_T(lang, "Nacht", "night")
+        if e.get("beste_zeit"):                  # Ortszeit mit dem Versatz des Ereignisses
+            b = dt.datetime.fromisoformat(e["beste_zeit"].replace("Z", "+00:00")).astimezone(t.tzinfo)
+            hh = (b + dt.timedelta(minutes=30)).hour
+            return n + S_T(lang, f", gegen {hh} Uhr", f", around {hh:02d}:00")
+        return n
+    if e["art"] == "ausbruch_nacht":           # nur die Nacht ist vorhergesagt
+        return S_T(lang, "nachts", "at night")
+    if e["typ"] == "pla":
+        return {"opposition": S_T(lang, "ganze Nacht", "all night"), "beste_a": S_T(lang, "abends", "evening"),
+                "beste_m": S_T(lang, "morgens", "morning")}.get(e["art"], "")
+    return f"{t:%H:%M}"
+
+
+def zeit_ort(e, lang):
+    """'Mo 2. Aug. · 11:10' (Hoehepunkte)"""
+    t = dt.datetime.fromisoformat(e["ortszeit"])
+    u = uhr_text(e, t, lang)
+    if nacht_text(e, lang):
+        return f"{nacht_text(e, lang)} · {u}"
+    return f"{WT[lang][t.weekday()]} {tag_text(t, lang)}" + (f" · {u}" if u else "")
+
+
+def sicht_text(e, lang):
+    k, name = e["sicht"], ORT["name_" + lang]
+    if k == "ja":
+        if e["typ"] == "fin" and e["art"].startswith("sofi") and e["art"] != "sofi_partiell":
+            return S_T(lang, f"{name}: partiell", f"{name}: partial")
+        h, r = e.get("hoehe"), e.get("richtung_" + lang)
+        if r is None or h is None:
+            return name
+        return f"{name}: " + ("Radiant " if e["typ"] == "met" else "") + f"{r}, {round(h)}°"
+    if k == "nah":
+        return S_T(lang, f"Pfad nahe {name}", f"path near {name}")
+    if k == "nein":
+        return S_T(lang, f"in {name} nicht sichtbar", f"not visible from {name}")
+    return ""
+
+
+def chip(a, lang):
+    return f'<span class="chip {a}">{AUSR[a][0 if lang == "de" else 1]}</span>'
+
+
+def pdf_zu(kuerzel, j, dateien, lang):
+    if not kuerzel:
+        return None
+    for d in dateien:
+        if d.endswith(".pdf") and not d.endswith("_EN.pdf") and (fnmatch.fnmatch(d, f"{kuerzel}_*_{j}.pdf")
+                                                                 or d == f"{kuerzel}_{j}.pdf"):
+            return fassung(d, lang, dateien)
+    return None
+
+
+def himmel_link(e, tiefe, lang):
+    q = f'?t={e.get("beste_zeit") or e["utc"]}' + (f'&amp;az={e["azimut"]}' if e.get("azimut") is not None else "")
+    if OP:                                     # anderer Ort: Kennung aus orte.json (Kiel ist Standard der Ansicht)
+        q += f'&amp;ort={ORT["id"]}'
+    return geteilt(tiefe, lang, "himmel/") + q
+
+
+def ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe):
+    de = lang == "de"
+    a = e.get("ausr") if e["sicht"] != "nein" else None     # kein Chip bei „nicht sichtbar“ oder ohne Ausruestung
+    d = {"typ": e["typ"], "sicht": e["sicht"], "ausr": a or "", "utc": e["utc"]}
+    m = e["mag"] if e.get("mag") is not None else e.get("mag_obj")     # mag_obj: Helligkeit eines schwachen Planeten
+    if m is not None:
+        d["mag"] = f'{m:.1f}'
+    for k in ("beginn", "ende"):
+        if e.get(k):
+            d[k] = e[k]
+    attrs = " ".join(f'data-{k}="{e_(v)}"' for k, v in d.items())
+    links = []
+    pdf = pdf_zu(e.get("pdf"), j, dateien, lang)
+    if pdf:
+        links.append(f'<li><a href="{pfad}{pdf}">PDF</a></li>')
+    if e.get("karte"):
+        k = next((i for i in karten_ids if i.startswith(e["karte"])), None)
+        if k:
+            links.append(f'<li><a href="#karte-{k}">{S_T(lang, "Karte", "Map")}</a></li>')
+    if e["sicht"] in ("ja", "nah") and e["typ"] != "mond":
+        links.append(f'<li><a href="{himmel_link(e, tiefe, lang)}">{S_T(lang, "Himmelsansicht", "Sky view")}</a></li>')
+    if e["typ"] in ("pla", "mond"):
+        links.append(f'<li><a href="interaktiv/?t={e["utc"]}">{S_T(lang, "Interaktiv", "Interactive")}</a></li>')
+    if e["sicht"] == "ja":
+        links.append(f'<li><button type="button" data-ics>{S_T(lang, "In den Kalender", "Add to calendar")}</button></li>')
+    links.append(f'<li><a href="#e-{e["id"]}">{S_T(lang, "Link auf diesen Eintrag", "Link to this entry")}</a></li>')
+    zus = []
+    # Dauer: bei Finsternissen nur der von hier sichtbare Teil (MoFi sicht_von/bis, SoFi beginn/ende = sichtbarer Teil)
+    v0, v1 = (e.get("sicht_von"), e.get("sicht_bis")) if e.get("sicht_von") else (e.get("beginn"), e.get("ende"))
+    if v0 and v1 and e["typ"] in ("fin", "bed") and e["sicht"] != "nein":
+        b0 = dt.datetime.fromisoformat(v0.replace("Z", "+00:00"))
+        b1 = dt.datetime.fromisoformat(v1.replace("Z", "+00:00"))
+        zus.append((S_T(lang, "von hier sichtbar ", "visible from here for ") if e["typ"] == "fin" else
+                    S_T(lang, "Dauer ", "Duration ")) + f"{(b1 - b0).seconds // 60} min")
+    if e.get("vorlaeufig"):
+        zus.append(S_T(lang, "vorläufig", "provisional"))
+    t = dt.datetime.fromisoformat(e["ortszeit"])
+    u = uhr_text(e, t, lang)
+    nt = nacht_text(e, lang)
+    return (f'<li id="e-{e["id"]}" {attrs}><details><summary><span class="dat"><time datetime="{e["ortszeit"]}">'
+            f'{nt or tag_text(t, lang)}</time><small>{u if nt else WT[lang][t.weekday()] + (" " + u if u else "")}</small></span>'
+            f'<span><span class="titel">{e_(e["titel_" + lang])}</span><span class="d">{chip(a, lang) if a else ""}'
+            f'{e_(sicht_text(e, lang))}</span></span></summary>'
+            f'<div class="innen">' + (f'<p>{e_(e["text_" + lang])}</p>' if e.get("text_" + lang) else '')
+            + (f'<p class="leise">{e_(" · ".join(zus))}</p>' if zus else "")
+            + f'<ul>{"".join(links)}</ul></div></details></li>')
+
+
+def jahresband(K, heute, lang, j):
+    """SVG: dunkle Stunden je Nacht (ohne Mond), Vollmonde, Hoehepunkte; Klick springt zum Monat (seite.js)"""
+    W, H = 732, 64
+    start = dt.date(j, 1, 1)
+    tag = lambda iso: (dt.date.fromisoformat(iso[:10]) - start).days
+    def tip(n):                                  # Tooltip je Nacht: Datum und dunkle Stunden ohne Mond
+        d = dt.date.fromisoformat(n["d"])
+        h = f'{n["dh"]:.1f}'.replace(".", "," if lang == "de" else ".")
+        return S_T(lang, f"{tag_text(d, lang)}: {h} h dunkel ohne Mond", f"{tag_text(d, lang)}: {h} h dark without Moon")
+    bars = "".join(f'<rect x="{i * 2}" y="{H - 4 - n["dh"] / 11 * (H - 18):.1f}" width="2" '
+                   f'height="{n["dh"] / 11 * (H - 18):.1f}"><title>{e_(tip(n))}</title></rect>'
+                   for i, n in enumerate(heute["naechte"]) if n["dh"] > 0)
+    vm = "".join(f'<circle cx="{tag(e["ortszeit"]) * 2 + 1}" cy="6" r="3.2"/>'
+                 for e in K["ereignisse"] if e["typ"] == "mond" and e["art"].startswith("vollmond"))
+    hp = {e["id"]: e for e in K["ereignisse"]}
+    mk = "".join(f'<path d="M{tag(hp[i]["ortszeit"]) * 2 + 1 - 5},{H} l5,-8 l5,8z"/>' for i in K["hoehepunkte"])
+    tk = "".join(f'<line x1="{tag(f"{j}-{m:02d}-01") * 2}" x2="{tag(f"{j}-{m:02d}-01") * 2}" y1="12" y2="{H}"/>'
+                 for m in range(2, 13))
+    # Hoehenskala: Hilfslinien bei 4 und 8 h, beschriftet am rechten Rand
+    sk = "".join(f'<line x1="0" x2="{W}" y1="{H - 4 - h / 11 * (H - 18):.1f}" y2="{H - 4 - h / 11 * (H - 18):.1f}"/>'
+                 for h in (4, 8))
+    skt = "".join(f'<text x="{W - 3}" y="{H - 4 - h / 11 * (H - 18) - 2:.1f}" text-anchor="end">{h} h</text>' for h in (4, 8))
+    svg = (f'<svg viewBox="0 0 {W} {H}" data-jahr="{j}" aria-hidden="true" focusable="false">'
+           f'<g stroke="var(--leise)" stroke-width=".6" stroke-dasharray="3 3" opacity=".7">{sk}</g>'
+           f'<g fill="var(--band)" opacity=".55">{bars}</g><g stroke="var(--rand)" stroke-width="1">{tk}</g>'
+           f'<g fill="var(--leise)" font-size="9" font-family="system-ui,sans-serif">{skt}</g>'
+           f'<g fill="none" stroke="var(--text)" stroke-width="1.2">{vm}</g><g fill="var(--gold)">{mk}</g></svg>')
+    leg = S_T(lang, '<span><i style="background:var(--band);opacity:.55"></i>dunkle Stunden je Nacht (Sonne unter −18°, '
+                    'Mond unter dem Horizont; Linien bei 4 und 8 h)</span><span>○ Vollmond</span><span><i style="width:0;height:0;border-radius:0;border-left:.4rem solid transparent;border-right:.4rem solid transparent;border-bottom:.65rem solid var(--gold)"></i>'
+                    'Höhepunkt</span>',
+              '<span><i style="background:var(--band);opacity:.55"></i>dark hours per night (Sun below −18°, Moon '
+              'below the horizon; lines at 4 and 8 h)</span><span>○ full Moon</span><span><i style="width:0;height:0;border-radius:0;border-left:.4rem solid transparent;border-right:.4rem solid transparent;border-bottom:.65rem solid var(--gold)"></i>'
+              'highlight</span>')
+    mon = "".join(f'<a href="#m{m:02d}">{MON_K[lang][m - 1].rstrip(".")}</a>' for m in range(1, 13))
+    return (f'<div class="band">{svg}<div class="legende" aria-hidden="true">{leg}</div>'
+            f'<nav class="monate" aria-label="{S_T(lang, "Monate", "Months")}">{mon}</nav></div>')
+
+
+LAND = HIER / "land110.json"           # Natural Earth 1:110 Mio. (gemeinfrei), vereinfacht; seite.js zeichnet es ein
+LAND_V = hashlib.md5(LAND.read_bytes()).hexdigest()[:8] if LAND.exists() else "0"
+
+# Legende je Kartenart: (Farbe, Form, Text DE, Text EN); Form "f" = Flaeche, "l" = Linie, "p" = Punkt
+LEGENDE = {
+    "sofi": [("#c00000", "f", "Zentralzone: hier total bzw. ringförmig", "central zone: total or annular here"),
+             ("#000000", "l", "Zentrallinie", "central line"),
+             ("#e08020", "l", "Dauer der Zentralphase (Minuten)", "duration of the central phase (minutes)"),
+             ("#2060b0", "l", "partiell: höchstens bedeckter Anteil des Sonnendurchmessers, 10 % … 90 %",
+              "partial: largest fraction of the Sun's diameter covered, 10 % … 90 %"),
+             ("#e08020", "d", "gestrichelt: größte Phase bei Sonnenauf- bzw. -untergang (in der Karte)",
+              "dashed: maximum at sunrise or sunset (in the map)")],
+    "asteroiden": [("#30b030", "f", "Schattenpfad, von dort beobachtbar", "shadow path, observable there"),
+                   ("#909090", "f", "Schattenpfad, aber Tag oder Stern zu tief", "shadow path, but daytime or star too low"),
+                   ("#1f6f1f", "l", "Rand des Schattens", "edge of the shadow"),
+                   ("#000000", "l", "Mittellinie", "centre line"),
+                   ("#2a6fdb", "p", "nächster Beobachtungsort je Ereignis (Karte)", "nearest observing site per event (map)"),
+                   ("#1f2f8f", "l", "Umkreis 300 km", "300 km radius")],
+    "planeten": [("#30b030", "f", "Zone der Bedeckung, beobachtbar", "occultation zone, observable"),
+                 ("#909090", "f", "bedeckt, aber Tag oder Planet unter dem Horizont",
+                  "occulted, but daytime or planet below the horizon"),
+                 ("#7a4b00", "l", "Uhrzeit der Bedeckung", "time of the occultation")],
+}
+# Namen zur Orientierung in der Kartenvorschau (Reihenfolge = Vorrang)
+GEO_NAMEN = [(15, 52, "Europa", "Europe"), (20, 8, "Afrika", "Africa"), (-100, 45, "Nordamerika", "North America"),
+             (-60, -15, "Südamerika", "South America"), (90, 45, "Asien", "Asia"), (134, -25, "Australien", "Australia"),
+             (-40, 75, "Grönland", "Greenland"), (-35, 35, "Atlantik", "Atlantic"), (-150, 15, "Pazifik", "Pacific"),
+             (165, 25, "Pazifik", "Pacific"), (75, -20, "Indischer Ozean", "Indian Ocean"), (0, 85, "Arktis", "Arctic"),
+             (45, 24, "Arabien", "Arabia"), (-3, 40, "Spanien", "Spain"), (-1, 47, "Frankreich", "France"),
+             (5, 59, "Nordsee", "North Sea"), (20, 64, "Skandinavien", "Scandinavia"), (15, 37, "Mittelmeer", "Mediterranean"),
+             (-18, 65, "Island", "Iceland"), (172, -41, "Neuseeland", "New Zealand"), (160, -35, "Tasmansee", "Tasman Sea"),
+             (-150, -30, "Südpazifik", "South Pacific"), (-15, -25, "Südatlantik", "South Atlantic"),
+             (146, -30, "Australien", "Australia"), (174, -38, "Neuseeland", "New Zealand"), (0, -75, "Antarktis", "Antarctica"),
+             (90, -78, "Antarktis", "Antarctica"), (-90, -78, "Antarktis", "Antarctica"), (180, -82, "Antarktis", "Antarctica"),
+             (60, -60, "Südpolarmeer", "Southern Ocean"), (-60, -60, "Südpolarmeer", "Southern Ocean"),
+             (150, -60, "Südpolarmeer", "Southern Ocean"), (-150, -60, "Südpolarmeer", "Southern Ocean"),
+             (-70, -50, "Patagonien", "Patagonia"), (20, -32, "Südafrika", "South Africa")]
+HINWEIS = {"planeten": ("Die Vorschau zeigt das erste Ereignis; alle Ereignisse in der Karte.",
+                        "The preview shows the first event; all events in the map.")}
+
+
+def karten_vorschau(geo, ort, art, lang):
+    """Statische SVG-Vorschau einer Karte aus dem GeoJSON (Rahmen-Ordner): Plattkarte mit Gradnetz, Land (Natural
+    Earth, von seite.js aus land110.json eingezeichnet), Pfaden, dem Ort als Punkt und einer Legende"""
+    import math
+    de = lang == "de"
+    fs = [f for o in geo["ordner"] if o.get("sichtbar", True) for f in o["geojson"]["features"]]
+    rahmen = [f for o in geo["ordner"] if o.get("rahmen") and o.get("sichtbar", True) for f in o["geojson"]["features"]]
+    pts = []
+    for f in rahmen or fs:
+        g = f["geometry"]
+        cs = [g["coordinates"]] if g["type"] == "Point" else g["coordinates"] if g["type"] == "LineString" \
+            else [p for r in g["coordinates"] for p in r]
+        pts += cs
+    if not pts:
+        return ""
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    # den Ort mit in den Ausschnitt, wenn er nicht weit weg liegt (zeigt, wo der Pfad relativ zu ihm ist)
+    if art == "planeten" or x0 - 25 <= ort["lon"] <= x1 + 25 and y0 - 25 <= ort["lat"] <= y1 + 25:
+        x0, x1 = min(x0, ort["lon"] - 2), max(x1, ort["lon"] + 2)
+        y0, y1 = min(y0, ort["lat"] - 1.5), max(y1, ort["lat"] + 1.5)
+    dx, dy = max(x1 - x0, 4), max(y1 - y0, 3)
+    x0, x1, y0, y1 = x0 - dx * .08, x1 + dx * .08, max(-89, y0 - dy * .1), min(89, y1 + dy * .1)
+    W = 800
+    # Seitenverhaeltnis 0,4 … 0,65: sehr flache oder hohe Ausschnitte werden erweitert statt verzerrt
+    for _ in range(3):
+        k = math.cos(math.radians((y0 + y1) / 2))
+        r = (y1 - y0) / ((x1 - x0) * k)
+        if r < .4:
+            d = ((x1 - x0) * k * .4 - (y1 - y0)) / 2
+            y0, y1 = y0 - d, y1 + d
+            if y0 < -89:
+                y0, y1 = -89, y1 + (-89 - y0)
+            if y1 > 89:
+                y0, y1 = max(-89, y0 - (y1 - 89)), 89
+        elif r > .65:
+            d = ((y1 - y0) / (.65 * k) - (x1 - x0)) / 2
+            x0, x1 = x0 - d, x1 + d
+    H = max(200, min(520, round(W * (y1 - y0) / ((x1 - x0) * k))))
+    X = lambda lon: (lon - x0) / (x1 - x0) * W
+    Y = lambda lat: (y1 - lat) / (y1 - y0) * H
+    P = lambda p: f"{X(p[0]):.0f},{Y(p[1]):.0f}"
+
+    def linie(cs):
+        """auf ganze Pixel gerundet, Punkte unter 3 px Abstand weglassen (Vorschau, nicht Karte)"""
+        aus, letzt = [], None
+        for q in cs:
+            x, y = X(q[0]), Y(q[1])
+            if letzt is None or abs(x - letzt[0]) + abs(y - letzt[1]) >= 3:
+                aus.append(f"{x:.0f},{y:.0f}")
+                letzt = (x, y)
+        if cs and aus[-1] != P(cs[-1]):
+            aus.append(P(cs[-1]))
+        return " ".join(aus)
+    teile = []
+    netz = max(1, round((x1 - x0) / 8 / 5) * 5) if x1 - x0 > 10 else 1
+    for gl in range(int(x0 // netz) * netz, int(x1) + 1, netz):
+        teile.append(f'<line x1="{X(gl):.1f}" x2="{X(gl):.1f}" y1="0" y2="{H}"/>')
+    for gb in range(int(y0 // netz) * netz, int(y1) + 1, netz):
+        teile.append(f'<line y1="{Y(gb):.1f}" y2="{Y(gb):.1f}" x1="0" x2="{W}"/>')
+    form = []
+    for f in fs:
+        g, p = f["geometry"], f["properties"]
+        farbe = p.get("farbe", "#333")
+        if g["type"] == "Polygon":
+            form.append(f'<polygon points="{linie(g["coordinates"][0])}" fill="{p.get("flaeche", farbe)}" '
+                        f'fill-opacity="{max(p.get("deckkraft", .2), .25)}" stroke="{farbe}" stroke-width="1"/>')
+        elif g["type"] == "LineString" and p.get("breite", 1) != 0:
+            form.append(f'<polyline points="{linie(g["coordinates"])}" fill="none" stroke="{farbe}" '
+                        f'stroke-width="{min(p.get("breite", 1.5), 3)}"'
+                        + (' stroke-dasharray="8 6"' if "weg" in (p.get("stil") or "") else "") + '/>')
+    # Werte an den Linien: Bedeckung (partlabel) bis zu zweimal je Wert, Dauer (dauerlabel) einmal; nahe der Bildmitte,
+    # ohne Ueberlappung mit schon gesetzten Werten
+    # belegte Textkaesten (Mitte x, y, halbe Breite); der Ort mit seiner Beschriftung zuerst
+    ox0, oy0 = min(max(X(ort["lon"]), 18), W - 18), min(max(Y(ort["lat"]), 18), H - 18)
+    gesetzt = [(ox0 + (-90 if ox0 > W / 2 else 90), oy0, 140)]
+    frei = lambda x, y, hw: all(abs(x - a) > hw + b_ + 8 or abs(y - b) > 22 for a, b, b_ in gesetzt)
+    # einige geografische Namen zur Orientierung (nur innerhalb, ohne Ueberlappung, nicht auf Pfad oder Zone)
+    pfad = [(X(q[0]), Y(q[1])) for f in fs if f["properties"].get("stil") not in ("part", "dauer")
+            for q in (f["geometry"]["coordinates"] if f["geometry"]["type"] == "LineString" else
+                      f["geometry"]["coordinates"][0] if f["geometry"]["type"] == "Polygon" else [])]
+    geo_n = 0
+    for lon, lat, n_de, n_en in GEO_NAMEN:
+        if geo_n >= 4:
+            break
+        lon = min((lon + v for v in (-360, 0, 360)), key=lambda l: abs(l - (x0 + x1) / 2))   # Datumsgrenze
+        x, y = X(lon), Y(lat)
+        t = n_de if de else n_en
+        if any(t in z for z in form[-geo_n:] if geo_n):         # derselbe Name an zweiter Stelle
+            continue
+        hw = len(t) * 5 + 6
+        rand = len(t) * 9 + 6                  # halbe Breite in Handy-Schrift (stil.css), damit nichts am Rand abbricht
+        if rand <= x <= W - rand and 20 <= y <= H - 14 and frei(x, y, hw)                 and all(abs(x - a) > hw + 10 or abs(y - 5 - b) > 22 for a, b in pfad):
+            form.append(f'<text class="geo" x="{x:.0f}" y="{y:.0f}" text-anchor="middle">{e_(t)}</text>')
+            gesetzt.append((x, y, hw))
+            geo_n += 1
+    for stil, klasse, mal in (("dauerlabel", "wert dauer", 1), ("partlabel", "wert", 2)):
+        kand = {}
+        for f in fs:
+            g, p = f["geometry"], f["properties"]
+            if g["type"] == "Point" and p.get("stil") == stil and p.get("name"):
+                x, y = X(g["coordinates"][0]), Y(g["coordinates"][1])
+                if 36 <= x <= W - 36 and 18 <= y <= H - 12:
+                    kand.setdefault(p["name"], []).append(((x - W / 2) ** 2 + (y - H / 2) ** 2, x, y))
+        for n, ks in kand.items():
+            ks.sort()
+            wahl = []
+            for _, x, y in ks:
+                hw = len(n) * 4 + 4
+                if len(wahl) < mal and frei(x, y, hw) and all((x - a) ** 2 + (y - b) ** 2 > 160 ** 2 for a, b in wahl):
+                    wahl.append((x, y))
+                    gesetzt.append((x, y, hw))
+            # am Handy entfallen (stil.css, Klasse zwei) die zweite Beschriftung je Wert und jeder zweite Dauerwert
+            zahl = int("".join(c for c in n if c.isdigit()) or 0)
+            ungerade = zahl % 2 == 0 if stil == "dauerlabel" else zahl % 20 == 0    # Handy: 1, 3, 5 min; 10, 30, 50 %
+            for i, (x, y) in enumerate(wahl):
+                form.append(f'<text class="{klasse}{" zwei" if i or ungerade else ""}" x="{x:.0f}" y="{y + 4:.0f}" '
+                            f'text-anchor="middle">{e_(n)}</text>')
+    # Ort als Punkt mit Namen (liegt er ausserhalb, ein Pfeil am Rand mit Namen)
+    name = kurz(ort, lang)
+    ox, oy = X(ort["lon"]), Y(ort["lat"])
+    if 0 <= ox <= W and 0 <= oy <= H:
+        links = ox > W - 160
+        form.append(f'<g class="ort"><circle cx="{ox:.0f}" cy="{oy:.0f}" r="6" fill="#d4145a" stroke="#fff" '
+                    f'stroke-width="2"/><text x="{ox + (-10 if links else 10):.0f}" y="{oy + 5:.0f}" '
+                    f'text-anchor="{"end" if links else "start"}">{e_(name)}</text></g>')
+    else:
+        # Pfeil am Rand in Richtung des Orts, kein Punkt (sonst saehe es aus, als laege der Ort dort)
+        cx, cy = min(max(ox, 18), W - 18), min(max(oy, 18), H - 18)
+        w = math.degrees(math.atan2(oy - cy, ox - cx))
+        wo = S_T(lang, f"{e_(name)}<tspan class=\"zwei\">: außerhalb dieses Ausschnitts</tspan>",
+                 f"{e_(name)}<tspan class=\"zwei\">: outside this map section</tspan>")
+        tx, ty = cx + (-16 if cx > W / 2 else 16), cy + (22 if cy < 40 else -12)
+        form.append(f'<g class="ort"><path d="M12,0 L-6,-8 L-6,8z" transform="translate({cx:.0f},{cy:.0f}) rotate({w:.0f})" '
+                    f'fill="#d4145a" stroke="#fff" stroke-width="1.5"/><text x="{tx:.0f}" y="{ty:.0f}" '
+                    f'text-anchor="{"end" if cx > W / 2 else "start"}">{wo}</text></g>')
+    svg = (f'<svg viewBox="0 0 {W} {H}" role="img" data-box="{x0:.3f} {x1:.3f} {y0:.3f} {y1:.3f}" '
+           f'data-land="{{W}}land110.json?v={LAND_V}" aria-label="{S_T(lang, "Kartenvorschau", "Map preview")}">'
+           f'<rect width="{W}" height="{H}" class="meer"/><g class="land"></g>'
+           f'<g class="netz">{"".join(teile)}</g>{"".join(form)}</svg>')
+    leg = []
+    for farbe, f_, t_de, t_en in LEGENDE.get(art, []):
+        zeichen = (f'<i class="fl" style="background:{farbe}"></i>' if f_ == "f" else
+                   f'<i class="pu" style="background:{farbe}"></i>' if f_ == "p" else
+                   f'<i class="li" style="border-color:{farbe};border-top-style:dashed"></i>' if f_ == "d" else
+                   f'<i class="li" style="border-color:{farbe}"></i>')
+        leg.append(f'<li>{zeichen}{e_(t_de if de else t_en)}</li>')
+    leg.append(f'<li><i class="pu"></i>{e_(name)}</li>' if 0 <= ox <= W and 0 <= oy <= H else
+               f'<li><i class="pf"></i>{e_(S_T(lang, f"Richtung {name} (außerhalb des Ausschnitts)", f"direction of {name} (outside the section)"))}</li>')
+    leg.append(f'<li><i class="fl land"></i>{S_T(lang, "Land (Natural Earth)", "land (Natural Earth)")}</li>')
+    h = HINWEIS.get(art)
+    return (svg + '<ul class="kleg">' + "".join(leg) + '</ul>'
+            + (f'<p class="leise">{e_(h[0] if de else h[1])}</p>' if h else ""))
+
+
+def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
     t = T[lang]
-    tiefe = 2 if lang == "en" else 1
+    de = lang == "de"
+    tiefe = len(OP and [1]) + (2 if lang == "en" else 1)
     pfad = "../dateien/" if lang == "en" else "dateien/"
     kp = "../karten/" if lang == "en" else "karten/"
-    h = [f'<header><h1>{html.escape(t["titel"].format(j=j))}</h1>'
-         f'<p>{html.escape(t["unter"].format(j=j))} · <a href="{t["andere_url"]}">{t["andere"]}</a> · '
-         f'<a href="{"../" * tiefe}{"en/" if lang == "en" else ""}">{t["zurueck"]}</a></p></header><main>']
-    if t["hinweis_en"] and not any(d.endswith(("_EN.pdf", "_EN.kml")) for d in dateien):
-        h.append(f'<p class="hinweis">{html.escape(t["hinweis_en"])}</p>')
-    import datetime as dt
-    if int(j) > dt.date.today().year + 1:
-        h.append('<p class="hinweis">' + html.escape(S_T(
-            lang,
-            f"Vorausrechnung für {j}, Stand {dt.date.today():%d.%m.%Y}. Finsternisse, Bedeckungen durch Mond und Planeten, "
-            "Planeten und Mond sind verlässlich. Kometen: nur heute bekannte Kometen, später entdeckte fehlen. "
-            "Kleinplaneten: Bahnen werden über Jahre ungenauer, Schattenpfade sind nur Kandidaten. "
-            "Kurz vor dem Jahr wird neu gerechnet.",
-            f"Advance calculation for {j}, as of {dt.date.today():%d %b %Y}. Eclipses, occultations by the Moon "
-            "and planets, planets and Moon are reliable. Comets: only comets known today, later discoveries are "
-            "missing. Asteroids: orbits become less accurate over the years, shadow paths are only candidates. "
-            "The year will be recomputed shortly before it starts.")) + '</p>')
-    if karten:
-        h.append(f'<h2>{t["karten"]}</h2>')
-        for i, (titel_de, titel_en, geo, kml) in enumerate(karten):
-            tt = titel_de if lang == "de" else titel_en
-            kml = fassung(kml, lang, dateien)
-            geo = fassung(geo, lang, [g.replace(".kml", ".geojson") for g in dateien])
-            h.append(f'<div class="karte-titel">{html.escape(tt)}</div><div id="k{i}" class="karte"></div>'
-                     f'<a href="{pfad}{kml}?v={version(kml, "dateien")}">{t["kml"]}</a>'
-                     f'<script>karte("k{i}", "{kp}{geo}?v={version(geo)}");</script>')
-    h.append(f'<h2>{t["ergebnisse"]}</h2><div class="liste">')
-    for muster, tde, ten, bde, ben in DATEIEN:
+    en_ = "en/" if lang == "en" else ""
+    hoch = "../" if lang == "en" else ""
+    vor, nach = (str(int(j) - 1) in jahre), (str(int(j) + 1) in jahre)
+    jw = (f'<nav class="jahrwahl" aria-label="{S_T(lang, "Jahrgänge", "Years")}">'
+          + (f'<a href="../{hoch}{int(j) - 1}/{en_}" rel="prev">‹ {int(j) - 1}</a>'
+             if vor else f'<span aria-disabled="true">‹ {int(j) - 1}</span>')
+          + f'<a href="{ort_start(tiefe, lang)}#jahre">{t["zurueck"]}</a>'
+          + (f'<a href="../{hoch}{int(j) + 1}/{en_}" rel="next">{int(j) + 1} ›</a>'
+             if nach else f'<span aria-disabled="true">{int(j) + 1} ›</span>') + '</nav>')
+    andere = "../" if lang == "en" else "en/"
+    h = [f'<header><div class="innen">{kopfnav(t, lang, tiefe, "jahre", andere)}'
+         f'<h1>{e_(t["titel"])} <span class="jahr">{j}</span></h1>'
+         f'<p>{e_(t["unter"].format(j=j))}</p>{jw}</div></header><main id="inhalt">']
+    h.append('<p class="leise">' + " · ".join(
+        f'<a href="#{a}">{n}</a>' for a, n in (("ereignisse", t["liste"]), ("themen", t["ergebnisse"]),
+                                               ("karten", t["karten"])) if a != "karten" or karten)
+             + f' · <a href="interaktiv/">{S_T(lang, "Planeten und Mond interaktiv", "Planets and Moon, interactive")}</a></p>')
+    if K:
+        E = {e["id"]: e for e in K["ereignisse"]}
+        karten_ids = [k[2].replace(".geojson", "").replace("_EN", "") for k in karten]
+        # Hoehepunkte als Kacheln
+        h.append(f'<section aria-labelledby="h-hoehe"><h2 id="h-hoehe">{e_(t["hoehepunkte"].format(j=j))}</h2>'
+                 '<div class="hoehe">')
+        for i in K["hoehepunkte"]:
+            e = E[i]
+            h.append(f'<a class="hp" href="#e-{i}"><span class="dat">{zeit_ort(e, lang)}</span>'
+                     f'<b>{e_(e["titel_" + lang])}</b><small>{chip(e["ausr"], lang) if e.get("ausr") and e["sicht"] != "nein" else ""}'
+                     f'{e_(e["text_" + lang])}</small></a>')
+        h.append('</div></section>')
+        # Ereignisliste
+        n_alle = len(K["ereignisse"])
+        h.append(f'<section aria-labelledby="h-ereignisse" id="ereignisse"><h2 id="h-ereignisse">{t["liste"]} '
+                 f'<small class="leise" style="font-weight:400">· {n_alle} {S_T(lang, "Einträge", "entries")}</small></h2>')
+        h.append(jahresband(K, heute, lang, int(j)))
+        arten = "".join(f'<option value="{k}">{d if de else en}</option>' for k, d, en in TYPEN if K["anzahl"].get(k))
+        ausr = "".join(f'<label><input type="checkbox" name="ausr" value="{k}"{"" if k == "teleskop" else " checked"}> '
+                       f'{AUSR[k][0 if de else 1]}</label>' for k in ("auge", "fernglas", "teleskop"))
+        h.append(
+            f'<details class="filterbox nurjs" open><summary>{S_T(lang, "Filtern", "Filter")} · <span id="filter-zahl" role="status"></span>'
+            f'</summary><form id="filter" class="filter" onsubmit="return false">'
+            f'<fieldset><legend>{S_T(lang, "Ausrüstung", "Equipment")}</legend>{ausr}</fieldset>'
+            f'<label>{S_T(lang, "Art", "Type")} <select id="art"><option value="">{S_T(lang, "alle", "all")}</option>'
+            f'{arten}</select></label>'
+            f'<label>{S_T(lang, "heller als", "brighter than")} <input type="range" id="mag" min="-4" max="14" step="1" '
+            f'value="6"><output id="mag-wert" for="mag">6 mag</output></label>'
+            f'<label><input type="checkbox" id="nurort"> {S_T(lang, f"nur von {t["ortkurz"]} aus sichtbar", f"only visible from {t["ortkurz"]}")}</label>'
+            f'<a class="leise" href="{geteilt(tiefe, lang, "impressum/")}#sichtbar">{S_T(lang, "Was heißt sichtbar?", "What counts as visible?")}</a>'
+            f'<button type="reset">{S_T(lang, "Zurücksetzen", "Reset")}</button>'
+            f'<a class="ics" href="{pfad}ereignisse_{ORT["id"]}_{j}_{lang}.ics" download>'
+            f'{S_T(lang, "Kalender (.ics) ↓", "Calendar (.ics) ↓")}</a>'
+            f'</form></details>')
+        for m in range(1, 13):
+            xs = [e for e in K["ereignisse"] if int(e["ortszeit"][5:7]) == m]
+            if not xs:
+                continue
+            h.append(f'<section class="monat" id="m{m:02d}" aria-labelledby="h-m{m:02d}"><h3 id="h-m{m:02d}">'
+                     f'{MON[lang][m - 1]}</h3><ul class="ereignisse">'
+                     + "".join(ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe) for e in xs) + '</ul></section>')
+        h.append(f'<p class="leise">{S_T(lang, f"Kalenderdatei mit allen von {t["ortkurz"]} aus beobachtbaren Ereignissen ab mittlerer Bedeutung", f"Calendar file with all events observable from {t["ortkurz"]} of medium importance or more")}: '
+                 f'<a href="{pfad}ereignisse_{ORT["id"]}_{j}_{lang}.ics">ereignisse_{ORT["id"]}_{j}_{lang}.ics</a> · '
+                 f'{S_T(lang, "alle Daten", "all data")}: <a href="{hoch}daten/ereignisse_{ORT["id"]}_{j}.json">'
+                 f'ereignisse_{ORT["id"]}_{j}.json</a></p></section>')
+    # PDFs und Karten nach Thema (kompakt)
+    h.append(f'<section aria-labelledby="h-themen" id="themen"><h2 id="h-themen">{t["ergebnisse"]}</h2><ul class="themen">')
+    for kurz, muster, tde, ten, bde, ben in DATEIEN:
         for d in dateien:
             if fnmatch.fnmatch(d, muster.format(j=j)) and not d.endswith("_EN.pdf"):
-                h.append(f'<div class="kachel"><a href="{pfad}{fassung(d, lang, dateien)}?v={version(fassung(d, lang, dateien), "dateien")}">{html.escape(tde if lang == "de" else ten)}</a>'
-                         f'<p>{html.escape(bde if lang == "de" else ben)}</p></div>')
-    h.append("</div>")
-    pl = [(f"{k}_{j}.pdf", de_, en_) for k, de_, en_ in PLANETEN if f"{k}_{j}.pdf" in dateien]
+                f = fassung(d, lang, dateien)
+                kml = [x for x in dateien if x.endswith(".kml") and not x.endswith("_EN.kml") and (
+                    (kurz == "ECLIPSE" and x.startswith("SOFI_")) or x.startswith(kurz + "_"))]
+                h.append(f'<li><a href="{pfad}{f}?v={version(f, "dateien")}" title="{e_(bde if de else ben)}">'
+                         f'{e_(tde if de else ten)}</a> <small>PDF {groesse(ZIEL / "dateien" / f, lang)}</small>'
+                         + "".join(f' · <a href="{pfad}{fassung(x, lang, dateien)}">KML'
+                                   f'{" " + tag_text(dt.date(int(x[5:9]), int(x[9:11]), int(x[11:13])), lang) if x.startswith("SOFI") else ""}</a>'
+                                   for x in kml)
+                         + (f' · <a href="interaktiv/">{S_T(lang, "interaktiv", "interactive")}</a>'
+                            if kurz in ("MOON", "DARK") else "") + '</li>')
+    pl = [(f"{k}_{j}.pdf", a, b) for k, a, b in PLANETEN if f"{k}_{j}.pdf" in dateien]
     if pl:
-        h.append(f'<h2>{t["planeten"]}</h2><p class="planeten">' + "".join(
-            f'<a href="{pfad}{fassung(d, lang, dateien)}?v={version(fassung(d, lang, dateien), "dateien")}">{html.escape(a if lang == "de" else b)}</a>'
-            for d, a, b in pl) + "</p>")
-    h.append("</main>" + fusszeile(t, lang, tiefe, f' {t["standort"]}: {html.escape(site)}.'))
-    titel = S_T(lang, f"Himmelsjahr {j}: Finsternisse, Sternbedeckungen, Planeten, Kometen | Year in the Sky",
-                f"Sky events {j}: eclipses, occultations, planets, comets | Year in the Sky")
-    beschr = S_T(lang, f"Himmelsereignisse {j} für Hobby-Astronomen in Norddeutschland: Sonnen- und Mondfinsternisse, "
-                       "Sternbedeckungen durch Mond, Planeten und Kleinplaneten mit Karten, Sichtbarkeit der Planeten, "
-                       "Kometen, Mondkalender und dunkle Nächte. PDFs und KML auf Deutsch und Englisch.",
-                 f"Sky events {j} for amateur astronomers in Northern Germany: solar and lunar eclipses, occultations "
-                 "by the Moon, planets and asteroids with maps, planet visibility, comets, Moon calendar and dark "
-                 "nights. PDFs and KML in English and German.")
-    return seite(titel, lang, "\n".join(h), t, tiefe, kopf_meta(beschr, f"{j}/", f"{j}/en/", lang))
+        h.append(f'<li>{t["planeten"]}: ' + ", ".join(
+            f'<a href="{pfad}{fassung(d, lang, dateien)}">{e_(a if de else b)}</a>' for d, a, b in pl)
+                 + f' <small>PDF</small> · <a href="interaktiv/">{S_T(lang, "interaktiv", "interactive")}</a></li>')
+    if K and K["anzahl"].get("met"):
+        h.append(f'<li><a href="#ereignisse">{S_T(lang, "Meteorströme", "Meteor showers")}</a> <small>'
+                 + S_T(lang, "in der Ereignisliste (Art „Meteore“)", "in the event list (type “Meteors”)") + '</small></li>')
+    h.append('</ul></section>')
+    # Karten
+    if karten:
+        h.append(f'<section aria-labelledby="h-karten" id="karten" class="karten"><h2 id="h-karten">{t["karten"]}</h2>'
+                 f'<p class="leise">' + S_T(lang, "Die Karten laden erst auf Klick; dann werden Leaflet und Kartenkacheln "
+                                                  "von OpenStreetMap abgerufen.",
+                                            "Maps load only on click; Leaflet and map tiles from OpenStreetMap are "
+                                            "fetched then.") + '</p>')
+        for titel_de, titel_en, geo, kml, vorschau in karten:
+            tt = titel_de if de else titel_en
+            kml_l = fassung(kml, lang, dateien)
+            geo_l = fassung(geo, lang, [g.replace(".kml", ".geojson") for g in dateien])
+            kid = geo.replace(".geojson", "")
+            h.append(f'<details id="karte-{kid}"><summary>{e_(tt)}</summary><div class="vorschau">{vorschau(lang).replace("{W}", "../" * tiefe)}'
+                     f'<button type="button" data-karte="{kp}{geo_l}?v={version(geo_l)}" data-id="{kid}">'
+                     f'{S_T(lang, "Karte laden", "Load map")}</button>'
+                     f'<a href="{pfad}{kml_l}?v={version(kml_l, "dateien")}">{t["kml"]}</a></div></details>')
+        h.append('</section>')
+    # Stand der Rechnung (klein, am Ende)
+    if K:
+        namen = {"fin": S_T(lang, "Finsternisse", "eclipses"), "bed": S_T(lang, "Bedeckungen", "occultations"),
+                 "pla": S_T(lang, "Planeten", "planets"), "mond": S_T(lang, "Mond", "Moon"),
+                 "kom": S_T(lang, "Kometen", "comets"), "klp": S_T(lang, "Kleinplaneten", "asteroids")}
+        nach_datum = {}
+        for k, d in K["stand"].items():
+            if d:
+                nach_datum.setdefault(d, []).append(namen[k])
+        fmt = lambda d: (f"{int(d[8:])}.{int(d[5:7])}.{d[:4]}" if de else d)
+        stand = "; ".join(f'{", ".join(v)} {fmt(d)}' for d, v in sorted(nach_datum.items()))
+        h.append(f'<p class="stand" id="stand">{S_T(lang, "Stand der Rechnung", "Computed on")}: {e_(stand)} '
+                 '(NAIF SPICE, JPL DE442). ' + S_T(
+                     lang, "Finsternisse, Mond und Planeten stehen fest; Kometen und Kleinplaneten werden jährlich "
+                           "nachgerechnet, später entdeckte Kometen fehlen, Schattenpfade der Kleinplaneten sind "
+                           f"Kandidaten. Meteorströme: Werte der IMO, gerundet. Zeiten gerechnet für {site}; in der "
+                           "Umgebung weichen sie um wenige Minuten ab.",
+                     "Eclipses, Moon and planets are fixed; comets and asteroids are recomputed every year, comets "
+                     "discovered later are missing, asteroid shadow paths are candidates. Meteor showers: IMO values, "
+                     f"rounded. Times computed for {site}; nearby they differ by a few minutes.") + (S_T(lang, " Kometen: kein bekannter Komet heller als 10 mag.",
+                      " Comets: no known comet brighter than 10 mag.")
+                  if not any(e["typ"] == "kom" for e in K["ereignisse"]) else "") + '</p>')
+    h.append("</main>" + fusszeile(t, lang, tiefe, (e_(t["osm"]) if karten else "") + f' {t["standort"]}: {e_(site)}.'))
+    titel = f'{t["titel"]} {j} | Year in the Sky'
+    reg = ORT.get("region_" + lang) or ORT["name_" + lang]
+    beschr = S_T(lang, f"Himmelsereignisse {j} für {reg}: Sonnen- und Mondfinsternisse, Sternbedeckungen, "
+                       f"Planeten, Meteorströme, Kometen, Kleinplaneten, Mond und dunkle Nächte, mit Zeiten für "
+                       f"{ORT['name_de']}, Karten und PDFs.",
+                 f"Sky events {j} for {reg}: solar and lunar eclipses, occultations, planets, meteor "
+                 f"showers, comets, asteroids, Moon and dark nights, with times for {ORT['name_en']}, maps and PDFs.")
+    js = (f'<script src="{w(tiefe)}karte.js"></script>'
+          f'<script type="application/json" id="leaflet-quelle">{json.dumps(LEAFLET_Q(tiefe))}</script>'
+          '<script>YIS.filter();YIS.kalender();YIS.karten();</script>')
+    return seite(titel, lang, "\n".join(h), t, tiefe, kopf_meta(beschr, f"{OP}{j}/", f"{OP}{j}/en/", lang), js)
+
+
+def LEAFLET_Q(tiefe):
+    p = w(tiefe) + "leaflet/"
+    return {"css": p + "leaflet.css", "js": p + "leaflet.js"}
 
 
 def zitat(lang):
     """Zitat auf der Startseite (Claude, beim Bau der Seite)."""
     text = S_T(lang,
-               "Year in the Sky kommt aus der Zeit des Autors an der Sternwarte der HAW Kiel. "
-               "So etwas bringt vielleicht nur ein paar Leute dazu, einmal hochzuschauen und zu "
-               "verstehen, was sie da sehen. Das ist wenig, aber nicht nichts. Die meisten guten Dinge sind für "
-               "wenige wichtig.",
-               "Year in the Sky grew out of the author's time at the observatory of Kiel University of Applied "
-               "Sciences. Something like this may only get a few people to look up "
-               "once and understand what they are seeing. That is little, but not nothing. Most good things "
-               "matter to a few.")
+               "Die meisten guten Dinge sind für wenige wichtig.",
+               "Most good things matter to a few.")
     quelle = S_T(lang, "Claude (Anthropic), beim Bau dieser Seite", "Claude (Anthropic), while building this site")
-    return (f'<blockquote class="zitat"><p>{html.escape(text)}</p>'
-            f'<footer>– {html.escape(quelle)}</footer></blockquote>')
+    return (f'<blockquote class="zitat"><p>{e_(text)}</p>'
+            f'<footer>– {e_(quelle)}</footer></blockquote>')
 
 
-def startseite(repo, lang):
+def jahre_von(ordner):
+    return sorted(p.name for p in ordner.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}", p.name)) \
+        if ordner.exists() else []
+
+
+def stichworte(ordner, y, lang):
+    p = ordner / y / "daten" / f"ereignisse_{ORT['id']}_{y}.json"
+    if not p.exists():
+        return ""
+    K = json.loads(p.read_text(encoding="utf-8"))
+    E = {e["id"]: e for e in K["ereignisse"]}
+    hp = sorted(K["hoehepunkte"], key=lambda i: -E[i]["rang"])[:2]
+    tt = [re.sub(r"\s*\(.*?\)", "", E[i]["titel_" + lang]) for i in hp]
+    if len(set(tt)) < len(tt):                   # zwei gleiche Titel (z. B. zwei Finsternisse): Datum davor
+        mon = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+        tt = [(f"{int(E[i]['utc'][8:10])}.{int(E[i]['utc'][5:7])}.: " if lang == "de" else
+               f"{int(E[i]['utc'][8:10])} {mon[int(E[i]['utc'][5:7]) - 1]}: ") + x for i, x in zip(hp, tt)]
+    return " · ".join(tt)
+
+
+def startseite(repo, lang, gebaut):
+    """Startseite des aktuellen Orts; Ortswahl, sobald mehr als ein Ort gebaut ist"""
     t = T[lang]
-    jahre = sorted((p.name for p in repo.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}", p.name)), reverse=True)
+    tiefe = len(OP and [1]) + (1 if lang == "en" else 0)
+    ordner = repo / OP
+    jahre = jahre_von(ordner)
     pre = "../" if lang == "en" else ""
-    links = "".join(f'<div class="kachel"><a href="{pre}{y}/{"en/" if lang == "en" else ""}">'
-                    f'{html.escape(t["titel"].format(j=y))}</a></div>' for y in jahre)
-    inhalt = (f'<header><h1>{html.escape(t["start"])}</h1><p>{html.escape(t["start_text"])} · '
-              f'<a href="{"../" if lang == "en" else "en/"}">{t["andere"]}</a></p></header>'
-              f'<main><h2>{t["jahre"]}</h2><div class="liste">{links}</div>{zitat(lang)}</main>'
-              + fusszeile(t, lang, 1 if lang == "en" else 0))
-    titel = S_T(lang, "Year in the Sky – Himmelsjahr für Hobby-Astronomen in Norddeutschland",
-                "Year in the Sky – sky events for amateur astronomers in Northern Germany")
-    return seite(titel, lang, inhalt, t, 1 if lang == "en" else 0,
-                 kopf_meta(t["start_text"], "", "en/", lang))
+    links = "".join(f'<a href="{pre}{y}/{"en/" if lang == "en" else ""}" data-jahr="{y}"><b>{y}</b>'
+                    f'<small>{e_(stichworte(ordner, y, lang))}</small></a>' for y in jahre)
+    andere = "../" if lang == "en" else "en/"
+    ortwahl = ""
+    if len(gebaut) > 1:
+        ortwahl = (f'<nav class="ortwahl" aria-label="{S_T(lang, "Ort", "Location")}">{S_T(lang, "Ort:", "Location:")} '
+                   + "".join(f'<a href="{ort_start(tiefe, lang, praefix(o))}"'
+                             f'{" aria-current=\"page\"" if o["id"] == ORT["id"] else ""}>{e_(kurz(o, lang))}</a>'
+                             for o in gebaut) + '</nav>')
+    jetzt = str(dt.date.today().year)
+    j0 = jetzt if jetzt in jahre else (jahre[0] if jahre else jetzt)
+    achse = "".join(f"<span>{x}</span>" for x in ("16 h", "20", "0", "4", "8 h"))
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "start", andere)}'
+              f'<h1>{e_(t["titel"])}</h1><p><span lang="en">Year in the Sky</span> · {e_(t["start_text"])}</p>'
+              f'{ortwahl}</div></header><main id="inhalt"><div class="start">'
+              f'<section class="naechste flaeche" id="naechste" aria-labelledby="h-naechste">'
+              f'<h2 id="h-naechste" style="margin-top:0">{e_(t["naechste"])}</h2>'
+              f'<ol id="naechste-liste" class="nurjs"></ol>'
+              f'<p class="ohnejs">' + S_T(lang, "Die kommenden Ereignisse stehen auf den Jahresseiten.",
+                                          "Upcoming events are listed on the year pages.") + '</p>'
+              f'<p style="margin:.6rem 0 0;font-size:.92rem"><a id="naechste-alle" href="{pre}{j0}/'
+              f'{"en/" if lang == "en" else ""}#ereignisse">{S_T(lang, f"Alle Ereignisse {j0} →", f"All events {j0} →")}'
+              f'</a></p></section>'
+              f'<section class="heute flaeche" id="heute" aria-labelledby="h-heute" hidden>'
+              f'<h2 id="h-heute">{S_T(lang, "Heute Nacht", "Tonight")} <small class="leise" style="font-weight:400;'
+              f'font-size:.85rem"></small></h2><div class="text"></div><div class="leiste" aria-hidden="true"></div>'
+              f'<div class="achse" aria-hidden="true">{achse}</div><p class="hilfe leise">' + S_T(
+                  lang, "Leiste von 16 bis 8 Uhr: gelb Tag, blau Dämmerung, dunkel astronomisch dunkel; "
+                        "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
+                  "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
+                  "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
+              f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
+              f'<div class="jahre">{links}</div>'
+              f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'
+              + S_T(lang, "Himmel für einen beliebigen Ort und Zeitpunkt →", "Sky for any place and time →")
+              + f'</a></p></section>{zitat(lang)}</main>' + fusszeile(t, lang, tiefe))
+    titel = f'Year in the Sky – {t["titel"]}'
+    sat = w(tiefe) + ("sat/ueberfluege.json" if not OP else f"sat/{ORT['id']}/ueberfluege.json")
+    cfg = {"wurzel": pre, "ort": ORT["id"], "ortname": ORT["name_" + lang], "tz": ORT["tz"],
+           "jahre": [int(y) for y in jahre], "sat": sat, "satseite": w(tiefe) + "sat/" + ("en/" if lang == "en" else "")}
+    return seite(titel, lang, inhalt, t, tiefe, kopf_meta(f'{t["titel"]}. {t["start_text"][:1].upper()}{t["start_text"][1:]}', OP, f"{OP}en/", lang),
+                 f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>")
+
+
+def himmelseite(lang, jahre_bahnen, jahre_daten):
+    """Himmelsansicht mit freiem Standort und Zeit; ?t=ISO-UTC&lat=&lon=&tz=&ort=&az=&ansicht="""
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    andere = "../../himmel/" if lang == "en" else "../en/himmel/"
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "himmel", andere, op="")}'
+              f'<h1>{S_T(lang, "Himmel für Ort und Zeit", "Sky for place and time")}</h1><p>' + S_T(
+                  lang, "Freier Standort und Zeit (Ortszeit der gewählten Zone). Ziehen verschiebt, Strg + Mausrad, zwei "
+                        "Finger oder + / − zoomen, Doppelklick setzt zurück.",
+                  "Free location and time (local time of the selected zone). Drag to pan, Ctrl + scroll, pinch or + / − to zoom, "
+                  "double click resets.") + '</p>'
+              + S_T(lang, f'<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat_url(tiefe, lang)}">Satelliten</a></p>',
+                    f'<p>Bright satellite passes over the next days: <a href="{sat_url(tiefe, lang)}">Satellites</a></p>')
+              + '</div></header>'
+              f'<main id="inhalt"><div id="steuerung"></div><div id="himmel-box"><svg id="himmel" role="img" '
+              f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
+              f'<p class="leise" id="himmel-hinweis">' + S_T(
+                  lang, "Daten: Hipparcos, Tycho-2, IAU (Sternbilder, Sternnamen), d3-celestial (Figuren); Sonne, Mond, "
+                        "Planeten NAIF SPICE DE442.",
+                  "Data: Hipparcos, Tycho-2, IAU (constellations, star names), d3-celestial (figures); Sun, Moon, "
+                  "planets NAIF SPICE DE442.") + '</p></main>' + fusszeile(t, lang, tiefe))
+    hw = HIER.parent / "tools" / "himmel" / "web"
+    hv = {n: hashlib.md5((hw / n).read_bytes()).hexdigest()[:8] if (hw / n).exists() else "0"
+          for n in ("himmel.js", "himmel.css")}
+    js = f"""<script src="{w(tiefe)}himmel/himmelansicht.js?v={hv['himmel.js']}"></script>
+<script>
+(async () => {{
+  const W = '{w(tiefe)}', H = HimmelAnsicht;
+  const bahnen = {json.dumps(sorted(jahre_bahnen))}, alt = {json.dumps(sorted(jahre_daten))};
+  const naechstes = (j, js) => js.includes(j) ? j : js.reduce((a, b) => Math.abs(b - j) < Math.abs(a - j) ? b : a, js[0]);
+  const orte = await fetch(W + 'himmel/orte.json').then(r => r.json()).catch(() => null);
+  const opt = H.ausAdresse(location.search, orte);
+  opt.sprache = '{lang}';
+  const j = new Date(opt.zeit ?? Date.now()).getUTCFullYear();
+  let daten;
+  if (bahnen.length) {{                          // kompakt: sternkatalog.json + bahnen_<J>.json
+    const jj = naechstes(j, bahnen);
+    daten = await H.laden({{katalog: W + 'sternkatalog.json', bahnen: W + 'himmel/bahnen_' + jj + '.json',
+                            orte: W + 'himmel/orte.json'}});
+  }} else {{                                       // alt: daten_<J>.js setzt window.HIMMEL_DATEN
+    await new Promise((ok, nein) => document.body.append(Object.assign(document.createElement('script'),
+      {{src: W + 'himmel/daten_' + naechstes(j, alt) + '.js', onload: ok, onerror: nein}})));
+    daten = window.HIMMEL_DATEN;
+  }}
+  const h = new H(document.getElementById('himmel'), daten, opt);
+  H.steuerung(document.getElementById('steuerung'), h);
+  const merke = () => history.replaceState(null, '', '?' + h.adresse());
+  ['pointerup', 'change', 'keyup'].forEach(t => addEventListener(t, () => setTimeout(merke)));
+}})();
+</script>"""
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}himmel/himmelansicht.css?v={hv["himmel.css"]}">\n'
+    return seite(S_T(lang, "Himmel für Ort und Zeit | Year in the Sky", "Sky for place and time | Year in the Sky"),
+                 lang, inhalt, t, tiefe,
+                 kopf_meta(S_T(lang, "Himmelsansicht mit freiem Standort und Zeit.", "Sky view for any location and time."),
+                           "himmel/", "en/himmel/", lang), js, kz)
+
+
+def sichtbar_regel():
+    """REGEL_DE/REGEL_EN aus tools/ereignisse/ereignisse.py (dort gilt die Regel; per ast gelesen, ohne Import)"""
+    import ast
+    q = HIER.parent / "tools" / "ereignisse" / "ereignisse.py"
+    r = {}
+    if q.exists():
+        for k in ast.parse(q.read_text(encoding="utf-8")).body:
+            if isinstance(k, ast.Assign) and len(k.targets) == 1 and getattr(k.targets[0], "id", "") in ("REGEL_DE", "REGEL_EN"):
+                r[k.targets[0].id] = ast.literal_eval(k.value)
+    return r
+
+
+def impressum(lang):
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    de = lang == "de"
+    zeilen = "".join(
+        f'<tr><td><a href="{u}">{e_(n if isinstance(n, str) else n[0 if de else 1])}</a></td><td>{e_(vd if de else ve)}</td>'
+        f'<td>{e_(ld if de else le)}</td></tr>' for n, u, vd, ve, ld, le in QUELLEN)
+    haw = '<a href="https://www.haw-kiel.de/">' + ("Hochschule für Angewandte Wissenschaften Kiel" if de else
+                                                    "Kiel University of Applied Sciences") + "</a>"
+    issues = f'<a href="{REPO_CODE}/issues">{REPO_CODE.replace("https://", "")}/issues</a>'
+    regel = sichtbar_regel().get("REGEL_DE" if de else "REGEL_EN")
+    regel = (f'<h2 id="sichtbar">{S_T(lang, "Was heißt „sichtbar“?", "What does “visible” mean?")}</h2>'
+             f'<p>{e_(regel)}</p>') if regel else ""
+    if de:
+        text = (f"<h2>Impressum</h2><p>Year in the Sky (Himmelsjahr) ist ein privates, nicht-kommerzielles Projekt "
+                f"für Hobby-Astronomen.</p><p>Verantwortlich: Prof. Thomas Rinder, {haw}, Sternwarte.</p>"
+                "<p>Ich unterrichte numerische Mathematik und Physik. Auf Anfrage rechne ich gern weitere "
+                "Ereignisse und Himmelsdaten, zum Beispiel für andere Standorte, einzelne besondere Ereignisse "
+                "oder Satellitenbahnen.</p>"
+                f"<p>Kontakt: über die Issues des Quellcode-Repositorys, {issues}.</p>"
+                + (f"<p>Wer das Projekt unterstützen möchte: {spendenlink(lang)}.</p>" if SPONSORS else "") +
+                "<h2>Lizenzen</h2>"
+                '<p>Ergebnisse (PDFs, KML, Karten, Daten und Texte dieser Seite): '
+                '<a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, '
+                "Namensnennung „Year in the Sky“.<br>"
+                f'Quellcode (Rechnung, Auswertung, Seitengenerator): MIT-Lizenz, <a href="{REPO_CODE}">{REPO_CODE}</a>.<br>'
+                f'Seite selbst: <a href="{REPO_SEITE}">{REPO_SEITE}</a>.</p>'
+                f"{regel}"
+                "<h2>Werkzeuge und Daten</h2>"
+                '<table class="quellen"><thead><tr><th>Werkzeug / Daten</th><th>wofür</th><th>Lizenz, Bedingungen</th></tr></thead>'
+                f"<tbody>{zeilen}</tbody></table>"
+                "<h2>Haftung und Datenschutz</h2><p>Alle Angaben ohne Gewähr; Zeiten und Orte sind gerechnet und "
+                "vor einer Beobachtung zu prüfen. Diese Seite setzt keine Cookies und erhebt selbst keine Daten. "
+                "Sie liegt bei GitHub Pages. Erst wenn Sie eine Karte laden, werden Kartenkacheln von "
+                "tile.openstreetmap.org abgerufen, das dabei wie jeder Webserver die IP-Adresse sieht.</p>")
+    else:
+        text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
+                f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
+                "<p>I teach numerical mathematics and physics. On request I am happy to compute further events "
+                "and sky data, for example for other locations, individual special events or satellite orbits.</p>"
+                f"<p>Contact: via the issues of the source code repository, {issues}.</p>"
+                + (f"<p>If you would like to support the project: {spendenlink(lang)}.</p>" if SPONSORS else "") +
+                "<h2>Licences</h2>"
+                '<p>Results (PDFs, KML, maps, data and the text of this site): '
+                '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, '
+                "attribution “Year in the Sky”.<br>"
+                f'Source code (computation, analysis, site generator): MIT licence, <a href="{REPO_CODE}">{REPO_CODE}</a>.<br>'
+                f'This site: <a href="{REPO_SEITE}">{REPO_SEITE}</a>.</p>'
+                f"{regel}"
+                "<h2>Tools and data</h2>"
+                '<table class="quellen"><thead><tr><th>Tool / data</th><th>used for</th><th>licence, terms</th></tr></thead>'
+                f"<tbody>{zeilen}</tbody></table>"
+                "<h2>Disclaimer and privacy</h2><p>No warranty; times and places are computed and should be checked "
+                "before observing. This site sets no cookies and collects no data itself. It is hosted on GitHub "
+                "Pages. Only when you load a map are tiles fetched from tile.openstreetmap.org, which, like any web "
+                "server, sees your IP address.</p>")
+    andere = "../../impressum/" if lang == "en" else "../en/impressum/"
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(t["impressum"])}</h1>'
+              f'</div></header><main class="text" id="inhalt">{text}</main>' + fusszeile(t, lang, tiefe))
+    meta = kopf_meta(S_T(lang, "Impressum, Lizenzen und verwendete Werkzeuge und Daten von Year in the Sky.",
+                         "Legal notice, licences, and the tools and data used by Year in the Sky."),
+                     "impressum/", "en/impressum/", lang)
+    return seite(f'{t["impressum"]} | Year in the Sky', lang, inhalt, t, tiefe, meta)
 
 
 def sitemap(repo):
-    """sitemap.xml mit allen Seiten (DE/EN als Sprachfassungen) und robots.txt"""
-    import datetime as dt
+    """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     heute = dt.date.today().isoformat()
-    paare = [("", "en/"), ("impressum/", "en/impressum/")]
-    paare += [(f"{p.name}/", f"{p.name}/en/") for p in sorted(repo.iterdir())
-              if p.is_dir() and re.fullmatch(r"\d{4}", p.name)]
+    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/")]
+    for o in ORTE:
+        op = praefix(o)
+        js = jahre_von(repo / op)
+        if not js:
+            continue
+        paare.append((op, f"{op}en/"))
+        for y in js:
+            paare.append((f"{op}{y}/", f"{op}{y}/en/"))
+            if (repo / op / y / "interaktiv").exists():
+                paare.append((f"{op}{y}/interaktiv/", f"{op}{y}/en/interaktiv/"))
     z = ['<?xml version="1.0" encoding="UTF-8"?>',
          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
     for de_, en_ in paare:
@@ -524,40 +1277,73 @@ def sitemap(repo):
                      f'<xhtml:link rel="alternate" hreflang="de" href="{BASIS}{de_}"/>'
                      f'<xhtml:link rel="alternate" hreflang="en" href="{BASIS}{en_}"/></url>')
     z.append("</urlset>")
-    (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8")
-    (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8")
+    (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8", newline="\n")
+    (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8",
+                                     newline="\n")
+
+
+def schreibe_text(p, s):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(s, encoding="utf-8", newline="\n")
 
 
 def main():
+    global ZIEL
     ap = argparse.ArgumentParser()
     ap.add_argument("ergebnisse")
     ap.add_argument("repo")
     ap.add_argument("jahr")
-    ap.add_argument("--site", default="Sternwarte (STW) Kiel")
+    ap.add_argument("--ort", default=None, help="Kennung aus der Ortsliste (Standard: \"standard\" der Liste)")
+    ap.add_argument("--orte", default=str(HIER.parent.parent / "data" / "orte.json"))
+    ap.add_argument("--site", default=None, help="Standortname in der Fusszeile (Standard: lang_de aus orte.json)")
+    ap.add_argument("--ereignisse")
+    ap.add_argument("--himmel")
+    ap.add_argument("--sponsors", action="store_true", help="Spendenlink (GitHub Sponsors) in Fusszeile und Impressum")
     a = ap.parse_args()
+    if a.sponsors:
+        global SPONSORS
+        SPONSORS = True
+    lade_orte(a.orte)
+    o = next((x for x in ORTE if x["id"] == (a.ort or STANDARD)), None)
+    if not o:
+        raise SystemExit(f"Ort {a.ort} fehlt in {a.orte}")
+    setze_ort(o)
     quelle, repo, j = pathlib.Path(a.ergebnisse), pathlib.Path(a.repo), a.jahr
-    ziel = repo / j
-    (ziel / "dateien").mkdir(parents=True, exist_ok=True)
-    (ziel / "karten").mkdir(exist_ok=True)
-    (ziel / "en").mkdir(exist_ok=True)
+    eq = pathlib.Path(a.ereignisse) if a.ereignisse else quelle
+    oid = o["id"]
+    ZIEL = repo / OP / j
+    for x in ("dateien", "karten", "daten", "en"):
+        (ZIEL / x).mkdir(parents=True, exist_ok=True)
     (repo / "en").mkdir(exist_ok=True)
     dateien = []
     for p in sorted(quelle.iterdir()):
         if p.suffix.lower() in (".pdf", ".kml") and j in p.name.replace("-", ""):
-            shutil.copy2(p, ziel / "dateien" / p.name)
+            shutil.copy2(p, ZIEL / "dateien" / p.name)
             dateien.append(p.name)
-    # Karten: zentrale Sonnenfinsternisse und Kleinplaneten-Bedeckungen
+    # Ereigniskatalog (tools/ereignisse/ereignisse.py --ort <id>)
+    K = heute = None
+    if (eq / f"ereignisse_{oid}_{j}.json").exists():
+        for n in (f"ereignisse_{oid}_{j}.json", f"heute_{oid}_{j}.json"):
+            shutil.copy2(eq / n, ZIEL / "daten" / n)
+        for lang in ("de", "en"):
+            n = f"ereignisse_{oid}_{j}_{lang}.ics"
+            shutil.copy2(eq / n, ZIEL / "dateien" / n)
+        K = json.loads((ZIEL / "daten" / f"ereignisse_{oid}_{j}.json").read_text(encoding="utf-8"))
+        heute = json.loads((ZIEL / "daten" / f"heute_{oid}_{j}.json").read_text(encoding="utf-8"))
+    else:
+        print(f"Hinweis: kein ereignisse_{oid}_{j}.json in {eq}; Jahresseite ohne Ereignisliste")
+    # Karten: zentrale Sonnenfinsternisse, Kleinplaneten- und Planetenbedeckungen
     karten = []
 
     def schreibe(d, k):
         for v in (d, fassung(d, "en", dateien)):           # deutsche und (falls da) englische Karte
             kv = k if v == d else dict(kml_zu_karte(quelle / v), **{x: k[x] for x in k if x != "ordner"})
             if v != d:
-                for o, o_de in zip(kv["ordner"], k["ordner"]):
-                    o["rahmen"], o["sichtbar"] = o_de.get("rahmen", True), o_de.get("sichtbar", True)
-            (ziel / "karten" / v.replace(".kml", ".geojson")).write_text(
+                for oe, o_de in zip(kv["ordner"], k["ordner"]):
+                    oe["rahmen"], oe["sichtbar"] = o_de.get("rahmen", True), o_de.get("sichtbar", True)
+            kv = dict(kv, ort=dict(lat=o["lat"], lon=o["lon"], name=kurz(o, "de" if v == d else "en")))
+            (ZIEL / "karten" / v.replace(".kml", ".geojson")).write_text(
                 json.dumps(kv, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-
     for d in dateien:
         m = re.fullmatch(r"SOFI_(\d{4})(\d\d)(\d\d)\.kml", d)
         if m:
@@ -570,48 +1356,91 @@ def main():
                                  ("Dezember", "December")):
                 en = en.replace(mo_de, mo_en)
             k["label_zoom"] = 5
-            for o in k["ordner"]:                      # Rahmen nur aus Zone und Zentrallinie
-                o["rahmen"] = not o["name"].startswith(("Partielle", "Uhrzeit"))
-                o["sichtbar"] = not o["name"].startswith("Uhrzeit")
+            for oe in k["ordner"]:                      # Rahmen nur aus Zone und Zentrallinie
+                oe["rahmen"] = not oe["name"].startswith(("Partielle", "Uhrzeit"))
+                oe["sichtbar"] = not oe["name"].startswith("Uhrzeit")
             e = fassung(d, "en", dateien)
             if e != d:                                 # Titel aus der englischen KML
                 en = ET.parse(quelle / e).getroot().find("k:Document/k:name", NS).text
+            # Datum im Titel ist das UT-Datum der KML; liegt das Maximum in Ortszeit am naechsten Tag, Ortsdatum nehmen
+            ev = next((x for x in (K or {}).get("ereignisse", []) if x.get("karte") == d[:-4]), None)
+            if ev:
+                ut, lo = dt.date(int(m[1]), int(m[2]), int(m[3])), dt.date.fromisoformat(ev["ortszeit"][:10])
+                if ut != lo:
+                    f_ = lambda t, l: f"{t.day}. {MON['de'][t.month - 1]} {t.year}" if l == "de" else f"{t.day} {MON['en'][t.month - 1]} {t.year}"
+                    name, en = name.replace(f_(ut, "de"), f_(lo, "de")), en.replace(f_(ut, "en"), f_(lo, "en"))
             schreibe(d, k)
-            karten.append((name, en, d.replace(".kml", ".geojson"), d))
+            karten.append((name, en, d.replace(".kml", ".geojson"), d, functools.partial(karten_vorschau, k, o, "sofi")))
     for d in dateien:
         if d.startswith("ASTEROIDS_") and d.endswith("_Bedeckungen.kml"):
             k = kml_zu_karte(quelle / d)
             k["label_zoom"] = 7
             schreibe(d, k)
-            geo = d.replace(".kml", ".geojson")
-            karten.append(("Sternbedeckungen durch Kleinplaneten (Schattenpfade um Kiel)",
-                           "Stellar occultations by asteroids (shadow paths near Kiel)", geo, d))
+            n_de, n_en = o["name_de"], o["name_en"]
+            karten.append((f"Sternbedeckungen durch Kleinplaneten (Schattenpfade um {n_de})",
+                           f"Stellar occultations by asteroids (shadow paths near {n_en})",
+                           d.replace(".kml", ".geojson"), d, functools.partial(karten_vorschau, k, o, "asteroiden")))
     for d in dateien:
         if d.startswith("OCCULT_") and d.endswith("_Planeten.kml"):
             k = kml_zu_karte(quelle / d)
             k["label_zoom"] = 3
-            for i, o in enumerate(k["ordner"]):          # Standort und erstes Ereignis an, Rahmen um dessen Zone
-                o["rahmen"] = i == 1
-                o["sichtbar"] = i <= 1
+            for i, oe in enumerate(k["ordner"]):          # Standort und erstes Ereignis an, Rahmen um dessen Zone
+                oe["rahmen"] = i == 1
+                oe["sichtbar"] = i <= 1
             schreibe(d, k)
-            karten.append(("Sternbedeckungen durch Planeten (weltweit, fein um Kiel; Ereignis rechts oben wählen)",
-                           "Stellar occultations by planets (worldwide, detailed near Kiel; pick the event top right)",
-                           d.replace(".kml", ".geojson"), d))
-    global KARTEN_ORDNER
-    KARTEN_ORDNER = ziel / "karten"
-    (ziel / "index.html").write_text(jahresseite(j, "de", dateien, karten, a.site), encoding="utf-8")
-    (ziel / "en" / "index.html").write_text(jahresseite(j, "en", dateien, karten, a.site), encoding="utf-8")
-    (repo / "stil.css").write_text(CSS.strip() + "\n", encoding="utf-8")
-    (repo / "karte.js").write_text(JS.strip() + "\n", encoding="utf-8")
-    shutil.copy2(pathlib.Path(__file__).with_name("hintergrund.svg"), repo / "hintergrund.svg")
-    (repo / "index.html").write_text(startseite(repo, "de"), encoding="utf-8")
-    (repo / "en" / "index.html").write_text(startseite(repo, "en"), encoding="utf-8")
+            karten.append((f"Sternbedeckungen durch Planeten (weltweit, fein um {o['name_de']}; Ereignis rechts oben wählen)",
+                           f"Stellar occultations by planets (worldwide, detailed near {o['name_en']}; pick the event top right)",
+                           d.replace(".kml", ".geojson"), d, functools.partial(karten_vorschau, k, o, "planeten")))
+    site = a.site or o.get("lang_de") or o["name_de"]
+    jahre = jahre_von(repo / OP)
+    schreibe_text(ZIEL / "index.html", jahresseite(j, "de", dateien, karten, site, K, heute, jahre))
+    site_en = a.site or o.get("lang_en") or o["name_en"]
+    schreibe_text(ZIEL / "en" / "index.html", jahresseite(j, "en", dateien, karten, site_en, K, heute, jahre))
+    # gemeinsame Dateien
+    schreibe_text(repo / "stil.css", CSS.strip() + "\n")
+    schreibe_text(repo / "seite.js", SEITE_JS)
+    schreibe_text(repo / "karte.js", JS.strip() + "\n")
+    shutil.copy2(HIER / "hintergrund.svg", repo / "hintergrund.svg")
+    shutil.copy2(LAND, repo / "land110.json")
+    for q in LOGO.glob("*"):                       # Logo, Favicons, og.png in die Wurzel
+        shutil.copy2(q, repo / q.name)
+    if not (LEAFLET_LOKAL / "leaflet.js").exists():
+        raise SystemExit("build/site/leaflet/ fehlt (Leaflet 1.9.4: leaflet.js, leaflet.css, images/, LICENSE)")
+    shutil.copytree(LEAFLET_LOKAL, repo / "leaflet", dirs_exist_ok=True)
+    # Himmelsansicht (fuer alle Orte)
+    hw = HIER.parent / "tools" / "himmel" / "web"
+    (repo / "himmel").mkdir(exist_ok=True)
+    if (hw / "himmel.js").exists():
+        shutil.copy2(hw / "himmel.js", repo / "himmel" / "himmelansicht.js")
+        shutil.copy2(hw / "himmel.css", repo / "himmel" / "himmelansicht.css")
+    if a.himmel:                                   # bahnen_<J>.json (kompakt) oder daten_<J>.js (alt)
+        hq = pathlib.Path(a.himmel)
+        shutil.copy2(hq, repo / "himmel" / (f"bahnen_{j}.json" if hq.suffix == ".json" else f"daten_{j}.js"))
+    sk = HIER.parent.parent / "data" / "himmel" / "sternkatalog.json"
+    if sk.exists():
+        shutil.copy2(sk, repo / "sternkatalog.json")
+    if a.orte and pathlib.Path(a.orte).exists():
+        shutil.copy2(a.orte, repo / "himmel" / "orte.json")
+    jb = sorted(int(p.stem[7:]) for p in (repo / "himmel").glob("bahnen_*.json"))
+    jd = sorted(int(p.stem[6:]) for p in (repo / "himmel").glob("daten_*.js"))
+    jh = jb or jd
+    if jh:
+        schreibe_text(repo / "himmel" / "index.html", himmelseite("de", jb, jd))
+        schreibe_text(repo / "en" / "himmel" / "index.html", himmelseite("en", jb, jd))
+    # Startseiten aller gebauten Orte neu (die Ortswahl kennt dann auch einen neuen Ort)
+    gebaut = [x for x in ORTE if jahre_von(repo / praefix(x))]
+    for x in gebaut:
+        setze_ort(x)
+        schreibe_text(repo / OP / "index.html", startseite(repo, "de", gebaut))
+        schreibe_text(repo / OP / "en" / "index.html", startseite(repo, "en", gebaut))
+    setze_ort(o)
     for lang, ordner in (("de", repo / "impressum"), ("en", repo / "en" / "impressum")):
-        ordner.mkdir(parents=True, exist_ok=True)
-        (ordner / "index.html").write_text(impressum(lang), encoding="utf-8")
+        schreibe_text(ordner / "index.html", impressum(lang))
     (repo / ".nojekyll").write_text("", encoding="utf-8")
     sitemap(repo)
-    print(f"{ziel}: {len(dateien)} Dateien, {len(karten)} Karten")
+    print(f"{ZIEL}: Ort {oid}, {len(dateien)} Dateien, {len(karten)} Karten, "
+          f"{len(K['ereignisse']) if K else 0} Ereignisse, Himmelsansicht {sorted(jh) or '-'}, "
+          f"Orte mit Seiten {[x['id'] for x in gebaut]}")
 
 
 if __name__ == "__main__":

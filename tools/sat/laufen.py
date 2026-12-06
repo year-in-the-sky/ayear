@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Taktgeber im Container: rechnet taeglich um 04:15 Europe/Berlin und veroeffentlicht nach year-in-the-sky/sat.
+
+- Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
+- Nach einem Fehler neuer Versuch nach einer Stunde.
+- Veroeffentlicht wird nur, wenn SAT_REPO gesetzt ist und /schluessel/id_ed25519 existiert: ein einzelner
+  Commit (ohne Vorgeschichte) wird auf main des Seiten-Repos gezwungen, damit die Historie nicht waechst.
+
+Aufruf: python3 laufen.py            (Dauerbetrieb)
+        python3 laufen.py --einmal   (einmal rechnen und veroeffentlichen)
+        python3 laufen.py --einmal --ohne-push
+        python3 laufen.py --baum <ordner>   (nur Seitenbaum aus dem letzten Ergebnis bauen, zum Ansehen)
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+HIER = Path(__file__).resolve().parent
+DATEN = Path(os.environ.get("SAT_DATEN", "/daten"))
+AUS = DATEN / "aus"
+ZUSTAND = DATEN / "zustand.json"
+SCHLUESSEL = Path(os.environ.get("SAT_SCHLUESSEL", "/schluessel/id_ed25519"))
+REPO = os.environ.get("SAT_REPO", "").strip()
+ZONE = ZoneInfo("Europe/Berlin")
+UHRZEIT = (4, 15)
+KNOWN_HOSTS = HIER / "known_hosts"
+
+
+def log(*a):
+    print(dt.datetime.now(ZONE).strftime("%Y-%m-%d %H:%M:%S"), *a, flush=True)
+
+
+def zustand() -> dict:
+    try:
+        return json.loads(ZUSTAND.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def merke(**werte):
+    z = zustand()
+    z.update(werte)
+    ZUSTAND.write_text(json.dumps(z, indent=1), encoding="utf-8", newline="\n")
+
+
+def rechnen() -> bool:
+    r = subprocess.run([sys.executable, str(HIER / "sat.py"), "--aus", str(AUS), "--daten", str(DATEN)])
+    return r.returncode == 0
+
+
+def git(*args, cwd: Path):
+    env = dict(os.environ)
+    env["GIT_SSH_COMMAND"] = (f"ssh -i {SCHLUESSEL} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "
+                              f"-o UserKnownHostsFile={KNOWN_HOSTS}")
+    subprocess.run(["git", "-c", "user.name=year-in-the-sky-sat", "-c", "user.email=sat@year-in-the-sky.invalid",
+                    *args], cwd=cwd, env=env, check=True)
+
+
+def seite(vorlage: Path, ziel: Path, ort: dict, tiefe: int):
+    """index.html aus der Vorlage: Ortsname einsetzen, Pfade zu sat.js/sat.css auf die Ordnertiefe stellen."""
+    text = vorlage.read_text(encoding="utf-8")
+    text = text.replace("{{ORT_DE}}", ort["name_de"]).replace("{{ORT_EN}}", ort["name_en"])
+    text = text.replace("{{PFAD}}", ort["pfad"]).replace("{{WURZEL}}", "../" * tiefe)
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(text, encoding="utf-8", newline="\n")
+
+
+def baue_baum(baum: Path) -> str:
+    """Seitenbaum: Standardort in der Wurzel, weitere Orte unter /<id>/, je mit en/."""
+    if baum.exists():
+        shutil.rmtree(baum)
+    baum.mkdir(parents=True)
+    for name in ("sat.js", "sat.css", "logo.svg", "favicon.svg", "favicon-16.png", "favicon-32.png", "apple-touch-icon.png"):
+        shutil.copy2(HIER / "web" / name, baum / name)
+    shutil.copytree(HIER / "web" / "leaflet", baum / "leaflet")   # Karte ohne fremdes CDN
+    for name in ("bahnen.json", "orte.json"):
+        shutil.copy2(AUS / name, baum / name)
+    orte = json.loads((AUS / "orte.json").read_text(encoding="utf-8"))["orte"]
+    for o in orte:
+        rel = "" if o["standard"] else o["id"] + "/"
+        ziel = baum / rel
+        ziel.mkdir(parents=True, exist_ok=True)
+        for name in ("satelliten.json", "transits.geojson", "ueberfluege.json", "spuren.json"):
+            shutil.copy2(AUS / o["id"] / name, ziel / name)
+        o = dict(o, pfad="sat/" + rel)
+        tiefe = 0 if o["standard"] else 1
+        seite(HIER / "web" / "index.html", ziel / "index.html", o, tiefe)
+        seite(HIER / "web" / "en" / "index.html", ziel / "en" / "index.html", o, tiefe + 1)
+    (baum / ".nojekyll").write_text("", encoding="utf-8")
+    return json.loads((AUS / "bahnen.json").read_text(encoding="utf-8"))["erzeugt"]
+
+
+def veroeffentlichen() -> bool:
+    if not REPO or not SCHLUESSEL.exists():
+        log("Veroeffentlichen aus (SAT_REPO oder Schluessel fehlt); Ergebnis liegt in", AUS)
+        return True
+    baum = DATEN / "veroeffentlichung"
+    stand = baue_baum(baum)
+    try:
+        git("init", "-q", "-b", "main", cwd=baum)
+        git("add", "-A", cwd=baum)
+        git("commit", "-q", "-m", f"Satelliten, Stand {stand}", cwd=baum)
+        git("push", "-q", "--force", REPO, "main", cwd=baum)
+    except subprocess.CalledProcessError as e:
+        log("FEHLER beim Veroeffentlichen:", e)
+        return False
+    log("veroeffentlicht:", stand)
+    return True
+
+
+def ein_lauf(push: bool = True) -> bool:
+    log("Rechnung beginnt")
+    if not rechnen():
+        log("FEHLER in der Rechnung")
+        merke(letzter_fehler=dt.datetime.now(dt.timezone.utc).isoformat())
+        return False
+    if push and not veroeffentlichen():
+        merke(letzter_fehler=dt.datetime.now(dt.timezone.utc).isoformat())
+        return False
+    merke(letzter_erfolg=dt.datetime.now(dt.timezone.utc).isoformat())
+    return True
+
+
+def naechster_termin(jetzt: dt.datetime) -> dt.datetime:
+    lokal = jetzt.astimezone(ZONE)
+    ziel = lokal.replace(hour=UHRZEIT[0], minute=UHRZEIT[1], second=0, microsecond=0)
+    if ziel <= lokal:
+        ziel = (lokal + dt.timedelta(days=1)).replace(hour=UHRZEIT[0], minute=UHRZEIT[1], second=0, microsecond=0)
+    return ziel
+
+
+def dauerbetrieb():
+    erfolg = zustand().get("letzter_erfolg")
+    faellig = dt.datetime.now(dt.timezone.utc)
+    if erfolg:
+        letzter = dt.datetime.fromisoformat(erfolg)
+        if dt.datetime.now(dt.timezone.utc) - letzter < dt.timedelta(hours=20):
+            faellig = naechster_termin(dt.datetime.now(dt.timezone.utc))
+    while True:
+        log("naechster Lauf:", faellig.astimezone(ZONE).strftime("%Y-%m-%d %H:%M"))
+        # in kurzen Stuecken schlafen, damit Uhrsprung oder Ruhezustand nicht den Termin verschieben
+        while dt.datetime.now(dt.timezone.utc) < faellig:
+            time.sleep(min(600.0, max(1.0, (faellig - dt.datetime.now(dt.timezone.utc)).total_seconds())))
+        if ein_lauf():
+            faellig = naechster_termin(dt.datetime.now(dt.timezone.utc))
+        else:
+            faellig = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)
+
+
+if __name__ == "__main__":
+    DATEN.mkdir(parents=True, exist_ok=True)
+    if "--baum" in sys.argv:
+        print(baue_baum(Path(sys.argv[sys.argv.index("--baum") + 1])))
+        sys.exit(0)
+    if "--einmal" in sys.argv:
+        sys.exit(0 if ein_lauf(push="--ohne-push" not in sys.argv) else 1)
+    dauerbetrieb()

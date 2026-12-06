@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-plot_occult.py <OCCULT.csv> --out <PDF> [--site "STW Kiel"] [--vmax 7.0]
+plot_occult.py <OCCULT.csv> --out <PDF> [--site NAME (Standard sprache.ort_name())] [--vmax 7.0]
 
 Liste der beobachtbaren Ereignisse aus occult.c:
   1. Hoehepunkte: Bedeckungen von Planeten und hellen Sternen (bis 3,5 mag) durch den Mond,
@@ -9,7 +9,7 @@ Liste der beobachtbaren Ereignisse aus occult.c:
   3. alle beobachtbaren Sternbedeckungen durch den Mond bis vmax (monatsweise)
 Ein Kontakt gilt als beobachtbar, wenn der Koerper mindestens 5 Grad hoch steht und der Himmel fuer die
 Helligkeit des Objekts dunkel genug ist (siehe sicht()); kein Ereignis am Taghimmel.
-Zeiten in MEZ/MESZ.
+Zeiten in der Zonenzeit des Standorts (AYEAR_TZ); Standortname aus sprache.ort_name().
 """
 import argparse
 import csv
@@ -36,15 +36,16 @@ def parse(s):
     return dt.datetime.fromisoformat(s).replace(tzinfo=UTC)
 
 
-def last_sunday(y, m):
-    d = dt.date(y, m + 1, 1) - dt.timedelta(days=1) if m < 12 else dt.date(y, 12, 31)
-    return d - dt.timedelta(days=(d.weekday() + 1) % 7)
-
-
 def lokal(t):
-    a = dt.datetime.combine(last_sunday(t.year, 3), dt.time(1), UTC)
-    b = dt.datetime.combine(last_sunday(t.year, 10), dt.time(1), UTC)
-    return (t + dt.timedelta(hours=2 if a <= t < b else 1)).replace(tzinfo=None), "MESZ" if a <= t < b else "MEZ"
+    """UTC -> gesetzliche Zeit der Standortzone (AYEAR_TZ) naiv und Kuerzel"""
+    return S.ortszeit(t)
+
+
+def zonen(jahr):
+    """Kuerzel der Zone im Jahr fuer Fusszeilen, z. B. MEZ/MESZ bzw. CET/CEST, ohne Sommerzeit nur eins"""
+    jahr = jahr or dt.date.today().year
+    so = S.sommerzeit(jahr)
+    return S.normalzeit(jahr)[1] + (f"/{so[1]}" if so else "")
 
 
 def de(v, n=1):
@@ -73,7 +74,7 @@ def sonne_max(v, planet):
 
 def sicht(h, hs, v=None, planet=True, rand="", bel=None):
     """'' = dunkel, 'D' = helle Daemmerung (noch ausreichend fuer das Objekt), None = nicht beobachtbar.
-    Von Kiel aus nur, wenn der Koerper mindestens 5 Grad hoch steht und der Himmel fuer die Helligkeit des
+    Vom Standort aus nur, wenn der Koerper mindestens 5 Grad hoch steht und der Himmel fuer die Helligkeit des
     Objekts dunkel genug ist. Schwache Sterne (> 4 mag) nur am dunklen Mondrand; bei fast vollem Mond
     (> 90 %) nur bis 6,5 mag."""
     if h < 5 or hs > sonne_max(v, planet):
@@ -124,15 +125,16 @@ def himmel(hs):
 
 
 def kiel_txt(e):
-    """Bewertung einer Planetenbedeckung in Kiel aus den beiden Kontakten (gleiche Regel wie sicht(), auch fuer
+    """Bewertung einer Planetenbedeckung am Standort aus den beiden Kontakten (gleiche Regel wie sicht(), auch fuer
     die Kartenseite): beobachtbar, sonst je Kontakt der Grund (Koerper unter 5 Grad bzw. Sonne zu hoch)"""
     v1 = sicht(e["h1"], e["s1"], e["v"], e["planet"], e["r1"], e["bel"])
     v2 = sicht(e["h2"], e["s2"], e["v"], e["planet"], e["r2"], e["bel"])
+    o = S.ort_name(kurz=True)
     if v1 is not None or v2 is not None:
         nur = ("" if v1 is not None and v2 is not None else
                S.T(" (nur Eintritt)", " (disappearance only)") if v1 is not None else
                S.T(" (nur Austritt)", " (reappearance only)"))
-        return S.T("in Kiel beobachtbar", "observable in Kiel") + nur + (
+        return S.T(f"in {o} beobachtbar", f"observable in {o}") + nur + (
             S.T(" (Dämmerung)", " (twilight)") if "D" in (v1, v2) else "")
     p = objname(e["k"])
     smax = sonne_max(e["v"], e["planet"])
@@ -145,35 +147,36 @@ def kiel_txt(e):
     if tief1 and tief2:
         g = (f"{de(h1, 0)}°" if de(h1, 0) == de(h2, 0) else
              S.T(f"Eintritt {de(h1, 0)}°, Austritt {de(h2, 0)}°", f"disapp. {de(h1, 0)}°, reapp. {de(h2, 0)}°"))
-        return S.T(f"in Kiel, aber {p} zu tief ({g})", f"in Kiel, but {p} too low ({g})")
+        return S.T(f"in {o}, aber {p} zu tief ({g})", f"in {o}, but {p} too low ({g})")
     if not tief1 and not tief2:
         g = (f"{de(s1, 0)}°" if de(s1, 0) == de(s2, 0) else f"{de(s1, 0)}°/{de(s2, 0)}°")
         w = himmel(min(s1, s2))
-        return S.T(f"in Kiel, aber {w} (Sonne {g}, nötig ≤\u00a0{de(smax, 0)}°)",
-                   f"in Kiel, but {w} (Sun {g}, needs ≤\u00a0{de(smax, 0)}°)")
+        return S.T(f"in {o}, aber {w} (Sonne {g}, nötig ≤\u00a0{de(smax, 0)}°)",
+                   f"in {o}, but {w} (Sun {g}, needs ≤\u00a0{de(smax, 0)}°)")
     hs, ht = (s1, h2) if tief2 else (s2, h1)
     ein = S.T("Eintritt", "disapp.")
     aus = S.T("Austritt", "reapp.")
     a_hell, a_tief = (ein, aus) if tief2 else (aus, ein)
-    return S.T(f"in Kiel, aber {a_hell} {hell(hs)} (Sonne {de(hs, 0)}°, nötig ≤\u00a0{de(smax, 0)}°), {a_tief} {p} zu tief ({de(ht, 0)}°)",
-               f"in Kiel, but {a_hell} {hell(hs)} (Sun {de(hs, 0)}°, needs ≤\u00a0{de(smax, 0)}°), {a_tief} {p} too low ({de(ht, 0)}°)")
+    return S.T(f"in {o}, aber {a_hell} {hell(hs)} (Sonne {de(hs, 0)}°, nötig ≤\u00a0{de(smax, 0)}°), {a_tief} {p} zu tief ({de(ht, 0)}°)",
+               f"in {o}, but {a_hell} {hell(hs)} (Sun {de(hs, 0)}°, needs ≤\u00a0{de(smax, 0)}°), {a_tief} {p} too low ({de(ht, 0)}°)")
 
 
 def planeten_tabelle(bed, welt):
-    """alle Bedeckungen durch Planeten, egal ob in Kiel sichtbar: Kiel-Bedeckungen und welt-Zeilen"""
+    """alle Bedeckungen durch Planeten, egal ob am Standort sichtbar: bed-Zeilen und welt-Zeilen"""
     z = []
+    o = S.ort_name(kurz=True)
     for e in bed:
         if e["k"] == "MOND":
             continue
         kiel = kiel_txt(e)
         dauer = (e["t2"] - e["t1"]).total_seconds() / 60
         z.append((e["t"], [datum(e["t"]), objname(e["k"]), e["obj"], mag(e),
-                           f"{de(dauer, 0)} min in Kiel", kiel]))
+                           f"{de(dauer, 0)} min in {o}", kiel]))
     for w in welt:
         frei = w["rand"]
-        kiel = S.T(f"nur anderswo (Kiel: {de(frei, 1)}\" vorbei; {objname(w['k'])} {de(w['h'], 0)}°, "
+        kiel = S.T(f"nur anderswo ({o}: {de(frei, 1)}\" vorbei; {objname(w['k'])} {de(w['h'], 0)}°, "
                    f"Sonne {de(w['hs'], 0)}°)",
-                   f"elsewhere only (Kiel: misses by {de(frei, 1)}\"; {objname(w['k'])} {de(w['h'], 0)}°, "
+                   f"elsewhere only ({o}: misses by {de(frei, 1)}\"; {objname(w['k'])} {de(w['h'], 0)}°, "
                    f"Sun {de(w['hs'], 0)}°)")
         z.append((w["t"], [datum(w["t"]), objname(w["k"]), w["obj"], mag(w),
                            f"{de(w['dgeo'], 1)}\" < {de(w['rad'], 1)}\" + {de(w['par'], 1)}\"",
@@ -234,29 +237,32 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("csv")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--site", default="STW Kiel")
+    ap.add_argument("--site", default=None, help="Standortname (Standard sprache.ort_name())")
     ap.add_argument("--vmax", type=float, default=7.0)
     ap.add_argument("--lang", choices=["de", "en"], default=None)
     ap.add_argument("--km", type=float, default=300.0, help="Umkreis fuer die Karten der Planetenbedeckungen")
     ap.add_argument("--ne", default=None, help="Natural-Earth-Ordner (Kuesten, Grenzen) fuer die Karten")
     a = ap.parse_args()
     S.setze(a.lang)
+    a.site = a.site or S.ort_name()
+    o = S.ort_name(kurz=True)
     bed, nah, welt = lese(a.csv)
     jahr = bed[0]["t"].year if bed else ""
-    fuss = S.T(f"{a.site}, Zeiten MEZ/MESZ. Kontakt: Uhrzeit, Mondrand (hell/dunkel), Höhe des Körpers. "
+    zz = zonen(jahr)
+    fuss = S.T(f"{a.site}, Zeiten {zz}. Kontakt: Uhrzeit, Mondrand (hell/dunkel), Höhe des Körpers. "
                "Beobachtbar nur, wenn der Körper mindestens 5° hoch steht und die Sonne tief genug ist: Planeten und "
                "Sterne bis 1,5 mag −3°, bis 4 mag −6°, schwächere −9°; schwächere als 4 mag nur am dunklen Rand, "
-               "bei über 90 % Mondbeleuchtung nur bis 6,5 mag. (D) = Sonne noch über −12°. – = von Kiel aus nicht "
+               f"bei über 90 % Mondbeleuchtung nur bis 6,5 mag. (D) = Sonne noch über −12°. – = von {o} aus nicht "
                "beobachtbar. Datum und Zone gelten für den ersten angezeigten Kontakt; ein Kontakt am Folgetag trägt sein Datum. "
                "Dunkler Rand nur, wenn der unbeleuchtete Randstreifen breiter als 5 % des Mondradius ist (fast Vollmond: hell). "
-               "Rechnung: NAIF SPICE DE442, Hipparcos (Mond bis 8,5 mag), Tycho-2; Standort in IAU_EARTH, Zeiten auf wenige s.",
-               f"{a.site}, times CET/CEST. Contact: time, lunar limb (bright/dark), altitude of the body. "
+               "Rechnung: NAIF SPICE DE442, Hipparcos (Mond bis 8,5 mag), Tycho-2; Standort in ITRF93.",
+               f"{a.site}, times {zz}. Contact: time, lunar limb (bright/dark), altitude of the body. "
                "Observable only if the body is at least 5° high and the Sun is low enough: planets and "
                "stars to 1.5 mag −3°, to 4 mag −6°, fainter −9°; fainter than 4 mag only at the dark limb, "
                "above 90 % lunar illumination only to 6.5 mag. (T) = Sun still above −12° (twilight). – = not "
-               "observable from Kiel. Date and zone refer to the first contact shown; a contact on the next day carries its date. "
+               f"observable from {o}. Date and zone refer to the first contact shown; a contact on the next day carries its date. "
                "Dark limb only if the unlit strip at the limb is wider than 5 % of the lunar radius (near full Moon: bright). "
-               "Computation: NAIF SPICE DE442, Hipparcos (Moon to 8.5 mag), Tycho-2; site in IAU_EARTH, times to a few s.")
+               "Computation: NAIF SPICE DE442, Hipparcos (Moon to 8.5 mag), Tycho-2; site in ITRF93.")
     kopf = S.T(["Datum", "Körper", "Objekt", "mag", "Eintritt", "Austritt", "Mond"],
                ["Date", "Body", "Object", "mag", "Disappearance", "Reappearance", "Moon"])
     breiten = [0.13, 0.08, 0.24, 0.05, 0.2, 0.2, 0.07]
@@ -273,7 +279,7 @@ def main():
 
     nz = []
     for e in sorted(nah, key=lambda x: x["t"]):
-        # nur, was von Kiel aus zu sehen ist: bester beobachtbarer Zeitpunkt nahe dem Minimum (aus occult.c)
+        # nur, was vom Standort aus zu sehen ist: bester beobachtbarer Zeitpunkt nahe dem Minimum (aus occult.c)
         if e.get("ts") is None:
             continue
         # zum beobachtbaren Zeitpunkt muss es noch eine enge Begegnung sein
@@ -303,19 +309,19 @@ def main():
                     "3.5 mag within 1°, planet–planet within 2°. Best view: body above 5°, Sun below −3° (planets, stars to 1.5 mag) or −6°; Moon ±6 h, planets ±36 h around the minimum."))
         tabelle(pdf, S.T(f"Alle Bedeckungen durch Planeten {jahr}, irgendwo auf der Erde",
                          f"All occultations by planets {jahr}, anywhere on Earth"),
-                S.T(["Mitte", "Planet", "Objekt", "mag", "Dauer / Abstand geoz.", "Kiel"],
-                    ["Mid-event", "Planet", "Object", "mag", "Duration / geoc. sep.", "Kiel"]),
+                S.T(["Mitte", "Planet", "Objekt", "mag", "Dauer / Abstand geoz.", o],
+                    ["Mid-event", "Planet", "Object", "mag", "Duration / geoc. sep.", o]),
                 planeten_tabelle(bed, welt), [0.14, 0.07, 0.15, 0.04, 0.16, 0.44],
                 S.T("Vollständige Liste aller Sterne der Liste (Hipparcos und Tycho-2 bis 9 mag, |β| ≤ 18°) und Planeten, die "
                     "ein Planet irgendwo auf der Erde bedeckt (geozentrischer Abstand < Planetenradius + "
-                    "Horizontalparallaxe), auch am Tag. Mitte: in Kiel bzw. geozentrisch, MEZ/MESZ. Abstand geoz.: "
-                    "kleinster geozentrischer Abstand < Planetenradius + Parallaxe. Kiel: wie weit der Stern in Kiel am "
+                    f"Horizontalparallaxe), auch am Tag. Mitte: in {o} bzw. geozentrisch, {zz}. Abstand geoz.: "
+                    f"kleinster geozentrischer Abstand < Planetenradius + Parallaxe. {o}: wie weit der Stern in {o} am "
                     "Planetenrand vorbeigeht, Höhe des Planeten und der Sonne.",
                     "Complete list of all stars in the catalogue (Hipparcos and Tycho-2 to 9 mag, |β| ≤ 18°) and planets "
                     "occulted by a planet anywhere on Earth (geocentric separation < planet radius + "
-                    "horizontal parallax), daytime included. Mid-event: in Kiel or geocentric, CET/CEST. Geoc. sep.: "
-                    "minimum geocentric separation < planet radius + parallax. Kiel: how far the star passes the "
-                    "planet's limb as seen from Kiel, altitude of planet and Sun."))
+                    f"horizontal parallax), daytime included. Mid-event: in {o} or geocentric, {zz}. Geoc. sep.: "
+                    f"minimum geocentric separation < planet radius + parallax. {o}: how far the star passes the "
+                    f"planet's limb as seen from {o}, altitude of planet and Sun."))
         tabelle(pdf, S.T(f"Sternbedeckungen durch den Mond {jahr} bis {de(a.vmax, 1)} mag, beobachtbar",
                          f"Lunar occultations of stars {jahr} to {de(a.vmax, 1)} mag, observable"),
                 kopf, alle, breiten, fuss, pro_seite=48)

@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../himmel.css"><style>body{margin:0;background:#fff;font-family:sans-serif}#b{width:100vw;height:50vw}#b svg{width:100%;height:100%;display:block}#erg{white-space:pre;font-size:11px}</style></head>
+<body><script>window.onerror=(m,s,l,c)=>{document.addEventListener("DOMContentLoaded",()=>{});setTimeout(()=>{document.getElementById("erg").textContent+="FEHLER "+m+" "+l+":"+c},0)};</script><div id="b"><svg></svg></div><div id="erg"></div>
+<script src="ny_daten.js"></script><script src="../himmel.js"></script>
+<script>
+// Parameter: ?t=ISO-UTC&az=&alt=&ansicht=horizont|ganzhimmel&sprache=de|en&ort=ny|kiel&scan=1
+const q = new URLSearchParams(location.search);
+const ORTE = {ny: {name: "Testort New York", lat: DORT.lat, lon: DORT.lon, h: DORT.h, tz: DORT.tz},
+              kiel: {name: "STW Kiel", lat: 54.3333, lon: 10.1803, h: 20, tz: "Europe/Berlin"}};
+const ORT = ORTE[q.get("ort") || "ny"];
+if (q.get("breite")) { const bx = document.getElementById("b"); bx.style.width = q.get("breite") + "px"; bx.style.height = (q.get("breite") / 2) + "px"; document.body.style.background = "#888"; }
+const svg = document.querySelector("#b svg");
+const HA = new HimmelAnsicht(svg, HD, {ansicht: q.get("ansicht") || "horizont", sprache: q.get("sprache") || "de", ort: ORT,
+  zeit: Date.parse(q.get("t") || "2027-01-02T03:00Z")});
+if (q.get("az")) HA.setzeBlick(+q.get("az"), +q.get("alt"));
+function pruefe() {          // Texte ausserhalb, Boden-Pfad mit Spruengen
+  const B = svg.getBoundingClientRect(), r = [];
+  for (const x of svg.querySelectorAll("text")) {
+    const b = x.getBoundingClientRect();
+    if (b.width && (b.right > B.right + 0.5 || b.left < B.left - 0.5 || b.top < B.top - 0.5 || b.bottom > B.bottom + 0.5)) r.push("raus:" + x.textContent);
+  }
+  const T = [...svg.querySelectorAll("text")].map(x => [x, x.getBoundingClientRect()]).filter(v => v[1].width);
+  for (const [x, b] of T) if (/h-kopf|h-richtung|h-koerpertext/.test(x.getAttribute("class")))
+    for (const [y, c] of T) if (y !== x && !(/h-kopf/.test(x.getAttribute("class")) && /h-kopf/.test(y.getAttribute("class"))) && Math.min(c.right, b.right) - Math.max(c.left, b.left) > 2 && Math.min(c.bottom, b.bottom) - Math.max(c.top, b.top) > 3)
+      r.push("ueber:" + x.textContent.slice(0, 12) + "/" + y.textContent);
+  for (const p of svg.querySelectorAll("path.h-boden")) {
+    const pts = [...p.getAttribute("d").matchAll(/L(-?[\d.]+) (-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+    let s = 0; for (let i = 1; i < pts.length; i++) if (Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) > 150) s++;
+    if (s > 1) r.push("bodenspruenge:" + s);
+  }
+  return r;
+}
+if (q.get("pruef")) setTimeout(() => { const B = svg.getBoundingClientRect();
+  document.getElementById("erg").textContent = "PRUEF " + B.width + "x" + B.height + " W=" + HA.W + " " + pruefe().join(" | "); }, 1500);
+if (q.get("dbg")) setTimeout(() => { const o = [];
+  for (const t of svg.querySelectorAll("text.h-koerpertext")) { const b = t.getBBox(); o.push(t.textContent + " bbox " + [b.x, b.y, b.x + b.width, b.y + b.height].map(v => v.toFixed(0)).join(",") + " anchor " + t.getAttribute("text-anchor")); }
+  o.push("boxen " + HA.boxen.length + " mass " + JSON.stringify([...HA._mass.entries()].filter(e => /koerper/.test(e[0]))));
+  document.getElementById("erg").textContent = "DBG | " + o.join(" | "); }, 1500);
+if (q.get("scan")) {
+  const out = [];
+  for (const t of ["2027-01-01T23:00Z", "2027-01-02T03:00Z", "2027-01-02T10:00Z", "2027-03-22T21:00Z", "2027-06-15T02:00Z", "2027-07-15T21:00Z", "2027-08-02T15:00Z", "2027-08-12T23:46Z"])
+    for (const ans of ["horizont", "ganzhimmel"])
+      for (let az = 0; az < 360; az += 30) for (const alt of [5, 20, 40, 60, 85]) {
+        if (ans === "ganzhimmel" && (az > 0 || alt > 5)) continue;
+        HA.setzeAnsicht(ans); HA.setzeZeit(Date.parse(t)); if (ans === "horizont") HA.setzeBlick(az, alt);
+        const r = pruefe(); if (r.length) out.push(`${t} ${ans} az${az} alt${alt}: ${r.join(" | ")}`);
+      }
+  document.getElementById("erg").textContent = "SCAN " + out.length + "\n" + out.join("\n");
+}
+</script></body></html>

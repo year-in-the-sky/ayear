@@ -7,7 +7,8 @@
 #   <SPICE_HOME>/toolkit/cspice/
 #   <SPICE_HOME>/kernels/{lsk,pck,spk,fk}/
 # Eigene Standort-Kernels (fk/kiel.tf, spk/kiel.bsp) kommen nicht von NAIF und
-# muessen separat abgelegt werden.
+# muessen separat abgelegt werden. kiel.tf muss TKFRAME_EARTH_FIXED_RELATIVE = 'ITRF93' setzen.
+# Die combined-BPC wird bei NAIF unter neuem Namen erneuert; dann hier und in ayear.tm anpassen.
 set -euo pipefail
 
 SPICE_HOME=${1:?Aufruf: fetch_spice.sh <SPICE_HOME> [linux|windows]}
@@ -34,6 +35,7 @@ echo "Kernels"
 get $NAIF/generic_kernels/lsk/naif0012.tls                    kernels/lsk/naif0012.tls
 get $NAIF/generic_kernels/pck/pck00011.tpc                    kernels/pck/pck00011.tpc
 get $NAIF/generic_kernels/pck/gm_de440.tpc                    kernels/pck/gm_de440.tpc
+get $NAIF/generic_kernels/pck/earth_1962_260806_2126_combined.bpc kernels/pck/earth_1962_260806_2126_combined.bpc   # ITRF93 bis 2126
 get $NAIF/generic_kernels/pck/earth_latest_high_prec.bpc      kernels/pck/earth_latest_high_prec.bpc
 get $NAIF/generic_kernels/pck/earth_fixed.tf                  kernels/fk/earth_fixed.tf
 get $NAIF/generic_kernels/spk/planets/${DE}_tech-comments.txt kernels/spk/${DE}_tech-comments.txt

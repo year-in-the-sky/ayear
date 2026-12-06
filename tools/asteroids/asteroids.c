@@ -122,7 +122,7 @@ static void pfad(const Ast *a, int j, SpiceDouble tm, double R, double max_km)
     SpiceInt n;
     SpiceDouble rad[3], ort[3], lt;
     bodvrd_c("EARTH", "RADII", 3, &n, rad);
-    spkpos_c(ORT, tm, "IAU_EARTH", "NONE", "EARTH", ort, &lt);
+    spkpos_c(ORT, tm, "EARTH_FIXED", "NONE", "EARTH", ort, &lt);   /* kiel.tf: EARTH_FIXED = ITRF93 */
     double fl = (rad[0] - rad[2]) / rad[0];
     char um[40], u[40];
     utc(tm, um);

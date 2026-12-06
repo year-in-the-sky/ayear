@@ -13,6 +13,7 @@ import argparse
 import csv
 import datetime as dt
 import math
+import os
 import pathlib
 import sys
 
@@ -45,18 +46,9 @@ def parse(s):
     return dt.datetime.fromisoformat(s.replace("Z", "")).replace(tzinfo=UTC)
 
 
-def last_sunday(y, m):
-    d = dt.date(y, m, 31)
-    return d - dt.timedelta(days=(d.weekday() + 1) % 7)
-
-
 def ortszeit(t):
-    """gesetzliche Zeit (MEZ/MESZ) und Kuerzel"""
-    a = dt.datetime.combine(last_sunday(t.year, 3), dt.time(1), UTC)
-    b = dt.datetime.combine(last_sunday(t.year, 10), dt.time(1), UTC)
-    if a <= t < b:
-        return (t + dt.timedelta(hours=2)).replace(tzinfo=None), S.zone_name("MESZ")
-    return (t + dt.timedelta(hours=1)).replace(tzinfo=None), S.zone_name("MEZ")
+    """gesetzliche Zeit der Standortzone (AYEAR_TZ) und Kuerzel"""
+    return S.ortszeit(t)
 
 
 def oz(t, fmt="%H:%M"):
@@ -259,8 +251,9 @@ def seite_uebersicht(pdf, fin, year, site):
 
 
 NE_DIR = None
-HIMMEL = None                 # Ordner mit MOFI_*.png aus sky_eclipse.py (star-charter)
-ORT = (10.14, 54.32)          # Laenge, Breite des Standorts (Kiel)
+HIMMEL = None                 # Ordner mit MOFI_*.png aus sky_eclipse.py (himmel)
+ORT = (float(os.environ.get("AYEAR_ORT_LON") or 10.1803),   # Laenge, Breite des Standorts (AYEAR_ORT_LON/LAT,
+       float(os.environ.get("AYEAR_ORT_LAT") or 54.3333))   # Standard Kiel)
 
 
 def _geo(name):
@@ -678,12 +671,12 @@ def seite_mond(pdf, f, site):
     b = f["bahn"]
     png = pathlib.Path(S.endung(HIMMEL / f"MOFI_{f['t']:%Y%m%d}.png")) if HIMMEL else None   # _EN: englische Karte
     if png and png.exists():
-        # eine Grafik je Mondfinsternis: Mondbahn durch den Erdschatten vor den Sternen (star-charter)
+        # eine Grafik je Mondfinsternis: Mondbahn durch den Erdschatten vor den Sternen (himmel)
         ax.set_position([0.01, 0.23, 0.98, 0.68])   # Karte gross, Kontakte darunter
         ax.imshow(plt.imread(str(png)), interpolation="none")   # Bild unveraendert ins PDF
         ax.axis("off")
         b = []
-    if b:                                   # ohne star-charter: eigenes Schattendiagramm
+    if b:                                   # ohne Himmelsansicht: eigenes Schattendiagramm
         _schattendiagramm(ax, f, b, min(b, key=lambda x: abs((x[0] - f["t"]).total_seconds())))
     _kontakte_mond(fig, f, site, unten=not b)
     pdf.savefig(fig)
@@ -750,9 +743,9 @@ def main():
     p.add_argument("csv")
     p.add_argument("--year", type=int, required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--site", default="STW Kiel")
+    p.add_argument("--site", default=S.ort_name())
     p.add_argument("--ne", default=None, help="Ordner mit Natural-Earth-GeoJSON (Kuesten, Land, Grenzen)")
-    p.add_argument("--himmel", default=None, help="Ordner mit den PNGs aus sky_eclipse.py (star-charter)")
+    p.add_argument("--himmel", default=None, help="Ordner mit den PNGs aus sky_eclipse.py (himmel)")
     p.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: AYEAR_LANG oder de)")
     a = p.parse_args()
     S.setze(a.lang)

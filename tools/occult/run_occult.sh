@@ -1,12 +1,19 @@
 #!/bin/bash
 # Bedeckungen und enge Begegnungen eines Jahres: stars_prepare.py -> occult (C, CSPICE) -> CSV
-# Aufruf: run_occult.sh <SPICE_ROOT> <METAKERNEL> <STARCHARTER_DIR> <JAHR> [STANDORT=KIELSTW]
+# Aufruf: run_occult.sh <SPICE_ROOT> <METAKERNEL> <STERNE_ORDNER> <JAHR> [STANDORT=KIELSTW]
+#   STERNE_ORDNER: Originalkataloge, ueblich $HIMMEL_DATEN/quellen/stars (tools/himmel/bau_kataloge.sh)
 # Ergebnis im aktuellen Ordner: OCCULT_<STANDORT>_<JAHR>.csv/.pdf/_Planeten.kml (+ _EN), Sternliste stars_occult.csv wird wiederverwendet
 # Parallel: Mond in mehreren Sternteilen, jeder Planet in einem eigenen Prozess (AYEAR_JOBS, Standard Kerne - 2)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-SPICE_ROOT=${1:?SPICE_ROOT}; MK=${2:?METAKERNEL}; SC=${3:?STARCHARTER_DIR}; YEAR=${4:?JAHR}
+SPICE_ROOT=${1:?SPICE_ROOT}; MK=${2:?METAKERNEL}; SC=${3:?STERNE_ORDNER}; YEAR=${4:?JAHR}
 SITE=${5:-KIELSTW}
+# Standort: AYEAR_TZ, AYEAR_ORT_* aus der Umgebung (build/run_ort.sh), sonst aus der Ortsliste (tools/orte.py)
+if [ -z "${AYEAR_ORT_LAT:-}" ] || [ -z "${AYEAR_ORT_LON:-}" ]; then
+    orte_sh=$(python3 "$here/../orte.py" "$SITE" --sh | tr -d '\r') \
+        || { echo "Standort $SITE fehlt in der Ortsliste (data/orte.json)" >&2; exit 1; }
+    eval "$orte_sh"
+fi
 exe="$here/occult"; [ -n "${MSYSTEM:-}" ] && exe="$exe.exe"
 if [ ! -x "$exe" ] || [ "$here/occult.c" -nt "$exe" ] || [ "$here/../eclipse/erdrot.h" -nt "$exe" ]; then
     gcc -O2 -std=gnu99 -Wall -I"$SPICE_ROOT/include" -I"$here/../eclipse" "$here/occult.c" "$SPICE_ROOT/lib/cspice.a" -lm -o "$exe"

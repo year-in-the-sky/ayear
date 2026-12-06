@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satellites over {{ORT_EN}} – Year in the Sky</title>
+<meta name="description" content="Visible passes of the ISS, BlueWalker 3, the BlueBirds and Starlink trains over {{ORT_EN}}, plus transits across the Sun and Moon. Recomputed daily.">
+<link rel="canonical" href="https://year-in-the-sky.github.io/{{PFAD}}en/">
+<link rel="alternate" hreflang="de" href="https://year-in-the-sky.github.io/{{PFAD}}">
+<link rel="alternate" hreflang="en" href="https://year-in-the-sky.github.io/{{PFAD}}en/">
+<link rel="icon" href="{{WURZEL}}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{WURZEL}}favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="{{WURZEL}}favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="{{WURZEL}}apple-touch-icon.png">
+<link rel="stylesheet" href="{{WURZEL}}sat.css">
+<script src="{{WURZEL}}sat.js" defer></script>
+</head>
+<body>
+<header>
+<nav class="kopfnav" aria-label="Main navigation"><a href="/en/">Home</a> <a href="/en/#jahre">Years</a> <a href="/en/himmel/">Sky</a> <a href="/sat/en/" aria-current="page">Satellites</a> <a href="../" lang="de" hreflang="de">Deutsch</a></nav>
+<h1><a class="logo" href="/en/" aria-label="Home page"><img src="{{WURZEL}}logo.svg" alt="" width="40" height="40"></a>Satellites over {{ORT_EN}}</h1>
+<p>Bright satellites for today and the next ten days, recomputed every morning. Local times for {{ORT_EN}}.</p>
+</header>
+<main>
+<div id="sat-orte"></div>
+<p class="sat-stand"><a href="#erklaerung">What do pass, transit, mag and the times mean? Explanation below ↓</a></p>
+<div id="sat-heute" data-quelle="../satelliten.json"></div>
+<div id="sat-liste"></div>
+<section class="sat-erklaerung" id="erklaerung">
+<h2>How to read the list</h2>
+<dl>
+<dt>Pass</dt><dd>The satellite moves across the sky as a steady point of light. This is only possible at dusk and at night, when it is dark at the site (Sun more than 6° below the horizon) but the satellite high above is still lit by the Sun. Passes from 10° above the horizon are listed. The times give the start and end of the visible part; it often ends early because the satellite enters Earth's shadow.</dd>
+<dt>Transit across the Sun or Moon</dt><dd>The satellite flits across the disc of the Sun or Moon as a silhouette, usually in less than a second. It can only be seen within a narrow path, shown on the map. Listed are transits whose centre line runs within 100 km of the site. Time and duration refer to the middle of the transit on the centre line near the site; away from it the time shifts by a few seconds. Never look at the Sun without a proper solar filter!</dd>
+<dt>Close approach</dt><dd>The satellite passes close (less than 1°) to a planet, the Moon or a bright star. The time is the moment of closest approach.</dd>
+<dt>Satellite train</dt><dd>Newly launched Starlink satellites cross the sky one after another like a string of pearls for a few days.</dd>
+<dt>Direction and altitude</dt><dd>“SSW 62°” means: towards south-southwest, 62° above the horizon (0° is the horizon, 90° straight overhead). For close approaches the number of degrees is the apparent distance in the sky. As a guide, a fist at arm's length covers about 10°.</dd>
+<dt>“preliminary”</dt><dd>Applies to all events more than two days ahead. The orbital data are renewed every morning; until then times may shift by seconds to minutes, and transits may disappear altogether.</dd>
+<dt>Brightness</dt><dd>In magnitudes (mag): the smaller the number, the brighter. The brightest stars are about 0 to 1 mag, Venus about −4 mag; in a city you can see down to about 3 mag. The values are estimates; “approx.” means they may be off by more than one magnitude.</dd>
+<dt>The satellites</dt><dd>ISS: the International Space Station, often the brightest object after the Moon and Venus. Tiangong: the Chinese space station. Hubble: the space telescope. BlueWalker 3 and the BlueBirds: satellites of the company AST SpaceMobile, meant to connect ordinary mobile phones directly from space. Their huge flat antennas (over 200 m² on the newer ones) make them very bright, though how bright depends on their attitude. Because there are many BlueBirds, their passes are summarised in the list; a checkbox shows them individually.</dd>
+<dt>“Tonight”</dt><dd>The box at the top shows passes visible until next morning that are brighter than 1.5 mag (at most eight, at most two of them BlueBirds), all close approaches and trains, and the transits of the next 24 hours. The list below contains everything down to 3.5 mag for the next ten days.</dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Orbital data: <a href="https://celestrak.org/">CelesTrak</a> (GP/OMM). Computed daily on our own machine with SGP4 (<a href="https://rhodesmill.org/skyfield/">Skyfield</a>); Sun, Moon and planets from JPL DE440s (the other pages use DE442; for satellites the difference is imperceptible). Map background © OpenStreetMap contributors. No warranty. Data under CC BY 4.0, code under the MIT licence.<br>
+<a href="/en/impressum/">Legal notice and licences</a> · <a href="https://github.com/year-in-the-sky/ayear">Source code</a></p>
+</footer>
+</body>
+</html>

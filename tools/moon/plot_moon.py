@@ -3,12 +3,12 @@
 plot_moon.py - Jahreschart Mondphase und Winkeldurchmesser aus der CSV von moon.c.
 
   oben:   Mondkalender 12 Monate x 31 Tage; Scheibe mit Phase zur Abendstunde,
-          Groesse proportional zum Winkeldurchmesser; Hauptphasen mit Uhrzeit (MEZ),
+          Groesse proportional zum Winkeldurchmesser; Hauptphasen mit Uhrzeit (Ortszeit),
           P/A = Perigaeum/Apogaeum, Ring = groesster (rot) / kleinster (blau) Vollmond
   unten:  Winkeldurchmesser in Bogenminuten (geozentrisch und vom Standort),
           Perigaeum/Apogaeum beschriftet, Vollmond/Neumond markiert
 
-Aufruf: plot_moon.py <csv> --year 2027 --out MOON_2027.pdf [--site "STW Kiel"]
+Aufruf: plot_moon.py <csv> --year 2027 --out MOON_2027.pdf [--site NAME]
 """
 import argparse
 import csv
@@ -27,7 +27,7 @@ from matplotlib.patches import Polygon
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import sprache as S  # noqa: E402,E702
 
 UTC = dt.timezone.utc
-MEZ = dt.timedelta(hours=1)
+NORMAL = dt.timedelta(hours=1)  # Normalzeit der Zone, wird in main() aus S.normalzeit gesetzt
 
 HINTERGRUND = "#0f1626"
 DUNKEL = "#353c4c"
@@ -42,17 +42,17 @@ def parse(s):
 
 
 def lokal(t):
-    """MEZ ohne Sprung (Kalenderraster, Kurve)"""
-    return (t + MEZ).replace(tzinfo=None)
+    """Normalzeit ohne Sprung (Kalenderraster, Kurve)"""
+    return (t + NORMAL).replace(tzinfo=None)
 
 
 def oz(t):
-    """gesetzliche Zeit (MEZ/MESZ) fuer Beschriftungen"""
-    return S.ortszeit(t)[0]
+    """gesetzliche Zeit (mit Sommerzeit) fuer Beschriftungen, auf die Minute gerundet (wie die Webseite)"""
+    return S.ortszeit(t + dt.timedelta(seconds=30))[0]
 
 
 def oz_text(t, datum=True):
-    l, z = S.ortszeit(t)
+    l, z = S.ortszeit(t + dt.timedelta(seconds=30))
     return (f"{S.datum(l, jahr=False)} " if datum else "") + f"{l:%H:%M} {z}"
 
 
@@ -78,16 +78,21 @@ def main():
     p.add_argument("csv")
     p.add_argument("--year", type=int, required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--site", default="STW Kiel")
-    p.add_argument("--evening", default=None, help="Standard 22:00 MEZ")
+    p.add_argument("--site", default=None, help="Standard S.ort_name()")
+    p.add_argument("--evening", default=None, help="Standard 22:00 Normalzeit der Zone")
     p.add_argument("--title", default=None)
     p.add_argument("--lang", choices=["de", "en"], default=None)
     a = p.parse_args()
     S.setze(a.lang)
-    if a.evening is None:
-        a.evening = f"22:00 {S.zone_name('MEZ')}"
-    mez = S.zone_name("MEZ")
+    global NORMAL
     year = a.year
+    NORMAL, nz = S.normalzeit(year)
+    sz = S.sommerzeit(year)
+    zonen = f"{nz}/{sz[1]}" if sz else nz  # Kiel: MEZ/MESZ bzw. CET/CEST
+    if a.site is None:
+        a.site = S.ort_name()
+    if a.evening is None:
+        a.evening = f"22:00 {nz}"
     tage, serie, phasen, apsiden = lese(a.csv)
 
     fig = plt.figure(figsize=(16.5, 11.7))
@@ -197,7 +202,7 @@ def main():
     ax2.set_xlim(mdates.date2num(dt.datetime(year, 1, 1)), mdates.date2num(dt.datetime(year + 1, 1, 1)))
     ax2.xaxis.set_major_locator(mdates.MonthLocator())
     ax2.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: S.monat_kurz(mdates.num2date(v).month)))
-    ax2.set_ylabel(S.T("Winkeldurchmesser [′]", "apparent diameter [′]"))
+    ax2.set_ylabel(S.T("Winkeldurchmesser in Bogenminuten (60′ = 1°)", "apparent diameter in arcminutes (60′ = 1°)"))
     ax2.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: S.zahl(v, 1)))
     ax2.grid(True, alpha=0.3)
     ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=4, fontsize=9, frameon=False)
@@ -206,7 +211,7 @@ def main():
     txt = (S.T(f"Scheibe: Phase um {a.evening}, Größe ∝ Winkeldurchmesser (geozentrisch).   ",
                f"Disc: phase at {a.evening}, size ∝ apparent diameter (geocentric).   ")
            + "   ".join(f"{SYMBOL[k]} {S.T(*NAME[k])}" for k in SYMBOL)
-           + S.T(" (Zeit MEZ/MESZ)   P Perigäum   A Apogäum   ", " (time CET/CEST)   P perigee   A apogee   ")
+           + S.T(f" (Zeit {zonen})   P Perigäum   A Apogäum   ", f" (time {zonen})   P perigee   A apogee   ")
            + S.T("Rahmen rot/blau: größter/kleinster Vollmond", "frame red/blue: largest/smallest Full Moon"))
     fig.text(0.05, 0.315, txt, fontsize=8.5, color="#333333")
     if vm:
@@ -226,10 +231,13 @@ def main():
     titel = a.title or S.T(f"Mondphase und Winkeldurchmesser {year} – {a.site}",
                            f"Moon phase and apparent diameter {year} – {a.site}")
     fig.suptitle(titel, fontsize=14, y=0.975)
-    fig.text(0.97, 0.01, S.T("Ephemeriden: NAIF SPICE, DE442; Zeiten MEZ (UTC+1), Sommerzeit MESZ (UTC+2); "
-                             "Diagramm unten in MEZ",
-                             "Ephemerides: NAIF SPICE, DE442; times CET (UTC+1), summer time CEST (UTC+2); "
-                             "lower chart in CET"),
+    nv = S.versatz_text(NORMAL)
+    sde = f", Sommerzeit {sz[1]} ({S.versatz_text(sz[0])})" if sz else ""
+    sen = f", summer time {sz[1]} ({S.versatz_text(sz[0])})" if sz else ""
+    fig.text(0.97, 0.01, S.T(f"Ephemeriden: NAIF SPICE, DE442; Zeiten {nz} ({nv}){sde}; "
+                             f"Diagramm unten in {nz}",
+                             f"Ephemerides: NAIF SPICE, DE442; times {nz} ({nv}){sen}; "
+                             f"lower chart in {nz}"),
              ha="right", fontsize=7, color="#777777")
     fig.savefig(a.out)
     print(S.T("geschrieben:", "written:"), a.out)

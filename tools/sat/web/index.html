@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satelliten über {{ORT_DE}} – Year in the Sky</title>
+<meta name="description" content="Sichtbare Überflüge der ISS, von BlueWalker 3, den BlueBirds und Starlink-Ketten über {{ORT_DE}}, dazu Durchgänge vor Sonne und Mond. Täglich neu gerechnet.">
+<link rel="canonical" href="https://year-in-the-sky.github.io/{{PFAD}}">
+<link rel="alternate" hreflang="de" href="https://year-in-the-sky.github.io/{{PFAD}}">
+<link rel="alternate" hreflang="en" href="https://year-in-the-sky.github.io/{{PFAD}}en/">
+<link rel="icon" href="{{WURZEL}}favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{WURZEL}}favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="{{WURZEL}}favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="{{WURZEL}}apple-touch-icon.png">
+<link rel="stylesheet" href="{{WURZEL}}sat.css">
+<script src="{{WURZEL}}sat.js" defer></script>
+</head>
+<body>
+<header>
+<nav class="kopfnav" aria-label="Hauptnavigation"><a href="/">Start</a> <a href="/#jahre">Jahre</a> <a href="/himmel/">Himmel</a> <a href="/sat/" aria-current="page">Satelliten</a> <a href="en/" lang="en" hreflang="en">English</a></nav>
+<h1><a class="logo" href="/" aria-label="Startseite"><img src="{{WURZEL}}logo.svg" alt="" width="40" height="40"></a>Satelliten über {{ORT_DE}}</h1>
+<p>Helle Satelliten für heute und die kommenden zehn Tage, jeden Morgen neu gerechnet. Zeiten für {{ORT_DE}}.</p>
+</header>
+<main>
+<div id="sat-orte"></div>
+<p class="sat-stand"><a href="#erklaerung">Was bedeuten Überflug, Durchgang, mag und die Zeiten? Erklärung unten ↓</a></p>
+<div id="sat-heute"></div>
+<div id="sat-liste"></div>
+<section class="sat-erklaerung" id="erklaerung">
+<h2>So liest man die Liste</h2>
+<dl>
+<dt>Überflug</dt><dd>Der Satellit zieht als ruhiger Lichtpunkt über den Himmel. Das geht nur in der Dämmerung und nachts, wenn es am Ort dunkel ist (Sonne mehr als 6° unter dem Horizont), der Satellit hoch oben aber noch von der Sonne beschienen wird. Aufgeführt sind Überflüge ab 10° Höhe über dem Horizont. Die Zeiten geben Anfang und Ende des sichtbaren Teils an; oft endet er vorzeitig, weil der Satellit in den Erdschatten eintritt.</dd>
+<dt>Durchgang vor Sonne oder Mond</dt><dd>Der Satellit huscht als Silhouette vor der Sonnen- oder Mondscheibe vorbei, meist in weniger als einer Sekunde. Zu sehen ist das nur in einem schmalen Streifen; die Karte zeigt ihn. Aufgeführt sind Durchgänge, deren Mittellinie höchstens 100 km vom Ort entfernt verläuft. Uhrzeit und Dauer gelten für die Mitte des Durchgangs auf der Mittellinie nahe dem Ort; abseits davon verschiebt sich die Zeit um wenige Sekunden. Die Sonne nie ohne geeigneten Sonnenfilter beobachten!</dd>
+<dt>Begegnung</dt><dd>Der Satellit zieht dicht (unter 1°) an einem Planeten, dem Mond oder einem hellen Stern vorbei. Die Uhrzeit ist der Moment des geringsten Abstands.</dd>
+<dt>Satellitenkette</dt><dd>Frisch gestartete Starlink-Satelliten ziehen einige Tage lang wie eine Perlenschnur hintereinander über den Himmel.</dd>
+<dt>Richtung und Höhe</dt><dd>„SSW 62°“ heißt: Richtung Südsüdwest, 62° über dem Horizont (0° ist der Horizont, 90° senkrecht über dir). Bei Begegnungen ist die Gradzahl der scheinbare Abstand am Himmel. Zum Abschätzen: Eine Faust am ausgestreckten Arm deckt etwa 10° ab.</dd>
+<dt>„vorläufig“</dt><dd>Gilt für alle Ereignisse, die mehr als zwei Tage voraus liegen. Die Bahndaten werden jeden Morgen erneuert; bis dahin können sich Zeiten um Sekunden bis Minuten verschieben, Durchgänge auch ganz wegfallen.</dd>
+<dt>Helligkeit</dt><dd>In Größenklassen (mag): je kleiner die Zahl, desto heller. Die hellsten Sterne haben etwa 0 bis 1 mag, Venus etwa −4 mag; in der Stadt sieht man bis etwa 3 mag. Die Werte sind Schätzungen; „ca.“ heißt, dass sie um mehr als eine Größenklasse daneben liegen können.</dd>
+<dt>Die Satelliten</dt><dd>ISS: die Internationale Raumstation, oft das hellste Objekt nach Mond und Venus. Tiangong: die chinesische Raumstation. Hubble: das Weltraumteleskop. BlueWalker 3 und die BlueBirds: Satelliten der Firma AST SpaceMobile, die Handys direkt aus dem All versorgen sollen. Ihre riesigen, flachen Antennen (bis über 200 m²) machen sie sehr hell, je nach Lage aber unterschiedlich stark. Weil es viele BlueBirds gibt, sind ihre Überflüge in der Liste zusammengefasst; ein Häkchen zeigt sie einzeln.</dd>
+<dt>„Heute Nacht“</dt><dd>Der Kasten oben zeigt die bis zum nächsten Morgen sichtbaren Überflüge, die heller als 1,5 mag sind (höchstens acht, davon höchstens zwei BlueBirds), alle Begegnungen und Ketten sowie die Durchgänge der nächsten 24 Stunden. Die Liste darunter enthält alles bis 3,5 mag für die kommenden zehn Tage.</dd>
+</dl>
+</section>
+</main>
+<footer>
+<p>Bahndaten: <a href="https://celestrak.org/">CelesTrak</a> (GP/OMM). Gerechnet täglich auf eigenem Rechner mit SGP4 (<a href="https://rhodesmill.org/skyfield/">Skyfield</a>); Sonne, Mond und Planeten aus JPL DE440s (die übrigen Seiten nutzen DE442, für Satelliten ist der Unterschied unmerklich). Kartenhintergrund © OpenStreetMap-Mitwirkende. Alle Angaben ohne Gewähr. Daten unter CC BY 4.0, Code unter MIT-Lizenz.<br>
+<a href="/impressum/">Impressum und Lizenzen</a> · <a href="https://github.com/year-in-the-sky/ayear">Quellcode</a></p>
+</footer>
+</body>
+</html>

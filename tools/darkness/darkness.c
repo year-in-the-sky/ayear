@@ -15,7 +15,7 @@
  *   mond,auf|unter,...     Mond kreuzt mond_grad
  *   fenster,dunkel,t0,t1   Sonne und Mond unten
  *   fenster,mondhell,t0,t1 Sonne unten, Mond oben
- *   phase,neumond|vollmond,utc   (Minimum/Maximum des Winkels Sonne-Mond, von der Erde)
+ *   phase,neumond|vollmond,utc   (Laengendifferenz Mond - Sonne 0/180 Grad)
  *   beleuchtung,,utc,,f    beleuchteter Anteil der Mondscheibe 0..1, taeglich 00:00 UTC
  */
 #ifdef _WIN32
@@ -41,6 +41,21 @@ static void pruefe(const char *wo)
 }
 
 static void utc(SpiceDouble et, SpiceChar *s, int n) { et2utc_c(et, "ISOC", 0, n, s); }
+
+/* Laengendifferenz Mond - Sonne minus Ziel in (-180, 180] Grad (scheinbar, geozentrisch, Ekliptik J2000) */
+static SpiceDouble laengen_abw(SpiceDouble et, SpiceDouble ziel)
+{
+    SpiceDouble m[3], s[3], lt, r, lm, ls, b, d;
+    spkpos_c("MOON", et, "ECLIPJ2000", "LT+S", "EARTH", m, &lt);
+    spkpos_c("SUN", et, "ECLIPJ2000", "LT+S", "EARTH", s, &lt);
+    pruefe("laengen_abw");
+    recrad_c(m, &r, &lm, &b);
+    recrad_c(s, &r, &ls, &b);
+    d = fmod((lm - ls) * dpr_c() - ziel, 360.0);
+    if (d <= -180.0) d += 360.0;
+    if (d > 180.0) d -= 360.0;
+    return d;
+}
 
 /* Intervalle, in denen <ziel> ueber <hoehe> steht; Kanten als Ereignisse ausgeben */
 static void oben(const char *ziel, const char *name, const char *auf, const char *ab,
@@ -89,7 +104,6 @@ int main(int argc, char **argv)
     SPICEDOUBLE_CELL(mond_unten, MAXWIN);
     SPICEDOUBLE_CELL(dunkel, MAXWIN);
     SPICEDOUBLE_CELL(mondhell, MAXWIN);
-    SPICEDOUBLE_CELL(phasen, MAXWIN);
     char rahmen[64], zeit[64];
     const char *mk, *standort;
     int jahr, i, n, k;
@@ -140,16 +154,20 @@ int main(int argc, char **argv)
     fenster_aus(&dunkel, "dunkel");
     fenster_aus(&mondhell, "mondhell");
 
-    /* Mondphasen: lokale Extrema des Winkels Sonne-Mond von der Erde (Schritt 5 Tage < halbe Lunation) */
-    for (k = 0; k < 2; k++) {
-        gfsep_c("MOON", "SPHERE", "IAU_MOON", "SUN", "SPHERE", "IAU_SUN", "LT+S", "EARTH",
-                k == 0 ? "LOCMIN" : "LOCMAX", 0.0, 0.0, 5 * 86400.0, MAXWIN / 2, &cnfine, &phasen);
-        pruefe("gfsep");
-        n = wncard_c(&phasen);
-        for (i = 0; i < n; i++) {
-            wnfetd_c(&phasen, i, &a, &b);
-            utc(a, s, sizeof s);
-            printf("phase,%s,%s,,\n", k == 0 ? "neumond" : "vollmond", s);
+    /* Neu- und Vollmond wie moon.c: Laengendifferenz Mond - Sonne (scheinbar, Ekliptik J2000) = 0 bzw. 180 Grad,
+       nicht die Extrema des Winkels Sonne-Mond (die liegen bis ~30 min daneben). 1-h-Schritte, dann Bisektion. */
+    for (et = et0; et < et1; et += 3600.0) {
+        for (k = 0; k < 2; k++) {
+            SpiceDouble fa = laengen_abw(et, 180.0 * k), fb = laengen_abw(et + 3600.0, 180.0 * k);
+            if (fa < 0.0 && fb >= 0.0 && fb - fa < 10.0) {
+                a = et; b = et + 3600.0;
+                while (b - a > 0.1) {
+                    SpiceDouble m = 0.5 * (a + b);
+                    if (laengen_abw(m, 180.0 * k) < 0.0) a = m; else b = m;
+                }
+                utc(0.5 * (a + b), s, sizeof s);
+                printf("phase,%s,%s,,\n", k == 0 ? "neumond" : "vollmond", s);
+            }
         }
     }
 

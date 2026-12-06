@@ -10,7 +10,7 @@
  *   phase,neumond|erstes_viertel|vollmond|letztes_viertel,<utc>,elongation
  *   apsis,perigaeum|apogaeum,<utc>,abstand_km,d_geo
  *
- * Neu-/Vollmond: Extrema der Elongation Sonne-Mond (von der Erde); Viertel: Elongation = 90 Grad.
+ * Hauptphasen: Laengendifferenz Mond - Sonne (scheinbar, Ekliptik J2000; die Praezession dreht beide Laengen fast gleich, Fehler < 5 s) = 0/90/180/270 Grad.
  * d_geo vom Erdmittelpunkt, d_topo vom Standort (Mondradius aus PCK, LT+S).
  */
 #ifdef _WIN32
@@ -59,6 +59,21 @@ static SpiceDouble elongation(SpiceDouble et)
 }
 
 static int zunehmend(SpiceDouble et) { return elongation(et + 600.0) > elongation(et - 600.0); }
+
+/* Laengendifferenz Mond - Sonne minus Ziel, auf (-180, 180] Grad gebracht (scheinbar, Ekliptik J2000) */
+static SpiceDouble phasen_abw(SpiceDouble et, SpiceDouble ziel)
+{
+    SpiceDouble m[3], s[3], lt, r, lm, ls, b, d;
+    spkpos_c("MOON", et, "ECLIPJ2000", "LT+S", "EARTH", m, &lt);
+    spkpos_c("SUN", et, "ECLIPJ2000", "LT+S", "EARTH", s, &lt);
+    pruefe("phasen_abw");
+    recrad_c(m, &r, &lm, &b);
+    recrad_c(s, &r, &ls, &b);
+    d = fmod((lm - ls) * dpr_c() - ziel, 360.0);
+    if (d <= -180.0) d += 360.0;
+    if (d > 180.0) d -= 360.0;
+    return d;
+}
 
 int main(int argc, char **argv)
 {
@@ -115,27 +130,27 @@ int main(int argc, char **argv)
         printf("serie,,%s,%.4f,%.4f,,\n", s, durchmesser(abstand(et, "EARTH")), durchmesser(abstand(et, STANDORT)));
     }
 
-    /* Neu- und Vollmond */
-    for (k = 0; k < 2; k++) {
-        gfsep_c("MOON", "POINT", " ", "SUN", "POINT", " ", "LT+S", "EARTH",
-                k == 0 ? "LOCMIN" : "LOCMAX", 0.0, 0.0, 5 * 86400.0, MAXWIN, &cnfine, &res);
-        pruefe("gfsep");
-        n = wncard_c(&res);
-        for (i = 0; i < n; i++) {
-            wnfetd_c(&res, i, &a, &b);
-            utc(a, s, sizeof s);
-            printf("phase,%s,%s,%.3f,,,\n", k == 0 ? "neumond" : "vollmond", s, elongation(a) * dpr_c());
+    /* Hauptphasen nach der ueblichen Definition: Differenz der scheinbaren ekliptikalen Laengen Mond - Sonne
+       (geozentrisch, Ekliptik J2000) = 0, 90, 180, 270 Grad. Nicht die Extrema der Elongation: die liegen
+       wegen der Breite des Mondes bis ~30 min neben den Phasenzeiten. Suche in 1-h-Schritten, dann Bisektion. */
+    {
+        static const char *NAME[4] = {"neumond", "erstes_viertel", "vollmond", "letztes_viertel"};
+        for (et = et0; et < et1; et += 3600.0) {
+            for (k = 0; k < 4; k++) {
+                SpiceDouble fa = phasen_abw(et, 90.0 * k), fb = phasen_abw(et + 3600.0, 90.0 * k);
+                if (fa < 0.0 && fb >= 0.0 && fb - fa < 10.0) {
+                    a = et; b = et + 3600.0;
+                    while (b - a > 0.1) {
+                        SpiceDouble m = 0.5 * (a + b);
+                        if (phasen_abw(m, 90.0 * k) < 0.0) a = m; else b = m;
+                    }
+                    a = 0.5 * (a + b);
+                    utc(a, s, sizeof s);
+                    if (k % 2 == 0) printf("phase,%s,%s,%.3f,,,\n", NAME[k], s, elongation(a) * dpr_c());
+                    else printf("phase,%s,%s,90,,,\n", NAME[k], s);
+                }
+            }
         }
-    }
-    /* Viertel: Elongation = 90 Grad */
-    gfsep_c("MOON", "POINT", " ", "SUN", "POINT", " ", "LT+S", "EARTH",
-            "=", halfpi_c(), 0.0, 2 * 86400.0, MAXWIN, &cnfine, &res);
-    pruefe("gfsep viertel");
-    n = wncard_c(&res);
-    for (i = 0; i < n; i++) {
-        wnfetd_c(&res, i, &a, &b);
-        utc(a, s, sizeof s);
-        printf("phase,%s,%s,90,,,\n", zunehmend(a) ? "erstes_viertel" : "letztes_viertel", s);
     }
 
     /* Perigaeum / Apogaeum (geozentrisch) */

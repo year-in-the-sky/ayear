@@ -20,7 +20,7 @@
  *   bahn,,utc,x,y,f1,f2,s_mond,ra,dec  Mond relativ zur Schattenmitte (x Ost, y Nord, Grad);
  *                                  ra [h], dec [Grad] der Schattenmitte (Gegensonne, J2000, geozentrisch)
  *   sofi,<partiell|ringfoermig|hybrid|total>,utc_max,gamma,umbra_km (in der Ebene durch den Erdmittelpunkt)
- *   zentral,,utc,lon,lat            Schnittpunkt Schattenachse/Erdellipsoid (geodaetisch, IAU_EARTH)
+ *   zentral,,utc,lon,lat            Schnittpunkt Schattenachse/Erdellipsoid (geodaetisch, EARTH_FIXED = ITRF93 laut kiel.tf)
  *   lokal,,utc,groesse,bedeckung,sonne_hoehe,sonne_az,dx,dy,r_sonne,r_mond
  *                                  Standort: dx/dy Mond relativ Sonne (dx = Azimut-Richtung, Grad)
  */
@@ -202,8 +202,8 @@ static int achse_erde(SpiceDouble et, double *lon, double *lat)
 {
     SpiceDouble m[3], s[3], a[3], pt[3], alt;
     SpiceBoolean found;
-    pos("MOON", et, "IAU_EARTH", "EARTH", m);
-    pos("SUN", et, "IAU_EARTH", "EARTH", s);
+    pos("MOON", et, "EARTH_FIXED", "EARTH", m);
+    pos("SUN", et, "EARTH_FIXED", "EARTH", s);
     vsub_c(m, s, a);
     surfpt_c(m, a, RE, RE, RP, pt, &found);
     pruefe("surfpt");
@@ -220,8 +220,8 @@ static int naechster_punkt(SpiceDouble et, double *lon, double *lat)
 {
     SpiceDouble m[3], s[3], a[3], f[3], tmp[3], o[3] = {0, 0, 0}, pt[3], alt;
     SpiceBoolean found;
-    pos("MOON", et, "IAU_EARTH", "EARTH", m);
-    pos("SUN", et, "IAU_EARTH", "EARTH", s);
+    pos("MOON", et, "EARTH_FIXED", "EARTH", m);
+    pos("SUN", et, "EARTH_FIXED", "EARTH", s);
     vsub_c(m, s, a);
     vhat_c(a, a);
     vscl_c(-vdot_c(m, a), a, tmp);
@@ -274,8 +274,8 @@ static Lokal lokal_geo(SpiceDouble et, const Ort *o)
 {
     SpiceDouble st[6], sm[6], lt;
     Lokal L;
-    spkcpo_c("SUN", et, "IAU_EARTH", "OBSERVER", "LT+S", o->v, "EARTH", "IAU_EARTH", st, &lt);
-    spkcpo_c("MOON", et, "IAU_EARTH", "OBSERVER", "LT+S", o->v, "EARTH", "IAU_EARTH", sm, &lt);
+    spkcpo_c("SUN", et, "EARTH_FIXED", "OBSERVER", "LT+S", o->v, "EARTH", "EARTH_FIXED", st, &lt);
+    spkcpo_c("MOON", et, "EARTH_FIXED", "OBSERVER", "LT+S", o->v, "EARTH", "EARTH_FIXED", sm, &lt);
     pruefe("spkcpo");
     L.rs = asin(RS / vnorm_c(st));
     L.rm = asin(RM / vnorm_c(sm));
@@ -347,8 +347,8 @@ static void kernschatten(SpiceDouble et)
     SpiceDouble m[3], s[3], a[3], z[3] = {0, 0, 1}, p1[3], p2[3], u[3], ps[3], pm[3], dir[3], pt[3], alt;
     SpiceBoolean found;
     SpiceChar st[40];
-    pos("MOON", et, "IAU_EARTH", "EARTH", m);
-    pos("SUN", et, "IAU_EARTH", "EARTH", s);
+    pos("MOON", et, "EARTH_FIXED", "EARTH", m);
+    pos("SUN", et, "EARTH_FIXED", "EARTH", s);
     vsub_c(m, s, a);
     vhat_c(a, a);
     ucrss_c(a, z, p1);
@@ -486,7 +486,7 @@ static void sonnenfinsternis(SpiceDouble tn)
     raster(p1, p4);
     {   /* Standort ueber seine Lage im Ellipsoid */
         SpiceDouble p[3], lo, la, al;
-        pos(ORT, tm, "IAU_EARTH", "EARTH", p);
+        pos(ORT, tm, "EARTH_FIXED", "EARTH", p);
         recgeo_c(p, RE, (RE - RP) / RE, &lo, &la, &al);
         ort_kontakte(ORT, lo * dpr_c(), la * dpr_c(), p1, p4);
     }

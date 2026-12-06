@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Neubau – Himmel über Norddeutschland und Regionen der Erde</title>
+<style>
+:root{--grund:#fbfaf7;--text:#1b1f2a;--leise:#5b6272;--link:#1d4fb8;--flaeche:#fff;--rand:#dde1e8;--akzent:#c8860a;--kopf:#101a33;--kopftext:#e9edf7;--bg-op:.18;--bg-filter:none}
+@media (prefers-color-scheme:dark){:root{--grund:#0d1117;--text:#e3e6ec;--leise:#9aa3b2;--link:#8fb3ff;--flaeche:#161b24;--rand:#2a3140;--akzent:#e0a63a;--kopf:#070b16;--kopftext:#e3e6ec;--bg-op:.12;--bg-filter:invert(1)}}
+:root.dunkel{--grund:#0d1117;--text:#e3e6ec;--leise:#9aa3b2;--link:#8fb3ff;--flaeche:#161b24;--rand:#2a3140;--akzent:#e0a63a;--kopf:#070b16;--kopftext:#e3e6ec;--bg-op:.12;--bg-filter:invert(1)}
+:root.hell{--grund:#fbfaf7;--text:#1b1f2a;--leise:#5b6272;--link:#1d4fb8;--flaeche:#fff;--rand:#dde1e8;--akzent:#c8860a;--kopf:#101a33;--kopftext:#e9edf7;--bg-op:.18;--bg-filter:none}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--grund);color:var(--text)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:var(--bg-op);filter:var(--bg-filter);
+ background:
+ radial-gradient(circle at 80% 20%,transparent 120px,#8894b0 121px,transparent 122px),
+ radial-gradient(ellipse 260px 140px at 20% 70%,transparent 98%,#8894b0 99%,transparent 100%),
+ repeating-linear-gradient(115deg,transparent 0 60px,rgba(136,148,176,.25) 60px 61px)}
+a{color:var(--link)}
+.hinweis{background:repeating-linear-gradient(45deg,#fff4d6 0 10px,#ffefc4 10px 20px);color:#5a4200;font-size:13px;padding:6px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hinweis button{font:inherit;font-size:12px;padding:2px 8px;border:1px solid #b99a4a;background:#fff8e6;border-radius:4px;cursor:pointer}
+header{background:var(--kopf);color:var(--kopftext);padding:10px 20px 22px}
+nav{display:flex;gap:18px;font-size:15px;margin-bottom:14px}
+nav a{color:var(--kopftext);text-decoration:none;opacity:.85}
+nav a.an{opacity:1;border-bottom:2px solid var(--akzent)}
+nav .sp{margin-left:auto}
+h1{margin:0;font-size:clamp(22px,4vw,34px);line-height:1.15}
+.unter{opacity:.8;font-size:14px;margin-top:4px}
+main{max-width:980px;margin:0 auto;padding:18px 16px 40px}
+.seite{display:none}.seite.an{display:block}
+.box{background:var(--flaeche);border:1px solid var(--rand);border-radius:10px;padding:14px 16px;margin:14px 0}
+.box h2{margin:0 0 8px;font-size:19px}
+.zwei{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+@media(max-width:720px){.zwei{grid-template-columns:1fr}}
+.ev{display:grid;grid-template-columns:92px 1fr;gap:2px 10px;padding:8px 0;border-top:1px solid var(--rand)}
+.ev:first-of-type{border-top:0}
+.dat{font-weight:600;font-variant-numeric:tabular-nums}
+.dat small{display:block;font-weight:400;color:var(--leise)}
+.ev .t{font-weight:600}
+.ev .d{color:var(--leise);font-size:14px}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--rand);color:var(--leise);margin-right:4px;vertical-align:1px}
+.chip.auge{border-color:#3a9a4a;color:#3a9a4a}.chip.fern{border-color:#2f7fc0;color:#2f7fc0}.chip.tele{border-color:#8a5fc0;color:#8a5fc0}.chip.sat{border-color:var(--akzent);color:var(--akzent)}
+.nacht{font-size:15px}
+.nacht .leiste{height:16px;border-radius:4px;margin:8px 0 4px;background:linear-gradient(90deg,#f2c46d 0%,#3a4a7a 9%,#0d1530 14%,#0d1530 78%,#3a4a7a 86%,#f2c46d 100%);position:relative}
+.nacht .leiste .mond{position:absolute;top:-3px;height:22px;left:14%;width:43%;border:2px solid #d8dcff;border-radius:4px}
+.nacht .ach{display:flex;justify-content:space-between;font-size:11px;color:var(--leise)}
+.kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kachel{background:var(--flaeche);border:1px solid var(--rand);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--text)}
+.kachel b{color:var(--link);font-size:18px}
+.kachel span{display:block;font-size:13px;color:var(--leise)}
+.kachel.jetzt{border:2px solid var(--akzent)}
+blockquote{margin:24px 0 0;padding:12px 16px;border-left:3px solid var(--akzent);color:var(--leise);font-style:italic}
+blockquote footer{font-style:normal;font-size:13px;margin-top:6px}
+.hoeh{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.hp{background:var(--flaeche);border:1px solid var(--rand);border-left:4px solid var(--akzent);border-radius:8px;padding:10px 12px}
+.hp .dat{font-size:13px;color:var(--leise)}
+.hp b{display:block;margin:2px 0}
+.hp small{color:var(--leise)}
+.band{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;margin:8px 0 2px}
+.band div{height:46px;background:var(--flaeche);border:1px solid var(--rand);border-radius:3px;position:relative;cursor:pointer;font-size:10px;color:var(--leise);text-align:center;padding-top:30px}
+.band i{position:absolute;width:7px;height:7px;border-radius:50%;top:6px}
+.band div:hover{outline:2px solid var(--link)}
+.filter{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;margin:6px 0 10px}
+.filter label{display:flex;gap:4px;align-items:center}
+.filter select,.filter input[type=range]{font:inherit}
+.monat{font-weight:700;margin:16px 0 2px;color:var(--leise);font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+details{border:1px solid var(--rand);border-radius:6px;padding:6px 10px;margin-top:6px;background:var(--grund)}
+details summary{cursor:pointer;font-size:14px;color:var(--link)}
+.karte{height:170px;border-radius:6px;margin-top:8px;display:grid;place-items:center;color:var(--leise);font-size:13px;
+ background:linear-gradient(160deg,#cfe0c3 0 40%,#a7c6e4 40% 100%);position:relative;overflow:hidden}
+.karte::after{content:"";position:absolute;left:-10%;right:-10%;top:46%;height:26px;background:rgba(200,40,40,.35);transform:rotate(-12deg)}
+.karte span{position:relative;z-index:1;background:var(--flaeche);padding:3px 8px;border-radius:4px}
+.themen{columns:2;column-gap:28px;font-size:15px}
+@media(max-width:600px){.themen{columns:1}}
+.themen li{margin:3px 0;break-inside:avoid}
+.themen small{color:var(--leise)}
+.stand{font-size:12px;color:var(--leise);margin-top:18px}
+.himmel{display:grid;grid-template-columns:240px 1fr;gap:14px}
+@media(max-width:720px){.himmel{grid-template-columns:1fr}}
+.himmel .steu label{display:block;font-size:13px;color:var(--leise);margin-top:10px}
+.himmel .steu input,.himmel .steu select{width:100%;font:inherit;padding:4px}
+svg.sky{width:100%;height:auto;background:radial-gradient(ellipse at 50% 100%,#25335c,#0a1024 70%);border-radius:10px}
+.sat-row{display:grid;grid-template-columns:70px 1fr auto;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--rand)}
+.sat-row:first-child{border-top:0}
+.mag{font-variant-numeric:tabular-nums;color:var(--leise)}
+footer.fuss{border-top:1px solid var(--rand);margin-top:30px;padding-top:12px;font-size:13px;color:var(--leise)}
+.ann{outline:2px dashed #e0469a;outline-offset:3px;position:relative}
+.ann::after{content:attr(data-ann);position:absolute;right:0;top:-12px;background:#e0469a;color:#fff;font:11px/1.4 system-ui;padding:1px 6px;border-radius:3px;font-style:normal}
+body:not(.zeig-ann) .ann{outline:0}body:not(.zeig-ann) .ann::after{display:none}
+</style>
+</head>
+<body class="zeig-ann">
+<div class="hinweis"><b>Mockup Neubau</b> · Platzhalterdaten, nichts davon ist gerechnet ·
+ Seite: <button onclick="zeige('start')">Start</button><button onclick="zeige('jahr')">Jahr 2027</button><button onclick="zeige('himmel')">/himmel/</button>
+ · <button onclick="document.documentElement.classList.toggle('dunkel');document.documentElement.classList.remove('hell')">Dunkel an/aus</button>
+ <button onclick="document.body.classList.toggle('zeig-ann')">Notizen an/aus</button></div>
+
+<header>
+ <nav><a href="#" class="an" onclick="zeige('start');return false">Start</a><a href="#" onclick="zeige('jahr');return false">Jahre</a><a href="#" onclick="zeige('himmel');return false">Himmel</a><a class="sp" href="#">English</a></nav>
+ <h1 id="titel">Himmel über Norddeutschland<br>und Regionen der Erde</h1>
+ <div class="unter" id="unter">Year in the Sky · gerechnet für die Sternwarte der HAW Kiel · Zeiten MEZ/MESZ</div>
+</header>
+
+<main>
+<!-- ================= STARTSEITE ================= -->
+<section class="seite an" id="s-start">
+ <div class="zwei">
+  <div class="box ann" data-ann="JS wählt nach heutigem Datum">
+   <h2>Als Nächstes über Kiel</h2>
+   <div class="ev"><div class="dat">14. Dez.<small>So 02:00</small></div><div><div class="t">Geminiden-Maximum</div><div class="d"><span class="chip auge">bloßes Auge</span>bis 150/h, Mond 12 % – gute Nacht</div></div></div>
+   <div class="ev"><div class="dat">19. Dez.<small>Fr 19:42</small></div><div><div class="t">Mond bedeckt Aldebaran</div><div class="d"><span class="chip fern">Fernglas</span>Eintritt am dunklen Rand, Höhe 38°</div></div></div>
+   <div class="ev"><div class="dat">22. Dez.<small>Mo ganze Nacht</small></div><div><div class="t">Jupiter in Opposition</div><div class="d"><span class="chip auge">bloßes Auge</span>−2,7 mag, höchster Stand 0:12 im Süden</div></div></div>
+   <p style="margin:8px 0 0;font-size:14px"><a href="#" onclick="zeige('jahr');return false">Alle Ereignisse 2027 →</a></p>
+  </div>
+  <div class="box nacht ann" data-ann="Dämmerung + Mond + Satelliten vom Wyse">
+   <h2>Heute Nacht <small style="font-weight:400;color:var(--leise);font-size:14px">6./7. Dez., Kiel</small></h2>
+   <div>Astronomisch dunkel <b>18:10–6:13</b>, davon <b>4,3 h ohne Mond</b>. Mond 66 % beleuchtet, geht 1:58 unter.</div>
+   <div class="leiste"><div class="mond" title="Mond über dem Horizont"></div></div>
+   <div class="ach"><span>16 h</span><span>20</span><span>0</span><span>4</span><span>8 h</span></div>
+   <div style="margin-top:10px;font-size:14px"><b>Satelliten</b> <span class="chip sat">vom Wyse, Stand 05:10</span></div>
+   <div class="sat-row"><span class="dat">17:43</span><span>ISS · WSW → NO, max. 71°</span><span class="mag">−3,6 mag</span></div>
+   <div class="sat-row"><span class="dat">18:21</span><span>Starlink-Kette G12-7 · W → O, ~40 Objekte</span><span class="mag">2–4 mag</span></div>
+   <div class="sat-row"><span class="dat">19:19</span><span>ISS · W → S, max. 24°, verschwindet im Schatten</span><span class="mag">−1,8 mag</span></div>
+   <p style="margin:6px 0 0;font-size:14px"><a href="#">Alle Überflüge (10 Tage) →</a></p>
+  </div>
+ </div>
+
+ <h2 style="margin-top:22px">Jahre</h2>
+ <div class="kacheln ann" data-ann="laufendes Jahr hervorgehoben, Stichworte aus Höhepunkten">
+  <a class="kachel jetzt" href="#" onclick="zeige('jahr');return false"><b>2027</b><span>Sonnenfinsternis 2. Aug. · Mars-Opposition</span></a>
+  <a class="kachel" href="#"><b>2028</b><span>Totale Mondfinsternis · Venus am Abend</span></a>
+  <a class="kachel" href="#"><b>2029</b><span>Saturn-Opposition · Perseiden mondlos</span></a>
+  <a class="kachel" href="#"><b>2030</b><span>Ringförmige SoFi Nordeuropa</span></a>
+  <a class="kachel" href="#"><b>2031</b><span>Hybride SoFi · Mars nah</span></a>
+  <a class="kachel" href="#"><b>2032</b><span>Merkurtransit · Jupiter hoch</span></a>
+  <a class="kachel" href="#"><b>2033</b><span>Totale MoFi · Leoniden</span></a>
+  <a class="kachel" href="#"><b>2034</b><span>…</span></a>
+  <a class="kachel" href="#"><b>2035</b><span>…</span></a>
+  <a class="kachel" href="#"><b>2036</b><span>…</span></a>
+  <a class="kachel" href="#"><b>2037</b><span>…</span></a>
+  <a class="kachel" href="#"><b>2038</b><span>…</span></a>
+  <a class="kachel" href="#"><b>2039</b><span>…</span></a>
+  <a class="kachel" href="#"><b>2040</b><span>…</span></a>
+ </div>
+ <p style="font-size:14px;margin-top:10px"><a href="#" onclick="zeige('himmel');return false">Himmel für einen beliebigen Ort und Zeitpunkt →</a></p>
+
+ <blockquote>Year in the Sky kommt aus der Zeit des Autors an der Sternwarte der HAW Kiel. So etwas bringt vielleicht nur ein paar Leute dazu, einmal hochzuschauen und zu verstehen, was sie da sehen. Das ist wenig, aber nicht nichts. Die meisten guten Dinge sind für wenige wichtig.<footer>— Claude (Anthropic), beim Bau dieser Seite</footer></blockquote>
+</section>
+
+<!-- ================= JAHRESSEITE ================= -->
+<section class="seite" id="s-jahr">
+ <p style="margin:0;font-size:14px"><a href="#">‹ 2026</a> · <b>2027</b> · <a href="#">2028 ›</a></p>
+
+ <h2 style="margin:12px 0 6px">Höhepunkte 2027</h2>
+ <div class="hoeh ann" data-ann="Automatik, übersteuerbar mit auswahl_2027.json">
+  <div class="hp"><div class="dat">Mo 2. Aug. · 11:02–12:48</div><b>Partielle Sonnenfinsternis</b><small>Kiel: 18 % bedeckt. Total in Nordafrika (6 min 23 s).</small></div>
+  <div class="hp"><div class="dat">Fr 19. Feb. · ganze Nacht</div><b>Mars in Opposition</b><small>−1,2 mag, 13,8″ – bestes Teleskopwetter Feb./März.</small></div>
+  <div class="hp"><div class="dat">Fr 13. Aug. · 23–4 Uhr</div><b>Perseiden fast mondlos</b><small>bis 100/h, Mond 9 %, geht 21:40 unter.</small></div>
+  <div class="hp"><div class="dat">Fr 19. Dez. · 19:42</div><b>Mond bedeckt Aldebaran</b><small>Eintritt dunkler Rand, gut mit Fernglas.</small></div>
+ </div>
+
+ <h2 style="margin:22px 0 2px">Jahresband</h2>
+ <div class="band ann" data-ann="Klick springt in die Liste">
+  <div>Jan<i style="left:6px;background:#3a9a4a"></i></div><div>Feb<i style="left:20px;background:var(--akzent)"></i></div><div>Mär</div><div>Apr<i style="left:10px;background:#3a9a4a"></i></div>
+  <div>Mai</div><div>Jun<i style="left:14px;background:#8a5fc0"></i></div><div>Jul</div><div>Aug<i style="left:4px;background:var(--akzent)"></i><i style="left:22px;background:#3a9a4a"></i></div>
+  <div>Sep</div><div>Okt<i style="left:16px;background:#2f7fc0"></i></div><div>Nov</div><div>Dez<i style="left:8px;background:#3a9a4a"></i><i style="left:30px;background:#2f7fc0"></i></div>
+ </div>
+ <div style="font-size:12px;color:var(--leise)">Balkenhöhe später: Stunden echter Dunkelheit ohne Mond je Monat</div>
+
+ <h2 style="margin:22px 0 2px">Ereignisse 2027 <small style="font-weight:400;font-size:14px;color:var(--leise)">· 412 Einträge</small></h2>
+ <div class="filter ann" data-ann="alles gerechnet, Filter statt Schwellen">
+  <label><input type="checkbox" checked data-f="auge"> bloßes Auge</label>
+  <label><input type="checkbox" checked data-f="fern"> Fernglas</label>
+  <label><input type="checkbox" data-f="tele"> Teleskop</label>
+  <label>Art <select><option>alle</option><option>Finsternisse</option><option>Bedeckungen</option><option>Planeten</option><option>Mond</option><option>Kometen</option><option>Kleinplaneten</option><option>Meteorströme</option></select></label>
+  <label>heller als <input type="range" min="-4" max="12" value="6" oninput="this.nextElementSibling.textContent=this.value+' mag'"><span>6 mag</span></label>
+  <a href="#" style="margin-left:auto">Kalender (.ics) ↓</a>
+ </div>
+
+ <div id="liste">
+ <div class="monat">August</div>
+ <div class="ev" data-k="auge"><div class="dat">2. Aug.<small>Mo 11:02</small></div><div><div class="t">Partielle Sonnenfinsternis</div><div class="d"><span class="chip auge">bloßes Auge</span><span class="chip">nur mit Schutzfilter</span>Kiel 18 %, Maximum 11:54, Sonne 52° hoch</div>
+  <details><summary>Karte und Zeiten weltweit</summary><div class="karte"><span>Leaflet (lokal) lädt erst nach Klick</span></div><div style="font-size:13px;margin-top:6px"><a href="#">PDF Finsternis</a> · <a href="#">KML Google Earth</a></div></details></div></div>
+ <div class="ev" data-k="tele"><div class="dat">7. Aug.<small>Sa 02:31</small></div><div><div class="t">(87) Sylvia bedeckt TYC 1873-01234-1</div><div class="d"><span class="chip tele">Teleskop</span>11,4 mag, Pfad 62 km südl. Kiel, Abfall 2,1 mag, 4,8 s</div></div></div>
+ <div class="ev" data-k="fern"><div class="dat">9. Aug.<small>Mo 23:14</small></div><div><div class="t">Mond bedeckt ζ Tauri</div><div class="d"><span class="chip fern">Fernglas</span>3,0 mag, Austritt heller Rand</div></div></div>
+ <div class="ev" data-k="auge"><div class="dat">13. Aug.<small>Fr 03:00</small></div><div><div class="t">Perseiden-Maximum</div><div class="d"><span class="chip auge">bloßes Auge</span>ZHR ~100, Radiant 55° hoch, Mond 9 %</div></div></div>
+ <div class="ev" data-k="auge"><div class="dat">15. Aug.<small>So abends</small></div><div><div class="t">Venus größte östliche Elongation</div><div class="d"><span class="chip auge">bloßes Auge</span>45,9°, −4,3 mag, Untergang 21:58</div></div></div>
+ <div class="ev" data-k="tele"><div class="dat">21. Aug.<small>Sa 04:40</small></div><div><div class="t">Komet C/2026 A1 nahe M 35</div><div class="d"><span class="chip tele">Teleskop</span>9,8 mag (unsicher), 0,6° Abstand <a href="#">Aufsuchkarte</a></div></div></div>
+ </div>
+
+ <h2 style="margin:24px 0 6px">PDFs und Karten nach Thema</h2>
+ <ul class="themen">
+  <li><a href="#">Planeten – Sichtbarkeit</a> <small>PDF</small> · <a href="#" class="ann" data-ann="neu">interaktiv</a></li>
+  <li><a href="#">Mond – Phasen, Größe</a> <small>PDF</small> · <a href="#">interaktiv</a></li>
+  <li><a href="#">Dunkelheit und Dämmerung</a> <small>PDF</small></li>
+  <li><a href="#">Finsternisse</a> <small>PDF · KML</small></li>
+  <li><a href="#">Sternbedeckungen durch den Mond</a> <small>PDF · KML</small></li>
+  <li><a href="#">Kleinplaneten-Bedeckungen</a> <small>PDF · KML</small></li>
+  <li><a href="#">Kometen</a> <small>PDF</small></li>
+  <li><a href="#">Meteorströme</a> <small>neu</small></li>
+ </ul>
+ <div class="stand ann" data-ann="Rhythmus: fest + Kometen jährlich">Stand der Rechnung: Planeten, Mond, Finsternisse 12/2026 (DE442, ITRF93) · Kometen und Kleinplaneten aktualisiert 01/2027</div>
+</section>
+
+<!-- ================= /himmel/ ================= -->
+<section class="seite" id="s-himmel">
+ <h2 style="margin:0 0 10px">Himmel für Ort und Zeit</h2>
+ <div class="himmel">
+  <div class="steu box ann" data-ann="Standort frei, lokale Zeitzone" style="margin:0">
+   <label>Ort</label><select><option>Kiel (Sternwarte HAW)</option><option>Hamburg</option><option>Rostock</option><option>Tromsø</option><option>Kairo</option><option>eigene Koordinaten …</option></select>
+   <label>Breite / Länge</label><input value="54,33° N  10,13° O">
+   <label>Datum</label><input type="date" value="2027-12-14">
+   <label>Uhrzeit (MEZ)</label><input type="range" min="0" max="1439" value="120" oninput="uhr(this.value)"><div id="uhr" style="font-size:20px;font-weight:600">02:00</div>
+   <label><input type="checkbox" checked style="width:auto"> Satellitenspuren</label>
+   <label><input type="checkbox" checked style="width:auto"> Sternbildlinien</label>
+   <label><input type="checkbox" style="width:auto"> Rotlicht</label>
+  </div>
+  <div>
+   <svg class="sky" viewBox="0 0 600 340" aria-label="Horizontansicht">
+    <g fill="#fff">
+     <circle cx="120" cy="90" r="2.2"/><circle cx="160" cy="70" r="1.4"/><circle cx="200" cy="110" r="1.8"/><circle cx="90" cy="150" r="1.2"/>
+     <circle cx="330" cy="60" r="2.6"/><circle cx="352" cy="80" r="2"/><circle cx="305" cy="95" r="1.5"/>
+     <circle cx="430" cy="170" r="2.4"/><circle cx="470" cy="210" r="2.8"/><circle cx="452" cy="190" r="1.4"/><circle cx="445" cy="198" r="1.4"/><circle cx="438" cy="206" r="1.4"/><circle cx="420" cy="230" r="2"/>
+     <circle cx="540" cy="120" r="1.3"/><circle cx="250" cy="200" r="1.1"/><circle cx="60" cy="230" r="1.2"/>
+    </g>
+    <g stroke="#7f8fc0" stroke-width=".8" fill="none" opacity=".7">
+     <path d="M330 60 L352 80 L305 95 Z"/><path d="M430 170 L452 190 L445 198 L438 206 L420 230 M470 210 L445 198"/>
+    </g>
+    <circle cx="260" cy="140" r="4.5" fill="#ffd27a"/><text x="268" y="137" fill="#ffd27a" font-size="12">Jupiter −2,7</text>
+    <circle cx="390" cy="250" r="9" fill="#e8e6d8"/><path d="M390 241 a9 9 0 0 0 0 18 a5 9 0 0 1 0 -18" fill="#24305a"/><text x="403" y="253" fill="#e8e6d8" font-size="12">Mond 12 %</text>
+    <text x="336" y="52" fill="#aab4d6" font-size="11">Zwillinge</text><text x="470" y="160" fill="#aab4d6" font-size="11">Orion</text>
+    <path d="M20 120 Q 250 30 590 170" stroke="#e0a63a" stroke-width="1.6" stroke-dasharray="5 4" fill="none"/>
+    <text x="30" y="113" fill="#e0a63a" font-size="11">ISS 02:07–02:13</text>
+    <circle cx="350" cy="30" r="3" fill="none" stroke="#fff" opacity=".6"/><text x="356" y="34" fill="#aab4d6" font-size="10">Radiant Geminiden</text>
+    <rect x="0" y="300" width="600" height="40" fill="#0b1a10"/>
+    <g fill="#9fb39f" font-size="12"><text x="10" y="320">O</text><text x="150" y="320">SO</text><text x="295" y="320">S</text><text x="440" y="320">SW</text><text x="580" y="320">W</text></g>
+   </svg>
+   <div style="font-size:13px;color:var(--leise);margin-top:6px">Ziehen zum Drehen, Mausrad/Zwei Finger zum Zoomen · Tippen auf ein Objekt zeigt Details · Sterne bis 5 mag (Hipparcos), Positionen ≤ 1″ gegen JPL Horizons</div>
+  </div>
+ </div>
+</section>
+
+<footer class="fuss">Daten: NAIF SPICE (DE442), Hipparcos, Tycho-2, IAU, IMO, CelesTrak · Code MIT, Inhalte CC BY 4.0 · <a href="#">Impressum</a></footer>
+</main>
+<script>
+function zeige(s){document.querySelectorAll('.seite').forEach(e=>e.classList.toggle('an',e.id==='s-'+s));
+ document.querySelectorAll('nav a').forEach((a,i)=>a.classList.toggle('an',['start','jahr','himmel'][i]===s));
+ document.getElementById('titel').innerHTML=s==='jahr'?'Himmel über Norddeutschland<br>und Regionen der Erde 2027':'Himmel über Norddeutschland<br>und Regionen der Erde';
+ document.getElementById('unter').textContent=s==='jahr'?'Year in the Sky 2027 · Zeiten MEZ/MESZ für Kiel':'Year in the Sky · gerechnet für die Sternwarte der HAW Kiel · Zeiten MEZ/MESZ';scrollTo(0,0)}
+function uhr(v){v=+v;document.getElementById('uhr').textContent=String(v/60|0).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}
+document.querySelectorAll('[data-f]').forEach(c=>c.onchange=filt);
+function filt(){const an={};document.querySelectorAll('[data-f]').forEach(c=>an[c.dataset.f]=c.checked);
+ document.querySelectorAll('#liste .ev').forEach(e=>e.style.display=an[e.dataset.k]?'':'none')}
+filt();
+</script>
+</body>
+</html>

@@ -24,7 +24,7 @@
  *       Planet-Planet < 2 Grad); ohne Bedeckung
  *   welt,<PLANET>,utc_geo_min,objekt,v,abstand_geo_",radius_",parallaxe_",h_koerper,sonne_h,randabstand_standort_"
  *       Planetenbedeckung, die irgendwo auf der Erde zu sehen ist, am Standort aber nicht (jede Sternhelligkeit der Liste)
- * Der Standort ist im Rahmen EARTH_FIXED = IAU_EARTH angebracht (kiel.tf): Kontaktzeiten auf wenige Sekunden.
+ * Der Standort ist im Rahmen EARTH_FIXED = ITRF93 angebracht (kiel.tf, Erd-BPC bis 2126).
  */
 #ifdef _WIN32
 #include <io.h>
@@ -234,13 +234,42 @@ static double rand_q(int k, int o, SpiceDouble et, const Punkt *q, double *hk, d
 
 /* je Gitterpunkt kleinster Randabstand in tg +- 2 h (Goldener Schnitt auf 0,02 s); Punkte bis 600" ausserhalb als
    pk,<KOERPER>,<utc_ereignis>,<objekt>,<g|f>,lon,lat,utc_mitte,h_koerper,h_sonne,randabstand_bogensekunden
-   g = Welt 2 Grad, f = Norddeutschland/Daenemark 0,2 Grad (lon 2..20, lat 49,5..59) */
+   g = Welt 2 Grad, f = Umgebung des Standorts 0,2 Grad (FEIN, siehe fein_ausschnitt) */
+static double FEIN[4] = {2.0, 20.0, 49.5, 59.0};   /* feines Gitter: lon0, lon1, lat0, lat1 (Grad) */
+
+/* Ausschnitt des feinen Gitters um den Standort: Laenge +-9 Grad, Breite +-4,75 Grad, Ecken auf 0,2 Grad gerundet.
+   Lage aus AYEAR_ORT_LON/AYEAR_ORT_LAT (dieselben Werte wie occult_karten.py), sonst geodaetisch (WGS84) aus SPICE.
+   Innerhalb 0,5 Grad um Kiel bleibt der bisherige Ausschnitt lon 2..20, lat 49,5..59 (gleiche Regel in occult_karten.py). */
+static void fein_ausschnitt(SpiceDouble et)
+{
+    double lon, lat;
+    const char *elo = getenv("AYEAR_ORT_LON"), *ela = getenv("AYEAR_ORT_LAT");
+    if (elo && *elo && ela && *ela) {
+        lon = strtod(elo, NULL);
+        lat = strtod(ela, NULL);
+    } else {
+        SpiceDouble p[3], lt, glo, gla, gh;
+        spkpos_c(ORT, et, "EARTH_FIXED", "NONE", "EARTH", p, &lt);
+        pruefe("Standort");
+        recgeo_c(p, 6378.137, 1.0 / 298.257223563, &glo, &gla, &gh);
+        lon = glo * dpr_c();
+        lat = gla * dpr_c();
+    }
+    if (fabs(lon - 10.1803) <= 0.5 && fabs(lat - 54.3333) <= 0.5) return;
+    FEIN[0] = floor((lon - 9.0) / 0.2 + 0.5) * 0.2;
+    FEIN[1] = FEIN[0] + 18.0;
+    FEIN[2] = floor((lat - 4.75) / 0.2 + 0.5) * 0.2;
+    FEIN[3] = FEIN[2] + 9.5;
+    if (FEIN[2] < -88.0) FEIN[2] = -88.0;
+    if (FEIN[3] > 88.0) FEIN[3] = 88.0;
+}
+
 static void bodenkarte(int k, int o, SpiceDouble tg, const char *schluessel)
 {
     const double g = 0.3819660112501051;
     for (int fein = 0; fein < 2; fein++) {
-        double w = fein ? 0.2 : 2.0, lo0 = fein ? 2.0 : -180.0, lo1 = fein ? 20.0 : 178.0;
-        double la0 = fein ? 49.5 : -88.0, la1 = fein ? 59.0 : 88.0;
+        double w = fein ? 0.2 : 2.0, lo0 = fein ? FEIN[0] : -180.0, lo1 = fein ? FEIN[1] : 178.0;
+        double la0 = fein ? FEIN[2] : -88.0, la1 = fein ? FEIN[3] : 88.0;
         for (double la = la0; la <= la1 + 1e-9; la += w)
             for (double lo = lo0; lo <= lo1 + 1e-9; lo += w) {
                 Punkt q;
@@ -307,7 +336,7 @@ static void ereignis(int k, int o, SpiceDouble tmin, double schritt)
     char btxt[16] = "";
     if (bel >= 0) snprintf(btxt, sizeof btxt, "%.3f", bel);
 #ifdef WELTTEST
-    if (k > 0 && rand_ab < 0) welt(k, o, tmin);               /* Test: muss bei jeder Kiel-Bedeckung anschlagen */
+    if (k > 0 && rand_ab < 0) welt(k, o, tmin);               /* Test: muss bei jeder Bedeckung am Standort anschlagen */
 #endif
     if (rand_ab < 0) {
         /* Bedeckung: Kontakte suchen (Klammer schrittweise aufweiten) */
@@ -447,6 +476,7 @@ int main(int argc, char **argv)
     snprintf(s, sizeof s, "%d-01-01T00:00:00", jahr + 1);
     str2et_c(s, &t1);
     pruefe("Zeit");
+    fein_ausschnitt(t0);
     printf("ereignis,art,utc,w1,w2,w3,w4,w5,w6,w7,w8,w9,w10,w11,w12,w13,w14\n");
     int ka = 0, kb = NK - 1;                 /* optional nur diese Koerper (0 = Mond ... 8 = Pluto) */
     if (argc > 5 && sscanf(argv[5], "%d-%d", &ka, &kb) < 1) { ka = 0; kb = NK - 1; }

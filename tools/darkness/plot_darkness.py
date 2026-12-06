@@ -3,11 +3,11 @@
 plot_darkness.py - Jahreschart Dunkelheit fuer Astrofotografie (3 Felder) aus der CSV von darkness.c.
 
   oben:   Mondbeleuchtung in %, Neumond (gefuellt) / Vollmond (offen)
-  mitte:  Nachtachse (MEZ, rechts MESZ), Sonne bei -12/-18 Grad, Mondauf-/untergang,
+  mitte:  Nachtachse (Normalzeit der Zone AYEAR_TZ, rechts Sommerzeit), Sonne bei -12/-18 Grad, Mondauf-/untergang,
           dunkelblau = echte Dunkelheit (Sonne und Mond unten), grau = Sonne unten, Mond oben
   unten:  Stunden echter Dunkelheit pro Nacht, beste Nacht je Lunation markiert
 
-Aufruf: plot_darkness.py <csv> --year 2027 --out DARK_2027.pdf [--site "STW Kiel"]
+Aufruf: plot_darkness.py <csv> --year 2027 --out DARK_2027.pdf [--site NAME]  (Standard: AYEAR_ORT_NAME bzw. "STW Kiel")
 """
 import argparse
 import csv
@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import sprache as S  # noqa: E402,E702
 
 UTC = dt.timezone.utc
-MEZ = dt.timedelta(hours=1)
+NORMAL = dt.timedelta(0)   # Versatz der Normalzeit des Standorts, gesetzt in main() aus S.normalzeit
 PIVOT = 12          # Ortszeit < 12 Uhr gehoert zur Nacht des Vortags
 
 C_DUNKEL = "#1f2f8f"
@@ -39,20 +39,36 @@ def parse(s):
     return dt.datetime.fromisoformat(s.replace("Z", "")).replace(tzinfo=UTC)
 
 
-def last_sunday(year, month):
-    d = dt.date(year, month, 31)
-    return d - dt.timedelta(days=(d.weekday() + 1) % 7)
+def dst_periods(year):
+    """Abschnitte des Jahres (UTC, naiv), in denen die gesetzliche Zeit des Standorts von der Normalzeit
+    abweicht; stundenweise aus S.ortszeit, ohne eigene Regel (Suedhalbkugel: zwei Abschnitte)."""
+    norm = S.normalzeit(year)[0]
+    t, ende = dt.datetime(year, 1, 1), dt.datetime(year + 1, 1, 1)
+    perioden, beginn = [], None
+    while t < ende:
+        lo, _ = S.ortszeit(t)
+        sommer = lo - t != norm
+        if sommer and beginn is None:
+            beginn = t
+        elif not sommer and beginn is not None:
+            perioden.append((beginn, t))
+            beginn = None
+        t += dt.timedelta(hours=1)
+    if beginn is not None:
+        perioden.append((beginn, ende))
+    return perioden
 
 
-def dst_period(year):
-    a = dt.datetime.combine(last_sunday(year, 3), dt.time(1), UTC)
-    b = dt.datetime.combine(last_sunday(year, 10), dt.time(1), UTC)
-    return a, b
+def uhr(h):
+    """Achswert in Stunden -> '05:00' bzw. '05:30' (halbe Stunden bei krummen Versaetzen)"""
+    h %= 24
+    m = int(round((h - int(h)) * 60))
+    return f"{int(h):02d}:{m:02d}"
 
 
 def lokal(t):
-    """MEZ (UTC+1) ohne Sprung; MESZ steht auf der rechten Achse"""
-    return t + MEZ
+    """Normalzeit des Standorts ohne Sprung; die Sommerzeit steht auf der rechten Achse"""
+    return t + NORMAL
 
 
 def nacht(t):
@@ -157,7 +173,7 @@ def main():
     p.add_argument("csv")
     p.add_argument("--year", type=int, required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--site", default="STW Kiel")
+    p.add_argument("--site", default=None, help="Standortname (Standard: S.ort_name())")
     p.add_argument("--sun", type=float, default=-18)
     p.add_argument("--moon", type=float, default=-5)
     p.add_argument("--sun2", type=float, default=-12)
@@ -167,7 +183,12 @@ def main():
     p.add_argument("--lang", choices=["de", "en"], default=None)
     a = p.parse_args()
     S.setze(a.lang)
+    a.site = a.site or S.ort_name()
     year = a.year
+    global NORMAL
+    NORMAL, norm_k = S.normalzeit(year)
+    som = S.sommerzeit(year)
+    perioden = dst_periods(year) if som else []
 
     ev, fen, phase, bel = lese(a.csv)
 
@@ -196,9 +217,8 @@ def main():
     ax1.grid(True, alpha=0.3)
 
     # --- mitte: Nachtachse
-    a_dst, b_dst = dst_period(year)
-    ax2.axvspan(mdates.date2num(a_dst.replace(tzinfo=None)), mdates.date2num(b_dst.replace(tzinfo=None)),
-                color="#d0d0d0", alpha=0.25, lw=0, zorder=0)
+    for a_dst, b_dst in perioden:
+        ax2.axvspan(mdates.date2num(a_dst), mdates.date2num(b_dst), color="#d0d0d0", alpha=0.25, lw=0, zorder=0)
     balken(ax2, fen, "mondhell", year, C_MOND,
            S.T(f"Sonne < {a.sun:g}°, Mond über {a.moon:g}°", f"Sun < {a.sun:g}°, Moon above {a.moon:g}°"))
     balken(ax2, fen, "dunkel", year, C_DUNKEL,
@@ -216,17 +236,23 @@ def main():
         pts = [q for q in pts if a.ymin <= q[1] <= a.ymax]
         ax2.plot([q[0] for q in pts], [q[1] for q in pts], ".", ms=3.5, color=farbe,
                  label=f"{lab} ({a.moon:g}°)")
-    ax2.text(mdates.date2num(a_dst.replace(tzinfo=None)) + 3, a.ymax - 0.3,
-             S.T("Sommerzeit (MESZ, rechte Achse)", "summer time (CEST, right axis)"), fontsize=9, color="#555555")
     ax2.set_ylim(a.ymax, a.ymin)
     ticks = list(range(int(math.ceil(a.ymin)), int(a.ymax) + 1))
     ax2.set_yticks(ticks)
     ax2.set_yticklabels([f"{t % 24:02d}:00" for t in ticks])
-    ax2.set_ylabel(f"{S.zone_name('MEZ')} (UTC+1)")
-    sec = ax2.secondary_yaxis("right", functions=(lambda y: y + 1, lambda y: y - 1))
-    sec.set_yticks([t + 1 for t in ticks])
-    sec.set_yticklabels([f"{(t + 1) % 24:02d}:00" for t in ticks])
-    sec.set_ylabel(f"{S.zone_name('MESZ')} (UTC+2)")
+    ax2.set_ylabel(f"{norm_k} ({S.versatz_text(NORMAL)})")
+    if perioden:
+        # Sommerzeit: graues Band (oben), rechte Achse in Sommerzeit (= Normalzeit + d)
+        som_td, som_k = som
+        d = (som_td - NORMAL).total_seconds() / 3600
+        a_dst = max(perioden, key=lambda q: q[1] - q[0])[0]
+        ax2.text(mdates.date2num(a_dst) + 3, a.ymax - 0.3,
+                 S.T(f"Sommerzeit ({som_k}, rechte Achse)", f"summer time ({som_k}, right axis)"),
+                 fontsize=9, color="#555555")
+        sec = ax2.secondary_yaxis("right", functions=(lambda y: y + d, lambda y: y - d))
+        sec.set_yticks([t + d for t in ticks])
+        sec.set_yticklabels([uhr(t + d) for t in ticks])
+        sec.set_ylabel(f"{som_k} ({S.versatz_text(som_td)})")
     ax2.grid(True, alpha=0.3)
 
     # --- unten: Stunden Dunkelheit
@@ -256,6 +282,15 @@ def main():
     ax3.xaxis.set_minor_locator(mdates.DayLocator(bymonthday=[8, 15, 22]))
     ax3.set_xlabel(S.T(f"Nacht (Datum des Abends), {year}", f"night (evening date), {year}"))
     hd, lb = ax2.get_legend_handles_labels()
+    # Zeichen ueber der Beleuchtungskurve und im unteren Teil erklaeren
+    from matplotlib.lines import Line2D
+    hd += [Line2D([], [], ls="", marker="o", ms=2.7, color="black"),
+           Line2D([], [], ls="", marker="o", ms=2.7, mfc="white", mec="black"),
+           Line2D([], [], ls="", marker="v", ms=2, color="#d00000")]
+    lb += [S.T("Neumond (oben; gepunktete Linie)", "New Moon (top; dotted line)"),
+           S.T("Vollmond (oben)", "Full Moon (top)"),
+           S.T("dunkelste Nacht je Mondzyklus (Vollmond bis Vollmond)",
+               "darkest night per lunar cycle (Full Moon to Full Moon)")]
     ax3.legend(hd, lb, loc="upper center", bbox_to_anchor=(0.5, -0.28), ncol=4, fontsize=9,
                frameon=False, handlelength=2.5, markerscale=3)
 

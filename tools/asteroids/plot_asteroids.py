@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """
-plot_asteroids.py <ASTEROIDS.csv> --out <PDF> [--katalog asteroids.csv] [--starcharter DIR] [--grenze 10]
-                  [--einzel 9] [--km 300] [--site "STW Kiel"]
+plot_asteroids.py <ASTEROIDS.csv> --out <PDF> [--katalog asteroids.csv] [--grenze 10]
+                  [--einzel 9] [--km 300] [--ort KIELSTW] [--site "STW Kiel"]
 
 Seiten:
-  1. Uebersicht: in welchen Naechten die Kleinplaneten bis --grenze mag von Kiel aus zu sehen sind (Farbe = Helligkeit)
+  1. Uebersicht: in welchen Naechten die Kleinplaneten bis --grenze mag vom Standort aus zu sehen sind (Farbe = Helligkeit)
   2. Tabelle: Sichtbarkeitsfenster, hellste Nacht, Opposition, beste Hoehe
-  3. je Kleinplanet bis --einzel mag eine Seite: Helligkeit, beste Hoehe je Nacht, Bahnkarte (star-charter)
-  4. Sternbedeckungen durch Kleinplaneten: alle Kandidaten mit Bahnmitte <= R + km von Kiel und Bewertung,
-     ob sie von Kiel aus beobachtbar waeren (Stern >= 10 deg hoch, Sonne <= -12 deg, Kiel im Schattenpfad)
+  3. je Kleinplanet bis --einzel mag eine Seite: Helligkeit, beste Hoehe je Nacht, Aufsuchkarte (tools/himmel)
+  4. Sternbedeckungen durch Kleinplaneten: alle Kandidaten mit Bahnmitte <= R + km vom Standort und Bewertung,
+     ob sie beobachtbar waeren (Stern >= 10 deg hoch, Sonne <= -12 deg, Ort im Schattenpfad)
+Standort (Name, Kurzname, Koordinaten, Zeitzone) aus der Umgebung AYEAR_TZ/AYEAR_ORT_* (build/run_ort.sh), sonst
+--ort aus der Ortsliste data/orte.json (tools/orte.py), Standard deren Standardort; --site ersetzt nur den angezeigten Namen. Die CSV muss fuer denselben Standort gerechnet sein.
 Eingabe: Zeilen 'sicht' und 'bed' aus asteroids.c (Spalten siehe dort).
 """
 import argparse
 import csv
 import datetime as dt
 import math
+import os
 import pathlib
 import sys
 import textwrap
@@ -27,16 +30,18 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "comets"))
-from plot_comets import bahnkarte, de, magformat, zeitachse, zone  # noqa: E402
+import plot_comets  # noqa: E402
+from plot_comets import bahnkarte, de, karte_zeichnen, magformat, ort_name, zeitachse, zonen  # noqa: E402
 from matplotlib.ticker import FuncFormatter  # noqa: E402
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import sprache as S  # noqa: E402
 
-QUELLE = "JPL Horizons (SPK), NAIF SPICE · star-charter"
+QUELLE = "JPL Horizons (SPK), NAIF SPICE · Hipparcos, IAU, Figuren d3-celestial · himmel"
 
 
 def lese(pfad):
     sicht, bed, pfade = {}, [], {}
+    p0 = pos()                                   # Abstaende der Pfadpunkte vom Standort
     with open(pfad, encoding="utf-8") as f:
         for r in csv.reader(f):
             if not r or r[0] == "ereignis":
@@ -55,7 +60,7 @@ def lese(pfad):
                 lon, lat = float(r[5]), float(r[6])
                 pfade.setdefault((r[1], r[2]), []).append(dict(
                     k=float(r[3]), t=dt.datetime.fromisoformat(r[4]), lon=lon, lat=lat, hs=float(r[7]),
-                    hsun=float(r[8]), d=km_ab(KIEL[0], KIEL[1], lon, lat)))
+                    hsun=float(r[8]), d=km_ab(*p0, lon, lat)))
     for e in bed:
         e["pfad"] = pfade.get(e["schluessel"], [])
     return sicht, bed
@@ -86,8 +91,52 @@ def katalog(pfad):
 
 
 def ortszeit(t):
-    off, zn = zone(t)
-    return t + dt.timedelta(hours=off), zn
+    """UTC -> (gesetzliche Zeit am Standort, Zonenkuerzel)"""
+    return S.ortszeit(t)
+
+
+def setze_ort(kennung=None):
+    """Standort waehlen (Umgebung AYEAR_ORT_* vor --ort/Ortsliste), siehe plot_comets.setze_ort; setzt auch KIEL"""
+    global KIEL
+    KIEL = plot_comets.setze_ort(kennung)
+    return KIEL
+
+
+def pos():
+    """(Laenge, Breite) des Standorts (AYEAR_ORT_LON/LAT, sonst Standardort der Ortsliste)"""
+    return plot_comets.pos()
+
+
+def kurz():
+    """Kurzname des Standorts fuer "von Kiel", "in Kiel" in der aktiven Sprache"""
+    return ort_name(kurz=True)
+
+
+def harz(km):
+    """Groessenvergleich fuer den Umkreis, nur fuer Kiel und 300 km"""
+    if (os.environ.get("AYEAR_ORT_KURZ") or "Kiel") == "Kiel" and abs(km - 300) < 1:
+        return S.T(" (etwa bis zum Harz)", " (roughly as far as the Harz)")
+    return ""
+
+
+def europa():
+    """True, wenn der Standort die Europakarte nutzt (AYEAR_ORT_KARTE = "europa", Kiel): Europa-Texte und
+    Staedteliste wie bisher; sonst Ausschnitt um den Standort ohne Staedteliste"""
+    return S.ort_region()[1] == "europa"
+
+
+def ueber_region():
+    """("über Europa", "over Europe") fuer die Europakarte, sonst ueber die Region des Standorts bzw. um den Ort"""
+    if europa():
+        return "über Europa", "over Europe"
+    ue = os.environ.get("AYEAR_ORT_UEBER", "")         # orte.json ueber_de/_en: ganze Wendung mit Artikel
+    if ue:                                              # ("über dem Nordosten der USA")
+        return ue, os.environ.get("AYEAR_ORT_UEBER_EN") or ue
+    reg = os.environ.get("AYEAR_ORT_REGION", "")
+    if reg:
+        return f"über {reg}", f"over {os.environ.get('AYEAR_ORT_REGION_EN') or reg}"
+    kd = os.environ.get("AYEAR_ORT_KURZ") or kurz()
+    return f"in der Nähe von {kd}", f"near {os.environ.get('AYEAR_ORT_KURZ_EN') or kd}"
 
 
 def fenster(z):
@@ -173,10 +222,10 @@ def seite_tabelle(pdf, sicht, namen, kat, grenze, site, jahr):
             cell.set_facecolor("#e6eaf2")
             cell.set_text_props(weight="bold")
     fuss = S.T("Opposition: Tag mit dem größten Abstand zur Sonne, nur wenn er über 170° liegt. "
-               "Beste Höhe: höchste Stellung bei Sonne ≤ −12° in Kiel (Datum der Nacht, Uhrzeit Ortszeit)."
+               f"Beste Höhe: höchste Stellung bei Sonne ≤ −12° in {kurz()} (Datum der Nacht, Uhrzeit Ortszeit)."
                + (f" →: wird bis zur Opposition {jahr + 1} noch heller." if pfeil else ""),
                "Opposition: day of largest elongation, only if it exceeds 170°. "
-               "Best altitude: highest position with Sun ≤ −12° at Kiel (date of the night, local time)."
+               f"Best altitude: highest position with Sun ≤ −12° at {kurz()} (date of the night, local time)."
                + (f" →: keeps brightening until opposition in {jahr + 1}." if pfeil else ""))
     fig.text(0.03, 0.05, "\n".join(textwrap.wrap(fuss, 190)), fontsize=8, color="#555555", va="top")
     pdf.savefig(fig)
@@ -222,7 +271,8 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte, kartenfenster=None):
     for x in z[::jeder]:
         lt, _ = ortszeit(x["t"])
         a2.text(x["d"], x["h"] + 0.8, f"{lt:%H:%M}", ha="center", va="bottom", fontsize=7, rotation=90)
-    a2.set_title(S.T("beste Höhe je Nacht und Uhrzeit (MEZ/MESZ)", "best altitude per night and time (CET/CEST)"),
+    zr = zonen(z[0]["d"].year)
+    a2.set_title(S.T(f"beste Höhe je Nacht und Uhrzeit ({zr})", f"best altitude per night and time ({zr})"),
                  fontsize=10)
     lt, zn = ortszeit(b["t"])
     o = max(z_alle, key=lambda x: x["el"])
@@ -244,12 +294,10 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte, kartenfenster=None):
         txt.append(S.T("Durchmesser", "Diameter") + f" ≈ {de(float(k['durchmesser_km']), 0)} km, H = {hh}")
     fig.text(0.65, 0.88, "\n".join(txt), fontsize=9.5, va="top", linespacing=1.5)
     if karte:
-        a3 = fig.add_axes([0.64, 0.05, 0.35, 0.58])
-        a3.imshow(plt.imread(str(karte)), interpolation="none")   # Bild unveraendert ins PDF (sonst 100 dpi)
-        a3.axis("off")
+        karte_zeichnen(fig, [0.655, 0.11, 0.32, 0.47], karte)
         if kartenfenster:
             k0, k1 = kartenfenster
-            fig.text(0.815, 0.045, S.T(f"Sternkarte: nur das längste Sichtbarkeitsfenster "
+            fig.text(0.815, 0.016, S.T(f"Sternkarte: nur das längste Sichtbarkeitsfenster "
                                        f"{S.datum(k0, False)}–{S.datum(k1, False)}",
                                        f"Star chart: longest visibility window only, "
                                        f"{S.datum(k0, False)}–{S.datum(k1, False)}"),
@@ -262,7 +310,7 @@ def seite_einzeln(pdf, n, z_alle, kat, grenze, site, karte, kartenfenster=None):
     plt.close(fig)
 
 
-KIEL = (10.14, 54.32)            # Laenge, Breite STW Kiel
+KIEL = pos()                     # (Laenge, Breite) des Standorts; Name bleibt fuer occult/occult_karten.py
 NE_DIR = None
 STAEDTE = [("Kiel", 10.14, 54.32), ("Hamburg", 9.99, 53.55), ("Lübeck", 10.69, 53.87), ("Flensburg", 9.44, 54.79),
            ("Rostock", 12.10, 54.09), ("Schwerin", 11.42, 53.63), ("Bremen", 8.80, 53.08), ("Hannover", 9.73, 52.37),
@@ -289,11 +337,12 @@ def km_ab(lon1, lat1, lon2, lat2):
     return 2 * 6371.0 * math.asin(math.sqrt(a))
 
 
-def richtung(lon, lat):
-    """Himmelsrichtung von Kiel aus"""
-    y = math.sin(math.radians(lon - KIEL[0])) * math.cos(math.radians(lat))
-    x = (math.cos(math.radians(KIEL[1])) * math.sin(math.radians(lat))
-         - math.sin(math.radians(KIEL[1])) * math.cos(math.radians(lat)) * math.cos(math.radians(lon - KIEL[0])))
+def richtung(lon, lat, von=None):
+    """Himmelsrichtung vom Standort (oder von von = (Laenge, Breite)) aus"""
+    lon0, lat0 = von or pos()
+    y = math.sin(math.radians(lon - lon0)) * math.cos(math.radians(lat))
+    x = (math.cos(math.radians(lat0)) * math.sin(math.radians(lat))
+         - math.sin(math.radians(lat0)) * math.cos(math.radians(lat)) * math.cos(math.radians(lon - lon0)))
     az = (math.degrees(math.atan2(y, x)) + 360) % 360
     return S.richtung(["N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO", "S", "SSW", "SW", "WSW", "W", "WNW", "NW",
                        "NNW"][int((az + 11.25) // 22.5) % 16])
@@ -314,17 +363,18 @@ def auswerten(e, radius):
     ok_m = [q for q in ok if abs(q["k"]) < 1e-6] or ok
     e["bester"] = min(ok_m, key=lambda q: q["d"]) if ok_m else None
     if not pf:
-        return S.T("kein Schattenpfad über Europa", "no shadow path over Europe"), False
+        ue = ueber_region()
+        return S.T(f"kein Schattenpfad {ue[0]}", f"no shadow path {ue[1]}"), False
     if not im:
         if e["d_mitte"] is None:
-            return S.T(f"Pfad > {de(radius, 0)} km von Kiel", f"path > {de(radius, 0)} km from Kiel"), False
-        return S.T(f"Pfad > {de(radius, 0)} km von Kiel (Mitte {de(e['d_mitte'], 0)} km)",
-                   f"path > {de(radius, 0)} km from Kiel (centre {de(e['d_mitte'], 0)} km)"), False
+            return S.T(f"Pfad > {de(radius, 0)} km von {kurz()}", f"path > {de(radius, 0)} km from {kurz()}"), False
+        return S.T(f"Pfad > {de(radius, 0)} km von {kurz()} (Mitte {de(e['d_mitte'], 0)} km)",
+                   f"path > {de(radius, 0)} km from {kurz()} (centre {de(e['d_mitte'], 0)} km)"), False
     if e["bester"]:
         b = e["bester"]
-        return S.T(f"beobachtbar: {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von Kiel, Stern {de(b['hs'], 0)}°, "
+        return S.T(f"beobachtbar: {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von {kurz()}, Stern {de(b['hs'], 0)}°, "
                    f"Sonne {de(b['hsun'], 0)}°",
-                   f"observable: {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} of Kiel, star {de(b['hs'], 0)}°, "
+                   f"observable: {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} of {kurz()}, star {de(b['hs'], 0)}°, "
                    f"Sun {de(b['hsun'], 0)}°"), True
     hs = max(q["hs"] for q in im)
     hsun = min(q["hsun"] for q in im)
@@ -347,11 +397,37 @@ def kreis(lon, lat, r_km, n=180):
     return pts
 
 
+def ausschnitt():
+    """Kartenausschnitt der Pfadkarte (Laenge x0..x1, Breite y0..y1): +-9 Grad Laenge, +-4,75 Grad Breite um den
+    Standort; Mitte auf ganze Grad (Laenge, 1 Grad nach Osten wie bisher) bzw. Viertelgrad (Breite) gerundet,
+    damit Kiel wie bisher 2..20, 49,5..59 zeigt"""
+    lon0, lat0 = pos()
+    xm, ym = round(lon0) + 1, round(lat0 * 4) / 4
+    return xm - 9, xm + 9, ym - 4.75, ym + 4.75
+
+
 def hintergrund(ax):
     import json
     import os
     if not NE_DIR:
         return
+    x0, x1, y0, y1 = ausschnitt()
+    if not europa():                     # ausserhalb der Europakarte zusaetzlich die Landflaechen (Natural Earth)
+        from matplotlib.patches import Polygon as Poly
+        pf = os.path.join(NE_DIR, "ne_50m_land.geojson")        # 1:50 Mio. passt zur Kueste; sonst 1:110 Mio.
+        if not os.path.exists(pf):
+            pf = os.path.join(NE_DIR, "ne_110m_land.geojson")
+        if os.path.exists(pf):
+            with open(pf, encoding="utf-8") as fh:
+                for ft in json.load(fh)["features"]:
+                    g = ft["geometry"]
+                    for p in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
+                        r = p[0]
+                        if (max(q[0] for q in r) < x0 - 7 or min(q[0] for q in r) > x1 + 10
+                                or max(q[1] for q in r) < y0 - 5.5 or min(q[1] for q in r) > y1 + 5):
+                            continue
+                        ax.add_patch(Poly([(q[0], q[1]) for q in r], closed=True, fc="#f3efe4", ec="none",
+                                          zorder=0.5))
     for name, farbe, lw in (("ne_50m_admin_0_boundary_lines_land.geojson", "#b0a898", 0.6),
                             ("ne_50m_coastline.geojson", "#5a6b7d", 0.8)):
         pf = os.path.join(NE_DIR, name)
@@ -364,7 +440,7 @@ def hintergrund(ax):
                 for r in ringe:
                     xs = [q[0] for q in r]
                     ys = [q[1] for q in r]
-                    if max(xs) < -5 or min(xs) > 30 or max(ys) < 44 or min(ys) > 64:
+                    if max(xs) < x0 - 7 or min(xs) > x1 + 10 or max(ys) < y0 - 5.5 or min(ys) > y1 + 5:
                         continue
                     ax.plot(xs, ys, color=farbe, lw=lw, zorder=1)
 
@@ -375,7 +451,7 @@ def seite_pfad(pdf, e, radius, site):
     fig.suptitle(S.T(f"{e['name']} bedeckt {e['stern']} ({de(e['v'])} mag) am {S.datum(lt)} gegen {lt:%H:%M} {zn}",
                      f"{e['name']} occults {e['stern']} ({de(e['v'])} mag) on {S.datum(lt)} at about {lt:%H:%M} {zn}"),
                  fontsize=14)
-    ax = fig.add_axes([0.04, 0.07, 0.62, 0.84])
+    ax = fig.add_axes([0.06, 0.07, 0.60, 0.84])      # links Platz für "geogr. Breite [°]"
     hintergrund(ax)
     pf = e["pfad"]
     lines = {}
@@ -400,27 +476,36 @@ def seite_pfad(pdf, e, radius, site):
     m = lines.get(0.0, [])
     ax.plot([q["lon"] for q in m], [q["lat"] for q in m], color="black", lw=1.4, zorder=4)
     # Zeitmarken auf der Mittellinie alle 10 s, Beschriftung alle 30 s (Ortszeit)
+    x0, x1, y0, y1 = ausschnitt()
     for q in m:
-        if q["t"].second % 10 == 0 and 2 <= q["lon"] <= 20 and 49.5 <= q["lat"] <= 59:
+        if q["t"].second % 10 == 0 and x0 <= q["lon"] <= x1 and y0 <= q["lat"] <= y1:
             ax.plot(q["lon"], q["lat"], "o", ms=3, color="black", zorder=5)
             if q["t"].second % 30 == 0:
                 tl, _ = ortszeit(q["t"])
-                ax.annotate(f"{tl:%H:%M:%S}", (q["lon"], q["lat"]), xytext=(6, 4), textcoords="offset points",
-                            fontsize=8, zorder=6,
+                rechts = q["lon"] > x1 - 0.12 * (x1 - x0)      # am rechten Rand nach links beschriften
+                ax.annotate(f"{tl:%H:%M:%S}", (q["lon"], q["lat"]), xytext=(-6 if rechts else 6, 4),
+                            textcoords="offset points", ha="right" if rechts else "left", fontsize=8, zorder=6,
                             bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=0.5))
-    k = kreis(*KIEL, radius)
+    lon0, lat0 = pos()
+    k = kreis(lon0, lat0, radius)
     ax.plot([p[0] for p in k], [p[1] for p in k], color="#1f2f8f", lw=1.0, ls=":", zorder=3)
-    for n, lo, la in STAEDTE:
-        ax.plot(lo, la, "s" if n == "Kiel" else "o", ms=5 if n == "Kiel" else 3, color="#1f2f8f", zorder=5)
-        ax.annotate(ort(n), (lo, la), xytext=VERSATZ.get(n, (4, -9)), textcoords="offset points", fontsize=7.5,
-                    color="#1f2f8f", zorder=6, ha="right" if VERSATZ.get(n, (4, 0))[0] < 0 else "left",
+    # Standort als Quadrat mit Kurznamen, dazu (nur Europakarte) die Staedte im Ausschnitt (ohne den Standort)
+    kd = os.environ.get("AYEAR_ORT_KURZ") or "Kiel"           # deutscher Kurzname wie in STAEDTE
+    punkte = [(kd, kurz(), lon0, lat0, True)] + [
+        (n, ort(n), lo, la, False) for n, lo, la in (STAEDTE if europa() else [])
+        if x0 <= lo <= x1 and y0 <= la <= y1 and n != kd and km_ab(lon0, lat0, lo, la) > 5]
+    for n, txt, lo, la, st in punkte:
+        ax.plot(lo, la, "s" if st else "o", ms=5 if st else 3, color="#1f2f8f", zorder=5)
+        v = VERSATZ.get(n, (4, -9))
+        ax.annotate(txt, (lo, la), xytext=v, textcoords="offset points", fontsize=7.5,
+                    color="#1f2f8f", zorder=6, ha="right" if v[0] < 0 else "left",
                     bbox=dict(facecolor="white", edgecolor="none", alpha=0.6, pad=0.3))
     if e.get("bester"):
         b = e["bester"]
         ax.plot(b["lon"], b["lat"], "*", ms=14, color="#d62728", zorder=7)
-    ax.set_xlim(2, 20)
-    ax.set_ylim(49.5, 59)
-    ax.set_aspect(1 / math.cos(math.radians(54.3)))
+    ax.set_xlim(x0, x1)
+    ax.set_ylim(y0, y1)
+    ax.set_aspect(1 / math.cos(math.radians(round(lat0, 1))))
     ax.grid(True, alpha=0.3)
     ax.set_xlabel(S.T("geogr. Länge [°]", "longitude [°]"))
     ax.set_ylabel(S.T("geogr. Breite [°]", "latitude [°]"))
@@ -434,15 +519,15 @@ def seite_pfad(pdf, e, radius, site):
            S.T(f"Helligkeitsabfall {de(e['drop'])} mag", f"Magnitude drop {de(e['drop'])} mag"),
            S.T(f"Dauer auf der Mittellinie ≈ {de(2 * e['R'] / e['vkm'], 1)} s",
                f"Duration on the central line ≈ {de(2 * e['R'] / e['vkm'], 1)} s") if e.get("vkm") else "",
-           S.T(f"Mittellinie {de(e['d_mitte'], 0)} km von Kiel", f"Central line {de(e['d_mitte'], 0)} km from Kiel")
+           S.T(f"Mittellinie {de(e['d_mitte'], 0)} km von {kurz()}", f"Central line {de(e['d_mitte'], 0)} km from {kurz()}")
            if e.get("d_mitte") is not None else "", ""]
     if e.get("bester"):
         b = e["bester"]
         tl, z2 = ortszeit(b["t"])
         txt += [S.T("Nächster Beobachtungsort (roter Stern):", "Nearest observing site (red star):"),
                 f"   {de(b['lat'], 3)}° N, {de(b['lon'], 3)}° {S.T('O', 'E')}",
-                S.T(f"   {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von Kiel",
-                    f"   {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} of Kiel"),
+                S.T(f"   {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} von {kurz()}",
+                    f"   {de(b['d'], 0)} km {richtung(b['lon'], b['lat'])} of {kurz()}"),
                 S.T(f"   Mitte {tl:%H:%M:%S} {z2}", f"   mid-event {tl:%H:%M:%S} {z2}"),
                 S.T(f"   Stern {de(b['hs'], 0)}° hoch, Sonne {de(b['hsun'], 0)}°",
                     f"   star {de(b['hs'], 0)}° high, Sun {de(b['hsun'], 0)}°")]
@@ -473,10 +558,11 @@ ZEILE_H = 0.027               # Zeilenhoehe in Bildanteilen (A4 quer)
 
 def tabelle_bed(fig, liste, km, oben):
     """Bedeckungstabelle mit fester Zeilenhoehe ab y = oben (Bildanteil); gibt die Unterkante zurueck"""
-    kopf = S.T(["Datum, Ortszeit", "Kleinplanet", "Stern", "V Stern", "Abfall", "Pfad-\nbreite", "Mittellinie\nvon Kiel",
-                "Höhe Stern\nin Kiel", "Sonne\nin Kiel", f"im Umkreis {de(km, 0)} km"],
-               ["Date, local time", "Minor planet", "Star", "V star", "Drop", "Path\nwidth", "Central line\nfrom Kiel",
-                "Star alt.\nat Kiel", "Sun\nat Kiel", f"within {de(km, 0)} km"])
+    kn = kurz()
+    kopf = S.T(["Datum, Ortszeit", "Kleinplanet", "Stern", "V Stern", "Abfall", "Pfad-\nbreite", f"Mittellinie\nvon {kn}",
+                f"Höhe Stern\nin {kn}", f"Sonne\nin {kn}", f"im Umkreis {de(km, 0)} km"],
+               ["Date, local time", "Minor planet", "Star", "V star", "Drop", "Path\nwidth", f"Central line\nfrom {kn}",
+                f"Star alt.\nat {kn}", f"Sun\nat {kn}", f"within {de(km, 0)} km"])
     zeilen, farben = [], []
     for e in liste:
         lt, zn = ortszeit(e["t"])
@@ -510,13 +596,14 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
     gute = [e for e in alle if e["ok"]]
     titel = S.T(f"Sternbedeckungen durch Kleinplaneten bis {de(km, 0)} km um {site} ({jahr})",
                 f"Occultations by minor planets within {de(km, 0)} km of {site} ({jahr})")
+    kn, hz = kurz(), harz(km)
     erklaerung = S.T(
-        "Mittellinie von Kiel: kleinster Abstand der Pfadmitte auf der Erde. Abfall: Helligkeitsverlust des "
-        "Lichtpunkts Stern + Kleinplanet während der Bedeckung. Höhe Stern und Sonne: am Standort Kiel. "
+        f"Mittellinie von {kn}: kleinster Abstand der Pfadmitte auf der Erde. Abfall: Helligkeitsverlust des "
+        f"Lichtpunkts Stern + Kleinplanet während der Bedeckung. Höhe Stern und Sonne: am Standort {kn}. "
         f"Sterne aus Tycho-2 bis V = {de(vmax)} mag (mit Eigenbewegung), Bahnen von JPL Horizons, {n_ast} Kleinplaneten. "
         "Die Pfadlage ist auf einige 10 bis über 100 km unsicher.",
-        "Central line from Kiel: smallest distance of the path centre on the Earth. Drop: magnitude drop of the "
-        "combined light of star + minor planet during the occultation. Star and Sun altitude: at the Kiel site. "
+        f"Central line from {kn}: smallest distance of the path centre on the Earth. Drop: magnitude drop of the "
+        f"combined light of star + minor planet during the occultation. Star and Sun altitude: at the {kn} site. "
         f"Stars from Tycho-2 to V = {de(vmax)} mag (with proper motion), orbits from JPL Horizons, {n_ast} minor planets. "
         "The path position is uncertain by a few tens to over 100 km.")
     # Seite 1: Fazit und die beobachtbaren Ereignisse
@@ -524,25 +611,25 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
     fig.suptitle(titel, fontsize=14)
     if not alle:
         kopf = S.T(f"Kein Kleinplanet bedeckt {jahr} einen Stern bis {de(vmax)} mag so, dass sein Schattenpfad "
-                   f"höchstens {de(km, 0)} km von Kiel entfernt über die Erde läuft (etwa bis zum Harz).",
+                   f"höchstens {de(km, 0)} km von {kn} entfernt über die Erde läuft{hz}.",
                    f"No minor planet occults a star to {de(vmax)} mag in {jahr} with a shadow path on the Earth "
-                   f"within {de(km, 0)} km of Kiel (roughly as far as the Harz).")
+                   f"within {de(km, 0)} km of {kn}{hz}.")
         gd = ""
     else:
         if len(alle) == 1:
             kopf = S.T(f"Ein Kandidat mit einem Stern bis {de(vmax)} mag (schwächere sind mit der Kamera kaum zu "
-                       f"messen), dessen Schattenpfad höchstens {de(km, 0)} km von Kiel entfernt über die Erde läuft "
-                       f"(etwa bis zum Harz).",
+                       f"messen), dessen Schattenpfad höchstens {de(km, 0)} km von {kn} entfernt über die Erde läuft"
+                       f"{hz}.",
                        f"One candidate with a star to {de(vmax)} mag (fainter ones are hard to measure with a "
-                       f"camera) whose shadow path on the Earth passes at most {de(km, 0)} km from Kiel "
-                       f"(roughly as far as the Harz).")
+                       f"camera) whose shadow path on the Earth passes at most {de(km, 0)} km from {kn}"
+                       f"{hz}.")
         else:
             kopf = S.T(f"{len(alle)} Kandidaten mit Sternen bis {de(vmax)} mag (schwächere sind mit der Kamera kaum "
-                       f"zu messen), deren Schattenpfad höchstens {de(km, 0)} km von Kiel entfernt über die Erde "
-                       f"läuft (etwa bis zum Harz).",
+                       f"zu messen), deren Schattenpfad höchstens {de(km, 0)} km von {kn} entfernt über die Erde "
+                       f"läuft{hz}.",
                        f"{len(alle)} candidates with stars to {de(vmax)} mag (fainter ones are hard to measure with a "
-                       f"camera) whose shadow path on the Earth passes at most {de(km, 0)} km from Kiel "
-                       f"(roughly as far as the Harz).")
+                       f"camera) whose shadow path on the Earth passes at most {de(km, 0)} km from {kn}"
+                       f"{hz}.")
         kopf += S.T(" Beobachtbar heißt: irgendwo im Umkreis liegt der Pfad bei Stern ≥ 10° und Sonne ≤ −12°.",
                     " Observable means: somewhere within the radius the path has star ≥ 10° and Sun ≤ −12°.")
         if not gute:
@@ -553,20 +640,20 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
         else:
             gd = S.T(f" Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten.",
                      f" This applies to {len(gute)} (green), each with a map on the following pages.")
-    weg = ""
+    weg, ue = "", ueber_region()
     if rest == 1:
-        weg = S.T(f" Ein{'' if not alle else ' weiterer'} Kandidat kommt nur von Kiel aus gesehen (senkrecht zur Sichtlinie) so nahe vorbei; "
-                  "sein Pfad auf der Erde liegt weiter weg oder nicht über Europa (Stern dort unter dem Horizont). "
+        weg = S.T(f" Ein{'' if not alle else ' weiterer'} Kandidat kommt nur von {kn} aus gesehen (senkrecht zur Sichtlinie) so nahe vorbei; "
+                  f"sein Pfad auf der Erde liegt weiter weg oder nicht {ue[0]} (Stern dort unter dem Horizont). "
                   "Er steht nicht in der Liste.",
-                  f" One{'' if not alle else ' further'} candidate comes this close only as seen from Kiel (perpendicular to the line of "
-                  "sight); its path on the Earth lies farther away or not over Europe (star below the horizon "
+                  f" One{'' if not alle else ' further'} candidate comes this close only as seen from {kn} (perpendicular to the line of "
+                  f"sight); its path on the Earth lies farther away or not {ue[1]} (star below the horizon "
                   "there). It is not listed.")
     elif rest:
-        weg = S.T(f" {rest}{'' if not alle else ' weitere'} Kandidaten kommen nur von Kiel aus gesehen (senkrecht zur Sichtlinie) so nahe "
-                  "vorbei; ihr Pfad auf der Erde liegt weiter weg oder nicht über Europa (Stern dort unter dem "
+        weg = S.T(f" {rest}{'' if not alle else ' weitere'} Kandidaten kommen nur von {kn} aus gesehen (senkrecht zur Sichtlinie) so nahe "
+                  f"vorbei; ihr Pfad auf der Erde liegt weiter weg oder nicht {ue[0]} (Stern dort unter dem "
                   "Horizont). Sie stehen nicht in der Liste.",
-                  f" {rest}{'' if not alle else ' further'} candidates come this close only as seen from Kiel (perpendicular to the line of "
-                  "sight); their path on the Earth lies farther away or not over Europe (star below the horizon "
+                  f" {rest}{'' if not alle else ' further'} candidates come this close only as seen from {kn} (perpendicular to the line of "
+                  f"sight); their path on the Earth lies farther away or not {ue[1]} (star below the horizon "
                   "there). They are not listed.")
     fazit = (kopf + gd + weg
              + ("" if len(alle) <= KURZLISTE else S.T(" Hier stehen nur die beobachtbaren, die vollständige Liste "
@@ -604,17 +691,23 @@ def main():
     ap.add_argument("csv")
     ap.add_argument("--out", required=True)
     ap.add_argument("--katalog", default=None)
-    ap.add_argument("--starcharter", default=None)
-    ap.add_argument("--site", default="STW Kiel")
+    ap.add_argument("--ort", default=None, help="Standort-ID aus data/orte.json (Standard: deren Standardort)")
+    ap.add_argument("--site", default=None, help="angezeigter Standortname (Standard: Name aus der Ortsliste)")
     ap.add_argument("--grenze", type=float, default=10.0)
     ap.add_argument("--einzel", type=float, default=9.0, help="eigene Seite fuer Kleinplaneten bis zu dieser Helligkeit")
-    ap.add_argument("--km", type=float, default=300, help="Umkreis um Kiel fuer Bedeckungen (bis zum Harz ~300 km)")
+    ap.add_argument("--km", type=float, default=300,
+                    help="Umkreis um den Standort fuer Bedeckungen (Kiel bis zum Harz ~300 km)")
     ap.add_argument("--vmax", type=float, default=8.0,
                     help="Bedeckungen nur fuer Sterne bis zu dieser Helligkeit (schwaecher kaum fotografisch messbar)")
     ap.add_argument("--ne", default=None, help="Natural-Earth-Ordner (GeoJSON) fuer die Pfadkarten")
     ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: AYEAR_LANG oder de)")
     a = ap.parse_args()
     S.setze(a.lang)
+    try:
+        setze_ort(a.ort)
+    except KeyError as f:
+        sys.exit(f"plot_asteroids.py: {f.args[0]}")
+    a.site = a.site or ort_name()
     global NE_DIR
     NE_DIR = a.ne
     sicht, bed = lese(a.csv)
@@ -636,8 +729,7 @@ def main():
                 continue
             karte = None
             f = max(fenster(z), key=len)                 # Karte nur fuer das laengste Sichtbarkeitsfenster
-            if a.starcharter:
-                karte = bahnkarte(n, f, pathlib.Path(a.starcharter).resolve(), ordner, "KP_", QUELLE, dso=0)
+            karte = bahnkarte(n, f, QUELLE)
             seite_einzeln(pdf, n, sicht[n], kat, a.grenze, a.site, karte,
                           (f[0]["d"], f[-1]["d"]) if len(fenster(z)) > 1 else None)
         for e in bed:

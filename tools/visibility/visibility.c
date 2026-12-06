@@ -8,7 +8,10 @@
  *              Liefert die SPK keine Daten fuer den Koerper selbst (DE442: nur Merkur, Venus,
  *              Erde, Mond), wird automatisch "<OBJEKT> BARYCENTER" genommen.
  *   standort   Name aus der Standort-SPK; der topozentrische Rahmen heisst <standort>_TOPO.
- *   horizont   Hoehe des Mittelpunkts in Grad (0 = geometrisch, ohne Refraktion).
+ *   horizont   Hoehe des Mittelpunkts in Grad fuer Auf-/Untergang (0 = geometrisch; ueblich mit Refraktion
+ *              -0.5667, Sonne und Mond oberer Rand mit Refraktion -0.8333).
+ *   --fenster-hoehe H / --fenster-sonne S: Beobachtungsfenster nur, wo das Objekt hoeher als H und die
+ *              Sonne tiefer als S steht (z. B. 5 und -6); ohne Angabe gelten die Horizonte von Auf-/Untergang.
  *   sonnen_horizont  Hoehe der Sonne fuer Auf-/Untergang und Dunkelheit (Standard = horizont;
  *              -6 = buergerliche, -12 = nautische Daemmerung).
  *
@@ -67,7 +70,7 @@ static void waehle_ziel(const char *objekt, const char *standort, SpiceDouble et
 
 static void durchgaenge(const char *ziel, const char *etikett, const char *standort, const char *rahmen,
                         SpiceDouble horizont, SpiceDouble et0, SpiceDouble et1, SpiceDouble schritt,
-                        SpiceCell *cnfine, SpiceCell *result)
+                        SpiceCell *cnfine, SpiceCell *result, int ausgabe)
 {
     SpiceInt i, n;
     SpiceDouble a, b;
@@ -77,7 +80,7 @@ static void durchgaenge(const char *ziel, const char *etikett, const char *stand
              horizont, 0.0, schritt, MAXWIN / 2, cnfine, result);
     pruefe(ziel);
 
-    n = wncard_c(result);
+    n = ausgabe ? wncard_c(result) : 0;      /* ausgabe 0: nur Intervalle (Fenstergrenzen), keine rise/set-Zeilen */
     for (i = 0; i < n; i++) {
         wnfetd_c(result, i, &a, &b);
         if (a > et0) { et2utc_c(a, "ISOC", 0, sizeof utc, utc); printf("rise,%s,%s,\n", etikett, utc); }
@@ -85,7 +88,8 @@ static void durchgaenge(const char *ziel, const char *etikett, const char *stand
     }
 }
 
-/* Beobachtungsfenster = Objekt ueber dem Horizont UND Sonne unter ihrem Horizont.
+/* Beobachtungsfenster = Objekt ueber der Fensterhoehe UND Sonne unter der Fenstergrenze
+   (--fenster-hoehe / --fenster-sonne, sonst die Horizonte von Auf-/Untergang).
    Art: abend (beginnt mit Sonnenuntergang), morgen (endet mit Sonnenaufgang),
    nacht (beides: die ganze Nacht), mitte (weder noch, z. B. Objekt geht nachts auf und unter). */
 static void fenster(SpiceCell *objekt_oben, SpiceCell *sonne_oben, SpiceCell *cnfine)
@@ -167,6 +171,9 @@ int main(int argc, char **argv)
     const char *mk, *objekt, *standort;
     int jahr;
     SpiceDouble horizont, sonne_horizont, et0, et1;
+    SPICEDOUBLE_CELL(objekt_fenster, MAXWIN);
+    SPICEDOUBLE_CELL(sonne_fenster, MAXWIN);
+    double f_hoehe = -999.0, f_sonne = -999.0;   /* Beobachtungsfenster: Mindesthoehe Objekt, Grenze Sonne */
 
     /* Optionen fuer das Hoehenraster: --grid DATEI [--offset 1] [--ymin 16] [--ymax 33] [--step 10] */
     const char *grid = NULL;
@@ -180,6 +187,8 @@ int main(int argc, char **argv)
             else if (!strcmp(o, "ymin"))   g_ymin = atof(v);
             else if (!strcmp(o, "ymax"))   g_ymax = atof(v);
             else if (!strcmp(o, "step"))   g_step = atof(v);
+            else if (!strcmp(o, "fenster-hoehe")) f_hoehe = atof(v);
+            else if (!strcmp(o, "fenster-sonne")) f_sonne = atof(v);
             else { fprintf(stderr, "unbekannte Option --%s\n", o); return 2; }
         } else {
             argv[npos++] = argv[i];
@@ -190,7 +199,8 @@ int main(int argc, char **argv)
     if (argc < 4) {
         fprintf(stderr, "Aufruf: visibility <metakernel> <objekt> <jahr> [standort=KIELSTW] "
                         "[horizont_grad=0] [sonnen_horizont_grad=horizont]\n"
-                        "         [--grid datei.csv --offset 1 --ymin 16 --ymax 33 --step 10]\n");
+                        "         [--grid datei.csv --offset 1 --ymin 16 --ymax 33 --step 10]\n"
+                        "         [--fenster-hoehe 5 --fenster-sonne -6]\n");
         return 2;
     }
     mk       = argv[1];
@@ -223,9 +233,15 @@ int main(int argc, char **argv)
     printf("ereignis,koerper,utc,utc_ende\n");
     /* Schritt 1 h: kuerzer als jede Sicht- bzw. Unsichtbarkeitsphase von Sonne und Planeten.
        Fuer den Mond in Polnaehe ggf. kleiner waehlen. */
-    durchgaenge(ziel, objekt, standort, rahmen, horizont, et0, et1, 3600.0, &cnfine, &objekt_oben);
-    durchgaenge("SUN", "SUN", standort, rahmen, sonne_horizont, et0, et1, 3600.0, &cnfine, &sonne_oben);
-    fenster(&objekt_oben, &sonne_oben, &cnfine);
+    durchgaenge(ziel, objekt, standort, rahmen, horizont, et0, et1, 3600.0, &cnfine, &objekt_oben, 1);
+    durchgaenge("SUN", "SUN", standort, rahmen, sonne_horizont, et0, et1, 3600.0, &cnfine, &sonne_oben, 1);
+    /* Beobachtungsfenster mit eigenen Grenzen: Objekt hoch genug, Sonne tief genug (sonst Scheinfenster in der
+       hellen Daemmerung bzw. dicht am Horizont, z. B. Venus bei 3 Grad Elongation) */
+    if (f_hoehe > -900.0)
+        durchgaenge(ziel, objekt, standort, rahmen, f_hoehe * rpd_c(), et0, et1, 3600.0, &cnfine, &objekt_fenster, 0);
+    if (f_sonne > -900.0)
+        durchgaenge("SUN", "SUN", standort, rahmen, f_sonne * rpd_c(), et0, et1, 3600.0, &cnfine, &sonne_fenster, 0);
+    fenster(f_hoehe > -900.0 ? &objekt_fenster : &objekt_oben, f_sonne > -900.0 ? &sonne_fenster : &sonne_oben, &cnfine);
     if (grid != NULL) raster(grid, ziel, standort, rahmen, jahr, g_offset, g_ymin, g_ymax, g_step);
     return 0;
 }

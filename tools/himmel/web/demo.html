@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Himmelsansicht 2027 · Year in the Sky (Demo)</title>
+<link rel="stylesheet" href="himmel.css">
+<style>
+  body { margin: 0; padding: 12px 18px; background: #f4f5f7; color: #1b2233; font: 14px system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.hinweis { margin: 2px 0 8px; color: #556; font-size: 12.5px; }
+  #himmel-box { position: relative; height: min(78vh, 900px); border-radius: 6px; overflow: hidden; }
+</style>
+</head>
+<body>
+<h1>Himmelsansicht 2027 · <span lang="en">Sky view 2027</span></h1>
+<p class="hinweis">Ziehen verschiebt (Horizont und Aufsuchkarte: drehen), Mausrad zoomt, Doppelklick setzt zurück, Maus über
+  Sterne, Planeten und Objekte zeigt Angaben. Zeiten in der Ortszeit der gewählten Zeitzone (mit Sommerzeit).</p>
+<div id="steuerung"></div>
+<div id="himmel-box"><svg id="himmel"></svg></div>
+<p class="hinweis">Daten: Hipparcos, Tycho-2, IAU (Sternbilder); Sonne, Mond, Planeten NAIF SPICE DE442; Ceres JPL Horizons.
+  Erzeugt mit build/tools/himmel (export.py, himmel.js).</p>
+<script src="daten_2027.js"></script>
+<script src="himmel.js"></script>
+<script>
+  const h = new HimmelAnsicht(document.getElementById("himmel"), window.HIMMEL_DATEN, {
+    ansicht: "ganzhimmel",
+    zeit: HimmelAnsicht.lokalNachUtc(2027, 2, 16, 21, 20, "Europe/Berlin")
+  });
+  HimmelAnsicht.steuerung(document.getElementById("steuerung"), h);
+</script>
+</body>
+</html>

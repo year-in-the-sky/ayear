@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modul – Mock</title><link rel="stylesheet" href="mock.css">
+<script>document.documentElement.className='js'</script></head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a><div class="mockleiste" role="note"><b>Mock</b> – Entwurf aus dem Seitenkonzept, keine echte Seite. Mond- und Dämmerungsdaten 2027 sind echt gerechnet, Ereignisse mit <span class="ph">Platzhalter</span> nicht. <label>Vorführdatum <input type="date" id="vorfuehr" min="2027-01-01" max="2027-12-31"></label></div><header><div class="innen"><nav class="kopfnav" aria-label="Hauptnavigation"><a href="index.html">Start</a><a href="index.html#jahre">Jahre</a><a href="modul.html?m=himmel" aria-current="page">Himmel</a><a href="#en">English</a></nav><h1>Modul-Platzhalter</h1><p id="modtitel"></p></div></header>
+<main id="inhalt"><div class="flaeche" style="margin-top:1rem"><p id="modtext"></p>
+<p class="leise">Parameter aus der Adresse: <code id="param"></code></p>
+<p><a href="2027.html">Zurück zur Jahresseite 2027</a></p></div></main>
+<script src="mockdaten.js"></script>
+<script src="mock.js"></script>
+<script>modulseite();</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../himmel.css"></head><body>
+<div id="st" class="himmel-steuerung"></div><div id="b" style="width:800px;height:400px"><svg style="width:100%;height:100%"></svg></div><pre id="erg"></pre>
+<script src="ny_daten.js"></script><script src="../himmel.js"></script><script>
+try {
+const HA = new HimmelAnsicht(document.querySelector("svg"), Object.assign({}, HD, {objekte: {}}), {ansicht: "horizont", sprache: "de",
+  ort: {name: "STW Kiel", lat: 54.3333, lon: 10.1803, h: 20, tz: "Europe/Berlin"}, zeit: Date.parse("2027-08-12T23:46Z")});
+HimmelAnsicht.steuerung(document.getElementById("st"), HA);
+const q = n => document.querySelector(`[name="${n}"]`), out = [];
+out.push("DE: " + q("lat").value + " / " + q("lon").value + " / h " + q("h").value + " / objekt " + q("objekt").disabled + " '" + q("objekt").options[0].textContent + "'");
+q("sprache").click();
+out.push("EN: " + q("lat").value + " / " + q("lon").value);
+q("lat").value = "40,7812"; q("lon").value = "-73.9665"; q("tz").value = "America/New_York"; q("lon").dispatchEvent(new Event("change"));
+out.push("eigen: " + HA.ort.lat + " / " + HA.ort.lon + " / " + HA.ort.tz + " / ortwahl " + q("ort").value);
+q("lat").value = "abc"; q("lat").dispatchEvent(new Event("change")); out.push("falsch markiert: " + q("lat").classList.contains("falsch") + ", ort bleibt " + HA.ort.lat);
+document.getElementById("erg").textContent = out.join("\n");
+} catch (e) { document.getElementById("erg").textContent = "FEHLER " + e.message + " " + e.stack; }
+</script></body></html>

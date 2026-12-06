@@ -5,8 +5,8 @@ ast_kml.py <ASTEROIDS_<SITE>_<JAHR>.csv> <AUSGABE.kml> [--km 300] [--umkreis | -
 KML fuer Google My Maps / Google Earth: Schattenpfade der Sternbedeckungen durch Kleinplaneten
 aus den pfad-Zeilen von asteroids.c. Je Ereignis ein Ordner mit
   Schattenband (gruen: Stern >= 10 Grad und Sonne <= -12 Grad, grau sonst), Nord-/Suedrand, Mittellinie,
-  Zeitpunkten auf der Mittellinie alle 10 s (deutsche Zeit), naechstem beobachtbaren Ort zu Kiel (Stern-Symbol).
-Dazu der Umkreis um den Standort. Standard: nur Ereignisse, die im Umkreis beobachtbar sind;
+  Zeitpunkten auf der Mittellinie alle 10 s (Ortszeit des Standorts), naechstem beobachtbaren Ort zum Standort
+  (Stern-Symbol). Dazu der Umkreis um den Standort (--ort, Ortsliste data/orte.json, Standard deren Standardort). Standard: nur Ereignisse, die im Umkreis beobachtbar sind;
 --umkreis: jeder Pfad, der den Umkreis beruehrt (auch am Tag); --alle: jeder berechnete Pfad.
 """
 import argparse
@@ -15,9 +15,21 @@ import sys
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from plot_asteroids import KIEL, auf_jahr, auswerten, de, gut, hauptjahr, kreis, lese, ortszeit, richtung  # noqa: E402
+from plot_asteroids import (auf_jahr, auswerten, de, gut, hauptjahr, kreis, kurz, lese, ort_name, ortszeit,  # noqa: E402
+                            pos, richtung, setze_ort, zonen)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import sprache as S  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "ereignisse"))
+try:
+    from ereignisse import regel  # noqa: E402  (dieselbe Sichtbarkeitsregel wie die Ereignisliste der Seite)
+except ImportError:              # aeltere ereignisse.py ohne regel(): gleiche Regel (Hoehe 5/3 Grad, Sonne nach mag)
+    def regel(h, sonne, m):
+        if h is None or sonne is None:
+            return "nein", None
+        grenze = next((s for bis, s in ((1.0, -3.0), (4.0, -6.0), (6.0, -9.0)) if m is None or m <= bis), -12.0)
+        if h < (3.0 if m is None or m <= 0 else 5.0) or sonne > grenze:
+            return "nein", None
+        return "ja", None
 
 ICON = "http://maps.google.com/mapfiles/kml/shapes/"
 
@@ -48,6 +60,8 @@ def ereignis(e, radius):
                 f"{e['stern']} (V = {de(e['v'])} mag)<br/>Magnitude drop {de(e['drop'])} mag")
             + (S.T(f", Dauer auf der Mittellinie ≈ {de(2 * e['R'] / e['vkm'], 1)} s",
                    f", duration on the central line ≈ {de(2 * e['R'] / e['vkm'], 1)} s") if e.get("vkm") else "")
+            + S.T(f"<br/>Abstand des Pfades von {kurz()}: {de(e['quer'], 0)} km (quer zur Blickrichtung, wie in der Ereignisliste)",
+                  f"<br/>Distance of the path from {kurz()}: {de(e['quer'], 0)} km (across the line of sight, as in the event list)")
             + f"<br/>{escape(e['bewertung'])}<br/>"
             + S.T("Pfadlage auf einige 10 bis über 100 km unsicher; "
                   "kurz vorher mit Gaia-Sternort und neuester Bahn nachrechnen (Occult Watcher, IOTA/ES).",
@@ -91,20 +105,20 @@ def ereignis(e, radius):
         out.append(punkt(f"{tl:%H:%M:%S}", "zeit", q["lon"], q["lat"],
                          S.T(f"Mitte der Bedeckung {tl:%H:%M:%S} {z2} ({q['t']:%H:%M:%S} UTC)<br/>"
                              f"Stern {de(q['hs'], 0)}° hoch, Sonne {de(q['hsun'], 0)}°<br/>"
-                             f"{de(q['d'], 0)} km {richtung(q['lon'], q['lat'])} von Kiel",
+                             f"{de(q['d'], 0)} km {richtung(q['lon'], q['lat'])} von {kurz()}",
                              f"Mid-occultation {tl:%H:%M:%S} {z2} ({q['t']:%H:%M:%S} UTC)<br/>"
                              f"star {de(q['hs'], 0)}° high, Sun {de(q['hsun'], 0)}°<br/>"
-                             f"{de(q['d'], 0)} km {richtung(q['lon'], q['lat'])} of Kiel")))
+                             f"{de(q['d'], 0)} km {richtung(q['lon'], q['lat'])} of {kurz()}")))
     if e.get("bester"):
         b = e["bester"]
         tl, z2 = ortszeit(b["t"])
         out.append(punkt(f"{S.T('Nächster Beobachtungsort', 'Nearest observing site')} {e['name']}", "best",
                          b["lon"], b["lat"],
                          S.T(f"{de(b['lat'], 3)}° N, {de(b['lon'], 3)}° O, {de(b['d'], 0)} km "
-                             f"{richtung(b['lon'], b['lat'])} von Kiel<br/>Mitte {tl:%H:%M:%S} {z2}<br/>"
+                             f"{richtung(b['lon'], b['lat'])} von {kurz()}<br/>Mitte {tl:%H:%M:%S} {z2}<br/>"
                              f"Stern {de(b['hs'], 0)}° hoch, Sonne {de(b['hsun'], 0)}°<br/>{kopf}",
                              f"{de(b['lat'], 3)}° N, {de(b['lon'], 3)}° E, {de(b['d'], 0)} km "
-                             f"{richtung(b['lon'], b['lat'])} of Kiel<br/>mid-event {tl:%H:%M:%S} {z2}<br/>"
+                             f"{richtung(b['lon'], b['lat'])} of {kurz()}<br/>mid-event {tl:%H:%M:%S} {z2}<br/>"
                              f"star {de(b['hs'], 0)}° high, Sun {de(b['hsun'], 0)}°<br/>{kopf}")))
     out.append("</Folder>")
     return out
@@ -119,11 +133,18 @@ def main():
     ap.add_argument("--umkreis", action="store_true")
     ap.add_argument("--alle", action="store_true")
     ap.add_argument("--titel", default=None)
+    ap.add_argument("--jahr", type=int, default=None, help="Jahr fuer den Titel (aus dem Aufruf; sonst aus Ereignissen/Dateiname)")
     ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: AYEAR_LANG oder de)")
+    ap.add_argument("--ort", default=None, help="Standort-ID aus data/orte.json (Standard: deren Standardort)")
     a = ap.parse_args()
     S.setze(a.lang)
+    try:
+        setze_ort(a.ort)
+    except KeyError as f:
+        sys.exit(f"ast_kml.py: {f.args[0]}")
     sicht, bed = lese(a.csv)
-    bed = [e for e in bed if e["v"] <= a.vmax]
+    # Sterne bis vmax; schwaechere nur, wenn die Ereignisliste sie fuehrt (dort kein mag-Schnitt, nur regel())
+    bed = [e for e in bed if e["v"] <= a.vmax or regel(e["h"], e["hs"], e["v"])[0] == "ja"]
     if sicht:                                     # nur Ereignisse des Kalenderjahres (Ortszeit)
         _, bed = auf_jahr(sicht, bed, hauptjahr(sicht))
     wahl = []
@@ -131,25 +152,35 @@ def main():
         if not e["pfad"]:
             continue
         e["bewertung"], e["ok"] = auswerten(e, a.km)
-        if a.alle or (a.umkreis and e["im_umkreis"]) or e["ok"]:
+        # wie ereignisse.py: in Kiel sichtbar (Sternhoehe, Sonnenhoehe, Helligkeit), Abstand quer zur Sichtlinie <= km;
+        # vorher nur Ereignisse mit beobachtbarem Pfadpunkt im Umkreis -> Karte leer, Liste mit 4-10 Pfaden
+        e["liste"] = regel(e["h"], e["hs"], e["v"])[0] == "ja"
+        if a.alle or (a.umkreis and e["im_umkreis"]) or e["ok"] or e["liste"]:
             wahl.append(e)
     wahl.sort(key=lambda e: e["t"])
-    jahr = wahl[0]["t"].year if wahl else ""
+    jahr = a.jahr or (wahl[0]["t"].year if wahl else "")
     if not jahr:                                  # keine Ereignisse: Jahr aus dem Dateinamen (..._2028_...)
         import re
         m = re.search(r"_(\d{4})(?:_|\.)", pathlib.Path(a.out).name)
         jahr = m.group(1) if m else ""
-    titel = a.titel or S.T(f"Sternbedeckungen durch Kleinplaneten {jahr} um Kiel ({de(a.km, 0)} km)",
-                           f"Occultations by minor planets {jahr} around Kiel ({de(a.km, 0)} km)")
+    kn = kurz()
+    titel = a.titel or S.T(f"Sternbedeckungen durch Kleinplaneten {jahr} um {kn} ({de(a.km, 0)} km)",
+                           f"Occultations by minor planets {jahr} around {kn} ({de(a.km, 0)} km)")
+    if S.zeitzone() == "Europe/Berlin":
+        zt = S.T("Zeiten in deutscher Zeit (MEZ/MESZ).", "Times in German local time (CET/CEST).")
+    else:
+        import datetime as dt
+        zr = zonen(int(jahr) if jahr else dt.date.today().year)
+        zt = S.T(f"Zeiten in Ortszeit ({zr}).", f"Times in local time ({zr}).")
     k = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
          f"<name>{escape(titel)}</name>",
          "<description>" + escape(S.T(
              "Schattenpfade aus JPL-Horizons-Bahnen (SPK) und Tycho-2-Sternörtern, gerechnet mit NAIF SPICE. "
-             f"Sterne bis {de(a.vmax)} mag. Grün: Stern mindestens 10° hoch und Sonne mindestens 12° unter dem Horizont. "
-             "Zeiten in deutscher Zeit (MEZ/MESZ).",
+             f"Sterne bis {de(a.vmax)} mag, dazu alle Ereignisse der Ereignisliste. Grün: Stern mindestens 10° hoch und Sonne mindestens 12° unter dem Horizont. "
+             f"{zt}",
              "Shadow paths from JPL Horizons orbits (SPK) and Tycho-2 star positions, computed with NAIF SPICE. "
-             f"Stars to {de(a.vmax)} mag. Green: star at least 10° high and Sun at least 12° below the horizon. "
-             "Times in German local time (CET/CEST).") + (" " + S.vorbehalt(jahr, "kleinplaneten")).rstrip()) + "</description>",
+             f"Stars to {de(a.vmax)} mag, plus every event in the event list. Green: star at least 10° high and Sun at least 12° below the horizon. "
+             f"{zt}") + (" " + S.vorbehalt(jahr, "kleinplaneten")).rstrip()) + "</description>",
          '<Style id="band_ok"><LineStyle><width>0</width></LineStyle><PolyStyle><color>5530b030</color></PolyStyle></Style>',
          '<Style id="band_nein"><LineStyle><width>0</width></LineStyle><PolyStyle><color>40909090</color></PolyStyle></Style>',
          '<Style id="rand"><LineStyle><color>ff1f6f1f</color><width>1.5</width></LineStyle></Style>',
@@ -161,9 +192,9 @@ def main():
          "</Icon></IconStyle></Style>",
          f'<Style id="ort"><IconStyle><scale>1.0</scale><Icon><href>{ICON}square.png</href></Icon></IconStyle></Style>',
          f"<Folder><name>{S.T('Standort', 'Site')}</name>",
-         punkt("STW Kiel", "ort", *KIEL),
-         linie(S.T(f"Umkreis {de(a.km, 0)} km um Kiel", f"Radius {de(a.km, 0)} km around Kiel"), "kreis",
-               kreis(*KIEL, a.km)),
+         punkt(kurz(), "ort", *pos()),
+         linie(S.T(f"Umkreis {de(a.km, 0)} km um {kn}", f"Radius {de(a.km, 0)} km around {kn}"), "kreis",
+               kreis(*pos(), a.km)),
          "</Folder>"]
     for e in wahl:
         k += ereignis(e, a.km)

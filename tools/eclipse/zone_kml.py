@@ -4,7 +4,7 @@ zone_kml.py <ZONE.csv> <AUSGABE.kml> [--art total|ring] [--titel "..."] [--raste
 
 KML fuer Google My Maps / Google Earth aus der Ausgabe von zone.c:
   Zentralzone (Totalitaet oder Ringphase) als Flaeche, Nord- und Suedgrenze, Linien gleicher Dauer (1-8 min),
-  Zentrallinie, Punkte alle 5 min mit Uhrzeit (UTC/deutsche Zeit MEZ bzw. MESZ), Dauer, Sonnenhoehe und -richtung;
+  Zentrallinie, Punkte alle 5 min mit Uhrzeit (UTC und Zonenzeit des Standorts aus AYEAR_TZ), Dauer, Sonnenhoehe und -richtung;
   mit --raster Linien gleicher Groesse der partiellen Phase und Uhrzeit des Maximums.
 Import in Google My Maps: Neue Karte -> Importieren -> Datei waehlen.
 """
@@ -22,17 +22,17 @@ def de(v, n=1):
     return S.zahl(v, n)
 
 
-def letzter_sonntag(jahr, monat):
-    t = dt.datetime(jahr, monat + 1, 1) - dt.timedelta(days=1) if monat < 12 else dt.datetime(jahr, 12, 31)
-    return t - dt.timedelta(days=(t.weekday() + 1) % 7)
-
-
 def dzeit(t):
-    """UTC -> deutsche Zeit (MEZ/MESZ nach EU-Regel, Wechsel 01:00 UTC am letzten Sonntag im Maerz/Oktober)"""
-    a = letzter_sonntag(t.year, 3) + dt.timedelta(hours=1)
-    e = letzter_sonntag(t.year, 10) + dt.timedelta(hours=1)
-    return ((t + dt.timedelta(hours=2), S.zone_name("MESZ")) if a <= t < e
-            else (t + dt.timedelta(hours=1), S.zone_name("MEZ")))
+    """UTC -> gesetzliche Zeit der Standortzone (AYEAR_TZ, Standard Europe/Berlin) und Kuerzel"""
+    return S.ortszeit(t)
+
+
+def zeit_wort():
+    """Bezeichnung der Zonenzeit fuer die Beschreibung (deutsch, englisch)"""
+    if S.zeitzone() == "Europe/Berlin":
+        return "deutscher Zeit", "Central European time"
+    k = S.ort_name(kurz=True)
+    return f"Ortszeit von {k}", f"{k} local time"
 
 
 def mmss(s):
@@ -76,6 +76,58 @@ def coords(pts):
     return " ".join(f"{p[1]:.5f},{p[2]:.5f},0" for p in pts)
 
 
+# Webkarten (Leaflet, OSM, Google My Maps) nutzen die Mercatorprojektion bis 85,05 Grad Breite; was darueber liegt,
+# zeichnen sie als waagerechte Linie am Kartenrand (Totalitaet 12.8.2026 bis 89 Grad N). Daher Linien und Flaechen
+# bei +-85 Grad kappen; der Polbereich ist ohnehin Packeis.
+BMAX = 85.0
+
+
+def _rand(a, b, g):
+    t = (g - a[1]) / (b[1] - a[1])
+    return (a[0] + t * (b[0] - a[0]), g)
+
+
+def kappe_linie(pts):
+    """(lon, lat)-Folge -> Teilstuecke innerhalb |lat| <= BMAX (mit Randpunkt)"""
+    teile, cur, vor = [], [], None
+    for p in pts:
+        drin = abs(p[1]) <= BMAX
+        if vor is not None and drin != (abs(vor[1]) <= BMAX):
+            g = BMAX if max(vor[1], p[1]) > BMAX else -BMAX
+            cur.append(_rand(vor, p, g))
+            if not drin:
+                teile.append(cur)
+                cur = []
+        if drin:
+            cur.append(p)
+        vor = p
+    if cur:
+        teile.append(cur)
+    return [t for t in teile if len(t) >= 2]
+
+
+def kappe_flaeche(pts):
+    """Polygon (lon, lat) auf |lat| <= BMAX beschneiden (Sutherland-Hodgman an beiden Breitenkreisen)"""
+    for g, innen in ((BMAX, lambda q: q[1] <= BMAX), (-BMAX, lambda q: q[1] >= -BMAX)):
+        aus = []
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            if innen(b):
+                if not innen(a):
+                    aus.append(_rand(a, b, g))
+                aus.append(b)
+            elif innen(a):
+                aus.append(_rand(a, b, g))
+        pts = aus
+        if not pts:
+            return []
+    return pts + [pts[0]] if pts[0] != pts[-1] else pts
+
+
+def kc(pts, n=5):
+    """(lon, lat)-Paare als KML-Koordinaten"""
+    return " ".join(f"{x:.{n}f},{y:.{n}f},0" for x, y in pts)
+
+
 def bedeckung(g, k=1.075):
     """Bedeckter Anteil der Sonnenflaeche bei Groesse g (Sonnenradius 1, Mondradius k)"""
     import math
@@ -116,10 +168,15 @@ def partiell(pfad, k_mond=1.05):
     lats = sorted({p[1] for p in pts})
     g = np.full((len(lats), len(lons)), np.nan)
     tz = np.full((len(lats), len(lons)), np.nan)
+    hz = np.full((len(lats), len(lons)), np.nan)        # Sonnenhoehe im Maximum, nur wo die Finsternis stattfindet
+    sz = np.full((len(lats), len(lons)), np.nan)        # wahre Sonnenzeit des Maximums (h), Auf- oder Untergang
     il = {v: i for i, v in enumerate(lons)}
     ib = {v: i for i, v in enumerate(lats)}
     t_ref = min(p[2] for p in pts.values()).replace(hour=0, minute=0, second=0, microsecond=0)
     for (lo, la), (m, h, t) in pts.items():
+        if m > 0:
+            hz[ib[la], il[lo]] = h
+            sz[ib[la], il[lo]] = (t.hour + t.minute / 60 + lo / 15) % 24
         if h > -0.6:                                     # Sonne (mit Refraktion) ueber dem Horizont
             g[ib[la], il[lo]] = m
             if m > 0:
@@ -135,10 +192,8 @@ def partiell(pfad, k_mond=1.05):
                    f"≈ {round(bedeckung(lev, k_mond) * 100)} % der Fläche bedeckt",
                    f"Magnitude {de(lev, 1)}: {round(lev * 100)} % of the Sun's diameter, "
                    f"≈ {round(bedeckung(lev, k_mond) * 100)} % of its area covered")
-        for sg in segs:
-            if len(sg) < 4:
-                continue
-            c = " ".join(f"{x:.4f},{y:.4f},0" for x, y in sg)
+        for sg in (t for s0 in segs if len(s0) >= 4 for t in kappe_linie([tuple(q) for q in s0])):
+            c = kc(sg, 4)
             out.append(f"<Placemark><name>{escape(name)}</name><styleUrl>#part</styleUrl><LineString>"
                        f"<tessellate>1</tessellate><coordinates>{c}</coordinates></LineString></Placemark>")
             for x, y in beschriftungsorte(sg):
@@ -158,10 +213,8 @@ def partiell(pfad, k_mond=1.05):
         t = t_ref + dt.timedelta(minutes=float(lev))
         lt, zz = dzeit(t)
         name = f"Maximum {lt:%H:%M} {zz} ({t:%H:%M} UTC)"
-        for sg in segs:
-            if len(sg) < 4:
-                continue
-            c = " ".join(f"{x:.4f},{y:.4f},0" for x, y in sg)
+        for sg in (t for s0 in segs if len(s0) >= 4 for t in kappe_linie([tuple(q) for q in s0])):
+            c = kc(sg, 4)
             out.append(f"<Placemark><name>{escape(name)}</name><styleUrl>#zeit</styleUrl><LineString>"
                        f"<tessellate>1</tessellate><coordinates>{c}</coordinates></LineString></Placemark>")
             for x, y in beschriftungsorte(sg):
@@ -169,6 +222,31 @@ def partiell(pfad, k_mond=1.05):
                            f"<description>{escape(name)}</description><styleUrl>#zeitlabel</styleUrl><Point>"
                            f"<coordinates>{x:.4f},{y:.4f},0</coordinates></Point></Placemark>")
     out.append("</Folder>")
+    # Grenze: Maximum genau bei Sonnenauf- bzw. -untergang (jenseits davon ist das Maximum nicht zu sehen)
+    ch = plt.contour(lons, lats, hz, levels=[-0.6])
+    stuecke_h = [t for s0 in ch.allsegs[0] if len(s0) >= 4 for t in kappe_linie([tuple(q) for q in s0])]
+    if stuecke_h:
+        out += ["<Style id=\"horizont_weg\"><LineStyle><color>ff0060d0</color><width>2</width></LineStyle></Style>",
+                S.T("<Folder><name>Partielle Finsternis: Maximum bei Sonnenaufgang bzw. -untergang</name>",
+                    "<Folder><name>Partial eclipse: maximum at sunrise or sunset</name>")]
+        for sg in stuecke_h:
+            x, y = sg[len(sg) // 2]
+            j, i = int(np.argmin([abs(v - y) for v in lats])), int(np.argmin([abs(v - x) for v in lons]))
+            abend = not (sz[j, i] < 12)                   # nan (Rand) -> Untergang
+            name = (S.T("Maximum bei Sonnenuntergang", "Maximum at sunset") if abend
+                    else S.T("Maximum bei Sonnenaufgang", "Maximum at sunrise"))
+            beschr = (S.T("Hier steht die Sonne im Maximum genau am Horizont. Jenseits der Linie ist sie dann "
+                          "schon untergegangen; dort ist nur der Beginn der Finsternis zu sehen.",
+                          "Here the Sun is exactly on the horizon at maximum. Beyond the line it has already set "
+                          "by then; only the start of the eclipse can be seen there.") if abend
+                      else S.T("Hier steht die Sonne im Maximum genau am Horizont. Jenseits der Linie geht sie "
+                               "erst danach auf; dort ist nur das Ende der Finsternis zu sehen.",
+                               "Here the Sun is exactly on the horizon at maximum. Beyond the line it rises only "
+                               "afterwards; only the end of the eclipse can be seen there."))
+            out.append(f"<Placemark><name>{escape(name)}</name><description>{escape(beschr)}</description>"
+                       f"<styleUrl>#horizont_weg</styleUrl><LineString><tessellate>1</tessellate>"
+                       f"<coordinates>{kc(sg, 4)}</coordinates></LineString></Placemark>")
+        out.append("</Folder>")
     plt.close("all")
     return out
 
@@ -198,18 +276,22 @@ def main():
     titel = a.titel or S.T(f"{'Hybride' if hyb else 'Ringförmige' if ring else 'Totale'} Sonnenfinsternis {S.datum_lang(tg)}",
                            f"{'Hybrid' if hyb else 'Annular' if ring else 'Total'} solar eclipse {S.datum_lang(tg)}")
     _, zz0 = dzeit(tg)
+    polar = any(abs(m["lat"]) > BMAX for m in mitte) or any(abs(p[2]) > BMAX for v in linien.values() for p in v)
+    zw_de, zw_en = zeit_wort()
     k = ['<?xml version="1.0" encoding="UTF-8"?>',
          '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
          f"<name>{escape(titel)}</name>",
          "<description>" + escape(S.T(
              f"{ZO} mit Grenzen und Linien gleicher Dauer, gerechnet mit NAIF SPICE (DE442), "
              "Erdorientierung nach IAU 1976/1980. Glatter Mond, Geländehöhe 0: an den Grenzen 1–2 km Reserve "
-             f"einplanen. Zeiten in UTC und deutscher Zeit ({zz0}), die Ortszeit vor Ort weicht meist ab.",
+             f"einplanen. Zeiten in UTC und {zw_de} ({zz0}), die Ortszeit vor Ort weicht meist ab.",
              f"{ZO} with limits and lines of equal duration, computed with NAIF SPICE (DE442), "
              "Earth orientation after IAU 1976/1980. Smooth Moon, terrain height 0: allow a 1–2 km margin at "
-             f"the limits. Times in UTC and Central European time ({zz0}); local time on site usually differs."))
+             f"the limits. Times in UTC and {zw_en} ({zz0}); local time on site usually differs.")
+                + (S.T(f" Jenseits von {de(BMAX, 0)}° Breite nicht gezeichnet (Rand der Webkarten).",
+                       f" Not drawn beyond {de(BMAX, 0)}° latitude (edge of web maps).") if polar else ""))
          + "</description>",
-         '<Style id="zone"><LineStyle><color>ff0000c0</color><width>2</width></LineStyle>'
+         '<Style id="zone"><LineStyle><color>ff0000c0</color><width>0</width></LineStyle>'
          "<PolyStyle><color>400000ff</color></PolyStyle></Style>",
          '<Style id="grenze"><LineStyle><color>ff0000c0</color><width>3</width></LineStyle></Style>',
          '<Style id="dauer"><LineStyle><color>ff2080e0</color><width>1.5</width></LineStyle></Style>',
@@ -226,37 +308,41 @@ def main():
     beide = [i for i in sorted(n) if i in s]
     k.append(f"<Folder><name>{ZO}</name>")
     for seg in stuecke([n[i] for i in beide]):
-        poly = seg + [s[p[0]] for p in reversed(seg)] + [seg[0]]
+        poly = kappe_flaeche([(p[1], p[2]) for p in seg + [s[p[0]] for p in reversed(seg)]])
+        if len(poly) < 4:
+            continue
         k.append(f'<Placemark><name>{ZO}</name><styleUrl>#zone</styleUrl><Polygon><outerBoundaryIs>'
-                 f"<LinearRing><coordinates>{coords(poly)}</coordinates></LinearRing></outerBoundaryIs></Polygon>"
+                 f"<LinearRing><coordinates>{kc(poly)}</coordinates></LinearRing></outerBoundaryIs></Polygon>"
                  "</Placemark>")
     for seite, name in (("N", S.T("Nordgrenze der", "Northern limit of")), ("S", S.T("Südgrenze der", "Southern limit of"))):
-        for seg in stuecke(linien.get(("grenze", seite), [])):
+        for seg in (t for s0 in stuecke(linien.get(("grenze", seite), []))
+                    for t in kappe_linie([(p[1], p[2]) for p in s0])):
             k.append(f"<Placemark><name>{name} {PH}</name><styleUrl>#grenze</styleUrl>"
-                     f"<LineString><tessellate>1</tessellate><coordinates>{coords(seg)}</coordinates></LineString>"
+                     f"<LineString><tessellate>1</tessellate><coordinates>{kc(seg)}</coordinates></LineString>"
                      "</Placemark>")
     k.append(f"</Folder><Folder><name>{S.T('Dauer der', 'Duration of')} {PH}</name>")
     for sek in ("60", "120", "180", "240", "300", "360", "420", "480"):
         for seite in ("N", "S"):
-            for seg in stuecke(linien.get((sek, seite), [])):
-                if len(seg) < 2:
-                    continue
+            for seg in (t for s0 in stuecke(linien.get((sek, seite), []))
+                        for t in kappe_linie([(p[1], p[2]) for p in s0])):
                 nord = S.T("Nord", "north") if seite == "N" else S.T("Süd", "south")
                 k.append(f"<Placemark><name>{int(sek) // 60} min {S.T('', 'of ')}{PH} ({nord})"
                          f"</name><styleUrl>#dauer</styleUrl><LineString><tessellate>1</tessellate>"
-                         f"<coordinates>{coords(seg)}</coordinates></LineString></Placemark>")
-                for x, y in beschriftungsorte([(p[1], p[2]) for p in seg], 12.0):
+                         f"<coordinates>{kc(seg)}</coordinates></LineString></Placemark>")
+                for x, y in beschriftungsorte(seg, 12.0):
                     k.append(f"<Placemark><name>{int(sek) // 60} min</name><description>"
                              f"{S.T('Linie gleicher Dauer', 'Line of equal duration')}: "
                              f"{int(sek) // 60} min {S.T('', 'of ')}{PH}</description><styleUrl>#dauerlabel</styleUrl><Point>"
                              f"<coordinates>{x:.5f},{y:.5f},0</coordinates></Point></Placemark>")
     zl = S.T("Zentrallinie", "Central line")
     k.append(f"</Folder><Folder><name>{zl}</name>")
-    k.append(f"<Placemark><name>{zl}</name><styleUrl>#mitte</styleUrl><LineString><tessellate>1</tessellate>"
-             f"<coordinates>{' '.join(f'{m['lon']:.5f},{m['lat']:.5f},0' for m in mitte)}</coordinates>"
-             "</LineString></Placemark>")
+    for seg in kappe_linie([(m["lon"], m["lat"]) for m in mitte]):
+        k.append(f"<Placemark><name>{zl}</name><styleUrl>#mitte</styleUrl><LineString><tessellate>1</tessellate>"
+                 f"<coordinates>{kc(seg)}</coordinates></LineString></Placemark>")
     letzte = None
     for m in mitte:
+        if abs(m["lat"]) > BMAX and m is not gr:          # Webkarte reicht nur bis 85 Grad
+            continue
         if m is not gr and letzte and (m["t"] - letzte).total_seconds() < 300 - 1:
             continue
         if m is not gr:

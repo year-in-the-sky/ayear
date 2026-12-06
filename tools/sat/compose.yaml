@@ -1,0 +1,21 @@
+# Satelliten-Ueberfluege fuer year-in-the-sky.github.io/sat/ (Projekt "sat", keine Ports)
+name: sat
+services:
+  sat:
+    build: .
+    image: sat-local:1
+    container_name: sat
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      SAT_REPO: ${SAT_REPO:-}
+    volumes:
+      - ./daten:/daten
+      - ./schluessel:/schluessel:ro
+    mem_limit: 1g
+    cpus: 2
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

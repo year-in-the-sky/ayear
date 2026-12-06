@@ -11,6 +11,7 @@ Beispiel:
 import argparse
 import csv
 import datetime as dt
+import functools
 import pathlib
 import sys
 
@@ -26,25 +27,52 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import 
 UTC = dt.timezone.utc
 
 
-def last_sunday(year: int, month: int) -> dt.date:
-    d = dt.date(year, month + 1, 1) - dt.timedelta(days=1)
-    return d - dt.timedelta(days=(d.weekday() + 1) % 7)
+def is_ortszone(zone: str) -> bool:
+    """True: Zeitzone des Standorts (AYEAR_TZ, z. B. 'ort'); False: fester Offset wie '+1'."""
+    try:
+        float(zone)
+        return False
+    except ValueError:
+        return True
 
 
-def is_mez(zone: str) -> bool:
-    return zone.upper() in ("MEZ", "CET", "EU")
+@functools.lru_cache(maxsize=None)
+def normal_stunden(year: int) -> float:
+    """Versatz der Normalzeit (Winterzeit) des Standorts in Stunden, z. B. 1.0 fuer MEZ."""
+    return S.normalzeit(year)[0].total_seconds() / 3600
 
 
 def offset_hours(t_utc: dt.datetime, zone: str) -> float:
-    """Offset der Kurven in Stunden. 'MEZ': Kurven in MEZ (UTC+1) ohne Spruenge; die Sommerzeit
-    zeigt der Chart als graues Band mit eigener MESZ-Achse rechts. Sonst feste Zahl wie '+1'."""
-    return 1.0 if is_mez(zone) else float(zone)
+    """Offset der Kurven in Stunden. Ortszone: Kurven in Normalzeit des Standorts ohne Spruenge; die
+    Sommerzeit zeigt der Chart als graues Band mit eigener Achse rechts. Sonst feste Zahl wie '+1'."""
+    return normal_stunden(t_utc.year) if is_ortszone(zone) else float(zone)
 
 
-def dst_period(year: int):
-    """EU-Sommerzeit: letzter Sonntag im Maerz bis letzter Sonntag im Oktober, jeweils 01:00 UTC."""
-    return (dt.datetime.combine(last_sunday(year, 3), dt.time(1)),
-            dt.datetime.combine(last_sunday(year, 10), dt.time(1)))
+def dst_periods(year: int):
+    """Abschnitte des Jahres (UTC, naiv), in denen die gesetzliche Zeit des Standorts von der Normalzeit
+    abweicht; stundenweise aus S.ortszeit, ohne eigene Regel (Suedhalbkugel: zwei Abschnitte)."""
+    norm = S.normalzeit(year)[0]
+    t, ende = dt.datetime(year, 1, 1), dt.datetime(year + 1, 1, 1)
+    perioden, beginn = [], None
+    while t < ende:
+        lo, _ = S.ortszeit(t)
+        sommer = lo - t != norm
+        if sommer and beginn is None:
+            beginn = t
+        elif not sommer and beginn is not None:
+            perioden.append((beginn, t))
+            beginn = None
+        t += dt.timedelta(hours=1)
+    if beginn is not None:
+        perioden.append((beginn, ende))
+    return perioden
+
+
+def uhr(h):
+    """Achswert in Stunden -> ' 5:00' bzw. ' 5:30' (halbe Stunden bei krummen Versaetzen)"""
+    h %= 24
+    m = int(round((h - int(h)) * 60))
+    return f"{int(h):2d}:{m:02d}"
 
 
 def read_csv(path):
@@ -160,7 +188,7 @@ def series(times, year, zone, pivot):
     last = None
     for t in sorted(times):
         loc, h = local_y(t, zone, pivot)
-        day = loc.date()
+        day = night_of(loc, h)     # Abenddatum: kein Sprung um Mitternacht
         if not (dt.date(year, 1, 1) <= day <= dt.date(year + 1, 1, 1)):
             continue
         x = day_x(day)
@@ -255,11 +283,12 @@ def main():
     ap.add_argument("csv")
     ap.add_argument("--year", type=int, required=True)
     ap.add_argument("--out", required=True, help="PDF/PNG/SVG")
-    ap.add_argument("--zone", default="MEZ",
-                    help="MEZ: Kurven in MEZ, Sommerzeit grau mit MESZ-Achse rechts; oder fester Offset, z. B. +1")
+    ap.add_argument("--zone", default="ort",
+                    help="ort: Kurven in Normalzeit der Standortzone (AYEAR_TZ), Sommerzeit grau mit eigener "
+                         "Achse rechts; oder fester Offset, z. B. +1")
     ap.add_argument("--ymin", type=float, default=15.75, help="untere Achsgrenze, Stunde (Standard 15.75 = 15:45)")
     ap.add_argument("--ymax", type=float, default=33, help="obere Achsgrenze, Stunde > 24 = naechster Tag (Standard 33 = 9:00)")
-    ap.add_argument("--site", default="STW Kiel", help="Standort-Text fuer die Achse")
+    ap.add_argument("--site", default=None, help="Standort-Text fuer die Achse (Standard: S.ort_name())")
     ap.add_argument("--title", default=None)
     ap.add_argument("--grid", default=None, help="Hoehenraster von visibility --grid fuer Hoehenlinien")
     ap.add_argument("--contour-step", type=float, default=5, help="Abstand der Hoehenlinien in Grad (Standard 5)")
@@ -268,6 +297,7 @@ def main():
     ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache der Beschriftung (Standard de)")
     a = ap.parse_args()
     S.setze(a.lang)
+    a.site = a.site or S.ort_name()
     if a.sun_horizon is None:
         a.sun_horizon = a.horizon
 
@@ -293,8 +323,10 @@ def main():
     # Beobachtungsfenster farbig hinterlegt: Objekt ueber, Sonne unter dem Horizont
     fill = {"abend": ("#4a6cff", S.T("Sichtbarkeit abends", "evening visibility")),
             "morgen": ("#2fbf2f", S.T("Sichtbarkeit morgens", "morning visibility")),
-            "nacht": ("#9a7fd1", S.T("Sichtbarkeit ganze Nacht / nachts", "all-night / night visibility")),
-            "mitte": ("#9a7fd1", S.T("Sichtbarkeit ganze Nacht / nachts", "all-night / night visibility"))}
+            "nacht": ("#9a7fd1", S.T("Sichtbarkeit die ganze Nacht oder mitten in der Nacht",
+                                     "visibility all night or in the middle of the night")),
+            "mitte": ("#9a7fd1", S.T("Sichtbarkeit die ganze Nacht oder mitten in der Nacht",
+                                     "visibility all night or in the middle of the night"))}
     benannt = set()                     # jede Legendenzeile nur einmal und nur, wenn etwas gezeichnet ist
     for art in ("abend", "morgen", "nacht", "mitte"):
         if art not in win:
@@ -320,7 +352,9 @@ def main():
         if art == "nacht" and fill["nacht"][1] not in benannt:
             # violette Markierung erklaeren, auch wenn keine Ganznacht-Flaeche gezeichnet ist
             ax.plot([], [], color=color, linewidth=2.2, marker="o", markersize=4,
-                    label=S.T("beste Nacht um die Opposition", "best night around opposition"))
+                    label=(S.T("beste Nacht um die Opposition", "best night around opposition")
+                           if obj not in ("MERCURY", "VENUS") else
+                           S.T("beste Nacht der Sichtbarkeitsperiode", "best night of the apparition")))
             benannt.add(fill["nacht"][1])
         h, m = divmod(int(round(minuten)), 60)
         tag = S.datum(night, jahr=False)
@@ -356,28 +390,53 @@ def main():
     ticks = [h for h in range(int(np.ceil(a.ymin)), int(np.floor(a.ymax)) + 1)]
     ax.set_yticks(ticks)
     ax.set_yticklabels([f"{h % 24:2d}:00" for h in ticks])
-    if is_mez(a.zone):
-        # Sommerzeit: graues Band, rechte Achse in MESZ (= MEZ + 1 h)
-        beginn, ende = dst_period(a.year)
-        ax.axvspan(beginn, ende, color="0.92", zorder=0, linewidth=0)
-        ax.text(beginn + (ende - beginn) / 2, a.ymin + 0.15,
-                S.T("Sommerzeit (MESZ, rechte Achse)", "summer time (CEST, right axis)"),
-                ha="center", va="bottom", fontsize=8, color="0.45")
-        sec = ax.secondary_yaxis("right", functions=(lambda y: y + 1, lambda y: y - 1))
-        sec.set_yticks([h + 1 for h in ticks])
-        sec.set_yticklabels([f"{(h + 1) % 24:2d}:00" for h in ticks])
-        sec.tick_params(direction="in")
-        sec.set_ylabel(f"{S.zone_name('MESZ')} (UTC+2)")
-        zone_txt = f"{S.zone_name('MEZ')}, UTC+1"
+    rechts = False                      # rechte Achse mit Sommerzeit gezeichnet
+    if is_ortszone(a.zone):
+        norm, norm_k = S.normalzeit(a.year)
+        zone_txt = f"{norm_k}, {S.versatz_text(norm)}"
+        som = S.sommerzeit(a.year)
+        perioden = dst_periods(a.year) if som else []
+        if perioden:
+            # Sommerzeit: graues Band, rechte Achse in Sommerzeit (= Normalzeit + d)
+            som_td, som_k = som
+            d = (som_td - norm).total_seconds() / 3600
+            for beginn, ende in perioden:
+                ax.axvspan(beginn, ende, color="0.92", zorder=0, linewidth=0)
+            beginn, ende = max(perioden, key=lambda p: p[1] - p[0])
+            ax.text(beginn + (ende - beginn) / 2, a.ymin + 0.15,
+                    S.T(f"Sommerzeit ({som_k}, rechte Achse)", f"summer time ({som_k}, right axis)"),
+                    ha="center", va="bottom", fontsize=8, color="0.45")
+            sec = ax.secondary_yaxis("right", functions=(lambda y: y + d, lambda y: y - d))
+            sec.set_yticks([h + d for h in ticks])
+            sec.set_yticklabels([uhr(h + d) for h in ticks])
+            sec.tick_params(direction="in")
+            sec.set_ylabel(f"{som_k} ({S.versatz_text(som_td)})")
+            rechts = True
     else:
         zone_txt = f"UTC{float(a.zone):+g}"
     ax.set_ylabel(S.T(f"Uhrzeit ({zone_txt}) in {a.site}", f"time ({zone_txt}) at {a.site}"))
-    ax.set_xlabel(S.T("Datum", "date"))
+    ax.set_xlabel(S.T("Datum des Abends (Zeiten nach Mitternacht gehören zum Folgetag)",
+                      "date of the evening (times after midnight belong to the next day)"))
     ax.set_title(a.title or S.T(f"Sichtbarkeit {name(obj)}", f"{name(obj)} visibility"))
     ax.text(1.0, -0.06, str(a.year), transform=ax.transAxes, ha="right", va="top")
-    ax.tick_params(direction="in", top=True, right=not is_mez(a.zone))
+    ax.tick_params(direction="in", top=True, right=not rechts)
     # Legende unter dem Diagramm: bei aeusseren Planeten ist die Nachtmitte belegt
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.09), fontsize=8, frameon=False, ncol=4)
+    leg = ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.09), fontsize=8, frameon=False, ncol=4)
+    # Definition der Flaechen und Linien (unter der Legende)
+    fig.canvas.draw()
+    unten = leg.get_window_extent().transformed(ax.transAxes.inverted()).y0
+    hz = f"{a.horizon:.0f}".replace("-", "−")
+    sz = f"{a.sun_horizon:.0f}".replace("-", "−")
+    ax.text(0.5, unten - 0.015, S.T(
+        f"Flächen: {name(obj)} mindestens {hz}° hoch und Sonne unter {sz}° (bürgerliche Dämmerung vorbei). "
+        "Auf- und Untergang mit Refraktion; Sonne: oberer Rand.\n"
+        f"Dünne graue Linien: Höhe von {name(obj)} in Grad. Senkrechter Balken: längstes Fenster der "
+        "Sichtbarkeitsperiode (Punkt: Mitte), daneben Datum, Dauer und größte Höhe.",
+        f"Shaded: {name(obj)} at least {hz}° high and the Sun below {sz}° (end of civil twilight). "
+        "Rise and set with refraction; Sun: upper limb.\n"
+        f"Thin grey lines: altitude of {name(obj)} in degrees. Vertical bar: longest window of the "
+        "apparition (dot: middle), labelled with date, duration and greatest altitude."),
+        transform=ax.transAxes, ha="center", va="top", fontsize=7.5, color="0.35")
     platziere(fig, ax, beschriftungen, a.ymin, a.ymax)
     fig.savefig(a.out, bbox_inches="tight")
     print(f"{S.T('geschrieben', 'written')}: {a.out}")

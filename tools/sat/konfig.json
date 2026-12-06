@@ -1,0 +1,60 @@
+{
+  "ort": {"id": "kiel", "name_de": "Kiel", "name_en": "Kiel", "lat": 54.3333, "lon": 10.1803, "hoehe": 20,
+          "tz": "Europe/Berlin"},
+  "orte_url": "https://year-in-the-sky.github.io/himmel/orte.json",
+  "schwellen": {
+    "tage": 10,
+    "min_hoehe": 10.0,
+    "sonne_max": -6.0,
+    "mag_liste": 3.5,
+    "mag_heute": 1.5,
+    "begegnung_grad": 1.0,
+    "transit_radius_km": 100.0,
+    "transit_koerper_min_hoehe": 10.0,
+    "transit_gut_tage": 2.0,
+    "transit_max_tage": 5.0,
+    "gueltig_tage": 3.0
+  },
+  "satelliten": [
+    {"abfrage": {"CATNR": "25544"}, "name": "ISS", "std_mag": -1.8, "spanne": 0.5},
+    {"abfrage": {"CATNR": "48274"}, "name": "Tiangong", "std_mag": -0.9, "spanne": 0.7},
+    {"abfrage": {"CATNR": "20580"}, "name": "Hubble", "std_mag": 2.2, "spanne": 0.5},
+    {"abfrage": {"NAME": "BLUEWALKER"}, "name_muster": "BLUEWALKER", "std_mag": 2.0, "spanne": 1.5},
+    {"abfrage": {"NAME": "SPACEMOBILE"}, "name_muster": "SPACEMOBILE", "std_mag": 2.0, "spanne": 1.5,
+     "std_mag_ab_nummer": [6, 1.0]}
+  ],
+  "ketten": {
+    "abfrage": {"GROUP": "last-30-days"},
+    "name_beginnt": ["STARLINK"],
+    "min_anzahl": 10,
+    "min_sichtbar": 5,
+    "max_spreizung_min": 10.0,
+    "std_mag": 4.5,
+    "spanne": 1.5
+  },
+  "sterne": [
+    ["Sirius", "Sirius", 101.2818, -16.7277, -1.44],
+    ["Arktur", "Arcturus", 213.9044, 19.1635, -0.05],
+    ["Wega", "Vega", 279.2372, 38.7864, 0.03],
+    ["Kapella", "Capella", 79.1734, 45.9940, 0.08],
+    ["Rigel", "Rigel", 78.6345, -8.2016, 0.18],
+    ["Prokyon", "Procyon", 114.8187, 5.2152, 0.40],
+    ["Beteigeuze", "Betelgeuse", 88.7932, 7.4072, 0.45],
+    ["Atair", "Altair", 297.7010, 8.8720, 0.76],
+    ["Aldebaran", "Aldebaran", 68.9808, 16.5075, 0.87],
+    ["Spika", "Spica", 201.2978, -11.1616, 0.98],
+    ["Antares", "Antares", 247.3518, -26.4322, 1.06],
+    ["Pollux", "Pollux", 116.3223, 28.0258, 1.16],
+    ["Fomalhaut", "Fomalhaut", 344.4163, -29.6238, 1.17],
+    ["Deneb", "Deneb", 310.3580, 45.2804, 1.25],
+    ["Regulus", "Regulus", 152.0906, 11.9673, 1.36],
+    ["Kastor", "Castor", 113.6471, 31.8869, 1.58]
+  ],
+  "planeten": [
+    ["mercury", "Merkur", "Mercury"],
+    ["venus", "Venus", "Venus"],
+    ["mars barycenter", "Mars", "Mars"],
+    ["jupiter barycenter", "Jupiter", "Jupiter"],
+    ["saturn barycenter", "Saturn", "Saturn"]
+  ]
+}

@@ -3,7 +3,7 @@
 occult_karten.py <OCCULT_<SITE>_<JAHR>.csv> <AUSGABE.kml> [--km 300] [--lang de|en]
 
 Bedeckungszonen der Sternbedeckungen durch Planeten aus den pk-Zeilen von occult.c
-(Gitter: Welt 2 Grad, Norddeutschland/Daenemark 0,2 Grad; je Punkt Mitte der Bedeckung, Hoehe von Planet und Sonne).
+(Gitter: Welt 2 Grad, Umgebung des Standorts 0,2 Grad (FEIN); je Punkt Mitte der Bedeckung, Hoehe von Planet und Sonne).
 Als Modul: seiten_karten(pdf, ...) fuer plot_occult.py (je Ereignis eine Seite wie bei den Kleinplaneten:
 Karte des Umkreises, Weltkarte, Bewertung). Als Skript: KML aller Ereignisse, deren Zone den Umkreis beruehrt.
 Beobachtbar heisst wie in plot_occult.sicht(): Planet mindestens 5 Grad hoch, Sonne tief genug fuer die Helligkeit des Sterns.
@@ -24,9 +24,40 @@ sys.path.insert(0, str(hier.parent))
 sys.path.insert(0, str(hier.parent / "asteroids"))
 import sprache as S  # noqa: E402
 from plot_occult import PLANETEN, de, himmel, kiel_txt, lokal, objname, parse, sicht, sonne_max  # noqa: E402
-from plot_asteroids import KIEL, STAEDTE, VERSATZ, kreis, km_ab, ort, richtung  # noqa: E402
+from plot_occult import zonen as zonen_kuerzel  # noqa: E402
+from plot_asteroids import STAEDTE, VERSATZ, europa, kreis, km_ab, ort, richtung  # noqa: E402
 
-FEIN = (2.0, 20.0, 49.5, 59.0)      # Ausschnitt des feinen Gitters (lon0, lon1, lat0, lat1)
+# Standort (Laenge Ost positiv, Breite) aus run_ort.sh, Standard Kiel
+ORT = (float(os.environ.get("AYEAR_ORT_LON") or 10.1803), float(os.environ.get("AYEAR_ORT_LAT") or 54.3333))
+
+
+def fein_box(lon, lat):
+    """Ausschnitt des feinen Gitters wie fein_ausschnitt() in occult.c: Laenge +-9 Grad, Breite +-4,75 Grad um den
+    Standort, Ecken auf 0,2 Grad gerundet; innerhalb 0,5 Grad um Kiel der bisherige Ausschnitt 2..20 / 49,5..59"""
+    if abs(lon - 10.1803) <= 0.5 and abs(lat - 54.3333) <= 0.5:
+        return (2.0, 20.0, 49.5, 59.0)
+    lo0 = math.floor((lon - 9.0) / 0.2 + 0.5) * 0.2
+    la0 = math.floor((lat - 4.75) / 0.2 + 0.5) * 0.2
+    return (lo0, lo0 + 18.0, max(la0, -88.0), min(la0 + 9.5, 88.0))
+
+
+FEIN = fein_box(*ORT)               # Ausschnitt des feinen Gitters (lon0, lon1, lat0, lat1)
+
+
+def box_text():
+    """Ausschnitt des feinen Gitters als Text, z. B. 2–20° O, 49,5–59° N"""
+    def z(v):
+        return de(abs(v), 0 if abs(v - round(v)) < 1e-6 else 1)
+
+    def ow(v):
+        return S.T("O", "E") if v >= 0 else "W"
+
+    def ns(v):
+        return "N" if v >= 0 else "S"
+    lo0, lo1, la0, la1 = FEIN
+    lo = f"{z(lo0)}–{z(lo1)}° {ow(lo1)}" if (lo0 >= 0) == (lo1 >= 0) else f"{z(lo0)}° {ow(lo0)} – {z(lo1)}° {ow(lo1)}"
+    la = f"{z(la0)}–{z(la1)}° {ns(la1)}" if (la0 >= 0) == (la1 >= 0) else f"{z(la0)}° {ns(la0)} – {z(la1)}° {ns(la1)}"
+    return f"{lo}, {la}"
 W = {"g": 2.0, "f": 0.2}
 NE_DIR = None
 ICON = "http://maps.google.com/mapfiles/kml/shapes/"
@@ -44,7 +75,7 @@ def lese_karten(pfad):
                                         v=float(r[4]) if r[4] else None, art=r[0], punkte=[], alle=[],
                                         t1=parse(r[5]) if r[0] == "bed" else None,
                                         t2=parse(r[6]) if r[0] == "bed" else None)
-                if r[0] == "bed":           # Kontakte in Kiel (fuer dieselbe Bewertung wie in der Tabelle)
+                if r[0] == "bed":           # Kontakte am Standort (fuer dieselbe Bewertung wie in der Tabelle)
                     ev[(r[1], r[2])].update(h1=float(r[7]), h2=float(r[8]), s1=float(r[9]), s2=float(r[10]),
                                             r1=r[11], r2=r[12], bel=float(r[15]) if r[15] else None)
             elif r[0] == "pk":
@@ -61,7 +92,7 @@ def lese_karten(pfad):
         if q["rq"] >= 0:
             continue
         q["ok"] = sicht(q["hk"], q["hs"], e["v"], e["planet"]) is not None
-        q["d"] = km_ab(KIEL[0], KIEL[1], lo, la)
+        q["d"] = km_ab(ORT[0], ORT[1], lo, la)
         e["punkte"].append(q)
     return sorted(ev.values(), key=lambda e: e["t"])
 
@@ -78,11 +109,12 @@ def bewerten(e, radius):
     # naechster beobachtbarer Ort auf der ganzen Erde (feines Gitter bevorzugt, wo vorhanden)
     e["bester_welt"] = e["bester"] or (min(welt_ok, key=lambda q: q["d"]) if welt_ok else None)
     p = objname(e["k"])
+    o = S.ort_name(kurz=True)
     if e["bester"]:
         b = e["bester"]
-        wo = (S.T("in Kiel", "in Kiel") if b["d"] < 15 else
-              S.T(f"{de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} von Kiel",
-                  f"{de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} of Kiel"))
+        wo = (f"in {o}" if b["d"] < 15 else
+              S.T(f"{de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} von {o}",
+                  f"{de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} of {o}"))
         return S.T(f"beobachtbar {wo}: {p} {de(b['hk'], 0)}° hoch, Sonne {de(b['hs'], 0)}°",
                    f"observable {wo}: {p} {de(b['hk'], 0)}° high, Sun {de(b['hs'], 0)}°"), True
     if im:
@@ -100,9 +132,9 @@ def bewerten(e, radius):
                   f"zone does not reach the {de(radius, 0)} km radius")
     if welt_ok:
         b = e["bester_welt"]
-        txt += S.T(f"; beobachtbar am nächsten {de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} von Kiel "
+        txt += S.T(f"; beobachtbar am nächsten {de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} von {o} "
                    f"({ort_txt(b)})",
-                   f"; nearest observable {de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} of Kiel ({ort_txt(b)})")
+                   f"; nearest observable {de(b['d'], 0)} km\u00a0{richtung(b['lon'], b['lat'])} of {o} ({ort_txt(b)})")
     else:
         txt += S.T("; nirgends bei dunklem Himmel", "; nowhere against a dark sky")
     return txt, False
@@ -347,6 +379,31 @@ def ne_linien(name):
 _NE = {}
 
 
+def land(ax, box):
+    """Landflaechen (Natural Earth 1:50 Mio., sonst 1:110 Mio.) im Ausschnitt box = (lon0, lon1, lat0, lat1); nur
+    ausserhalb der Europakarte (dort wie bisher nur Kuesten und Grenzen)"""
+    from matplotlib.patches import Polygon as Poly
+    pf = os.path.join(NE_DIR or "", "ne_50m_land.geojson")
+    if not os.path.exists(pf):
+        pf = os.path.join(NE_DIR or "", "ne_110m_land.geojson")
+    if not NE_DIR or not os.path.exists(pf):
+        return
+    with open(pf, encoding="utf-8") as fh:
+        for ft in json.load(fh)["features"]:
+            g = ft["geometry"]
+            for p in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
+                r = p[0]
+                if (max(q[0] for q in r) < box[0] or min(q[0] for q in r) > box[1]
+                        or max(q[1] for q in r) < box[2] or min(q[1] for q in r) > box[3]):
+                    continue
+                ax.add_patch(Poly([(q[0], q[1]) for q in r], closed=True, fc="#f3efe4", ec="none", zorder=0.5))
+
+
+def karten_staedte():
+    """Staedteliste der Karte: Europakarte wie bisher, sonst keine (nur der Standort selbst)"""
+    return STAEDTE if europa() else []
+
+
 def kueste(ax, box=None, grenzen=True):
     for name, farbe, lw in ((("ne_50m_admin_0_boundary_lines_land.geojson", "#b0a898", 0.6),) if grenzen else ()) + \
             (("ne_50m_coastline.geojson", "#5a6b7d", 0.6),):
@@ -361,11 +418,12 @@ def kueste(ax, box=None, grenzen=True):
 
 
 def kontakte_kiel(e):
-    """Ein- und Austritt in Kiel (Ortszeit, Zone geschuetzt vor Umbruch)"""
+    """Ein- und Austritt am Standort (Ortszeit, Zone geschuetzt vor Umbruch)"""
     l1, z1 = lokal(e["t1"])
     l2, _ = lokal(e["t2"])
-    return S.T(f"in Kiel: Eintritt {l1:%H:%M:%S}, Austritt {l2:%H:%M:%S}\u00a0{S.zone_name(z1)}",
-               f"in Kiel: disappearance {l1:%H:%M:%S}, reappearance {l2:%H:%M:%S}\u00a0{S.zone_name(z1)}")
+    o = S.ort_name(kurz=True)
+    return S.T(f"in {o}: Eintritt {l1:%H:%M:%S}, Austritt {l2:%H:%M:%S}\u00a0{S.zone_name(z1)}",
+               f"in {o}: disappearance {l1:%H:%M:%S}, reappearance {l2:%H:%M:%S}\u00a0{S.zone_name(z1)}")
 
 
 def label_ort(segs, box, n_txt=9):
@@ -376,7 +434,7 @@ def label_ort(segs, box, n_txt=9):
     px, py = (lo1 - lo0) / 470.0, (la1 - la0) / 500.0
     wl, hl = n_txt * 2.2 + 3, 7.0                        # halbe Breite/Hoehe der Beschriftung (7,5 pt)
     staedte = []
-    for n, lo, la in STAEDTE:
+    for n, lo, la in karten_staedte() or [(S.ort_name(kurz=True), *ORT)]:     # ohne Staedteliste: nur der Standort
         ox, oy = VERSATZ.get(n, (4, -9))
         wn = len(ort(n)) * 2.1 + 2
         cx = lo + ((ox + wn) if ox >= 0 else (ox - wn)) * px
@@ -433,7 +491,9 @@ def seite_karte(pdf, e, radius, site):
     gruen, grau = "#2ca02c", "#999999"
     # Umkreis, feines Gitter
     ax = fig.add_axes([0.06, 0.07, 0.56, 0.84])
-    kueste(ax, (-5, 30, 44, 64))
+    kueste(ax, (FEIN[0] - 7, FEIN[1] + 10, FEIN[2] - 5.5, FEIN[3] + 5))     # Kiel: -5..30, 44..64
+    if not europa():
+        land(ax, (FEIN[0] - 7, FEIN[1] + 10, FEIN[2] - 5.5, FEIN[3] + 5))
     zone_zeichnen(ax, felder(e, "f"), gruen, grau, 0.35)
     lons_f, lats_f = achsen("f")
     iso = isochronen(e, mit_welt=False)
@@ -444,10 +504,15 @@ def seite_karte(pdf, e, radius, site):
         if m is not None:
             ax.annotate(txt.replace(" ", "\u00a0"), m, fontsize=7.5, color="#7a4b00", ha="center", va="center",
                         zorder=8, bbox=dict(facecolor="white", edgecolor="none", alpha=0.9, pad=0.4))
-    k = kreis(*KIEL, radius)
+    k = kreis(*ORT, radius)
     ax.plot([p[0] for p in k], [p[1] for p in k], color="#1f2f8f", lw=1.0, ls=":", zorder=3)
-    for n, lo, la in STAEDTE:
-        ax.plot(lo, la, "s" if n == "Kiel" else "o", ms=5 if n == "Kiel" else 3, color="#1f2f8f", zorder=5)
+    kd = os.environ.get("AYEAR_ORT_KURZ") or "Kiel"           # deutscher Kurzname wie in STAEDTE
+    if kd not in [n for n, _, _ in karten_staedte()]:         # Standort nicht in der Staedteliste: eigenes Zeichen
+        ax.plot(*ORT, "s", ms=5, color="#1f2f8f", zorder=5)
+        ax.annotate(S.ort_name(kurz=True), ORT, xytext=(4, -9), textcoords="offset points", fontsize=7.5,
+                    color="#1f2f8f", zorder=6, ha="left", bbox=dict(facecolor="white", edgecolor="none", alpha=0.6, pad=0.3))
+    for n, lo, la in karten_staedte():                        # nur die im Ausschnitt erscheinen (Achsen begrenzt)
+        ax.plot(lo, la, "s" if n == kd else "o", ms=5 if n == kd else 3, color="#1f2f8f", zorder=5)
         ax.annotate(ort(n), (lo, la), xytext=VERSATZ.get(n, (4, -9)), textcoords="offset points", fontsize=7.5,
                     color="#1f2f8f", zorder=6, ha="right" if VERSATZ.get(n, (4, 0))[0] < 0 else "left",
                     bbox=dict(facecolor="white", edgecolor="none", alpha=0.6, pad=0.3))
@@ -456,7 +521,7 @@ def seite_karte(pdf, e, radius, site):
         ax.plot(b["lon"], b["lat"], "*", ms=14, color="#d62728", zorder=7)
     ax.set_xlim(lons_f[0], lons_f[-1])        # genau das gerechnete Gitter (oben 58,9 Grad), kein leerer Streifen
     ax.set_ylim(lats_f[0], lats_f[-1])
-    ax.set_aspect(1 / math.cos(math.radians(54.3)))
+    ax.set_aspect(1 / math.cos(math.radians(round(ORT[1], 1))))    # Kiel: 54,3 Grad wie bisher
     ax.grid(True, alpha=0.3)
     ax.set_xlabel(S.T("geogr. Länge [°]", "longitude [°]"))
     ax.set_ylabel(S.T("geogr. Breite [°]", "latitude [°]"))
@@ -469,10 +534,10 @@ def seite_karte(pdf, e, radius, site):
     aw = fig.add_axes([0.66, 0.55, 0.32, 0.32])
     kueste(aw, grenzen=False)
     zone_zeichnen(aw, felder(e, "g"), gruen, grau, 0.45)
-    aw.plot(*KIEL, "s", ms=4, color="#1f2f8f", zorder=5)
+    aw.plot(*ORT, "s", ms=4, color="#1f2f8f", zorder=5)
     if e.get("bester_welt"):
         b = e["bester_welt"]
-        gk = grosskreis(KIEL, (b["lon"], b["lat"]))
+        gk = grosskreis(ORT, (b["lon"], b["lat"]))
         for versatz in (0, 360, -360):    # ueber die Datumsgrenze hinweg auf beiden Seiten zeichnen
             for st in polstuecke(gk):     # am Pol nicht waagerecht am Kartenrand entlang
                 aw.plot([p[0] + versatz for p in st], [p[1] for p in st], color="#d62728", lw=0.8, zorder=4)
@@ -559,7 +624,7 @@ def kml_ereignis(e):
         kopf += "<br/>" + escape(kontakte_kiel(e).replace("\u00a0", " ")) + "<br/>" + escape(kiel_txt(e))
     name = f"{S.datum(lt)} {lt:%H:%M} {S.zone_name(zn)} · {objname(e['k'])} {S.T('bedeckt', 'occults')} {e['obj']}"
     out = [f"<Folder><name>{escape(name)}</name><description><![CDATA[{kopf}]]></description>"]
-    # Zonen als glatte Flaechen: Weltgitter 2 Grad ohne das feine Gebiet um Kiel, dort das 0,2-Grad-Gitter
+    # Zonen als glatte Flaechen: Weltgitter 2 Grad ohne das feine Gebiet um den Standort, dort das 0,2-Grad-Gitter
     box = box_fein()
     hat_fein = any(q["gitter"] == "f" for q in e["alle"])
     for g in ("g", "f"):
@@ -598,10 +663,11 @@ def kml_ereignis(e):
         if b["d"] > 15:
             out.append(f"<Placemark><name>{escape(S.T('Weg zum nächsten Beobachtungsort', 'Way to the nearest observing site'))}"
                        f" ({de(b['d'], 0)} km)</name><styleUrl>#weg</styleUrl><LineString><coordinates>"
-                       f"{coords(grosskreis(KIEL, (b['lon'], b['lat'])))}</coordinates></LineString></Placemark>")
+                       f"{coords(grosskreis(ORT, (b['lon'], b['lat'])))}</coordinates></LineString></Placemark>")
         out.append(f"<Placemark><name>{escape(S.T('Nächster Beobachtungsort', 'Nearest observing site'))}</name>"
                    f"<description><![CDATA[{ort_txt(b)}, {de(b['d'], 0)} km "
-                   + S.T(f"{richtung(b['lon'], b['lat'])} von Kiel", f"{richtung(b['lon'], b['lat'])} of Kiel")
+                   + S.T(f"{richtung(b['lon'], b['lat'])} von {S.ort_name(kurz=True)}",
+                         f"{richtung(b['lon'], b['lat'])} of {S.ort_name(kurz=True)}")
                    + f" ({b['t']:%H:%M} UTC)<br/>"
                    + S.T(f"Mitte {tl:%H:%M} {S.zone_name(z2)}, {objname(e['k'])} {de(b['hk'], 0)}° hoch, "
                          f"Sonne {de(b['hs'], 0)}°",
@@ -626,19 +692,25 @@ def main():
         e["bewertung"], e["ok"] = bewerten(e, a.km)
     wahl = ev                                    # alle Planetenbedeckungen, weltweit
     jahr = ev[0]["t"].year if ev else ""
-    titel_doc = S.T(f"Sternbedeckungen durch Planeten {jahr}, weltweit (fein um Kiel)",
-                    f"Occultations by planets {jahr}, worldwide (detailed around Kiel)")
+    o = S.ort_name(kurz=True)
+    titel_doc = S.T(f"Sternbedeckungen durch Planeten {jahr}, weltweit (fein um {o})",
+                    f"Occultations by planets {jahr}, worldwide (detailed around {o})")
+    zz = zonen_kuerzel(jahr)
+    if S.zeitzone() == "Europe/Berlin":
+        zt = S.T(f"in deutscher Zeit ({zz})", f"in German local time ({zz})")
+    else:
+        zt = S.T(f"in Ortszeit ({zz})", f"in local time ({zz})")
     k = ['<?xml version="1.0" encoding="UTF-8"?>', '<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
          f"<name>{escape(titel_doc)}</name>",
          "<description>" + escape(S.T(
-             "Bedeckungszonen aus NAIF SPICE (DE442) und Sternörtern aus Hipparcos und Tycho-2 (bis 9 mag): weltweit im 2°-Gitter, um Kiel "
-             "(2–20° O, 49,5–59° N) im 0,2°-Gitter. Grün: Planet mindestens 5° hoch und Sonne tief genug für die "
-             "Helligkeit des Sterns. Linien: Mitte der Bedeckung in deutscher Zeit (MEZ/MESZ). Roter Stern "
-             "und rote Linie: nächster Ort zu Kiel, an dem die Bedeckung beobachtbar ist, und der Weg dorthin.",
+             f"Bedeckungszonen aus NAIF SPICE (DE442) und Sternörtern aus Hipparcos und Tycho-2 (bis 9 mag): weltweit im 2°-Gitter, um {o} "
+             f"({box_text()}) im 0,2°-Gitter. Grün: Planet mindestens 5° hoch und Sonne tief genug für die "
+             f"Helligkeit des Sterns. Linien: Mitte der Bedeckung {zt}. Roter Stern "
+             f"und rote Linie: nächster Ort zu {o}, an dem die Bedeckung beobachtbar ist, und der Weg dorthin.",
              "Occultation zones from NAIF SPICE (DE442) and star positions from Hipparcos and Tycho-2 (to 9 mag): worldwide on a 2° grid, "
-             "around Kiel (2–20° E, 49.5–59° N) on a 0.2° grid. Green: planet at least 5° high and Sun low enough "
-             "for the star's brightness. Lines: mid-occultation in German local time (CET/CEST). Red star "
-             "and red line: nearest place to Kiel where the occultation is observable, and the way there.")) + "</description>",
+             f"around {o} ({box_text()}) on a 0.2° grid. Green: planet at least 5° high and Sun low enough "
+             f"for the star's brightness. Lines: mid-occultation {zt}. Red star "
+             f"and red line: nearest place to {o} where the occultation is observable, and the way there.")) + "</description>",
          '<Style id="band_ok"><LineStyle><width>0</width></LineStyle><PolyStyle><color>5530b030</color></PolyStyle></Style>',
          '<Style id="band_nein"><LineStyle><width>0</width></LineStyle><PolyStyle><color>40909090</color></PolyStyle></Style>',
          '<Style id="zeit"><LineStyle><color>ff004b7a</color><width>1.2</width></LineStyle></Style>',
@@ -651,7 +723,7 @@ def main():
          "</Icon></IconStyle></Style>",
          f'<Style id="ort"><IconStyle><scale>1.0</scale><Icon><href>{ICON}square.png</href></Icon></IconStyle></Style>',
          f"<Folder><name>{S.T('Standort', 'Site')}</name>",
-         f"<Placemark><name>STW Kiel</name><styleUrl>#ort</styleUrl><Point><coordinates>{KIEL[0]},{KIEL[1]},0"
+         f"<Placemark><name>{escape(S.ort_name())}</name><styleUrl>#ort</styleUrl><Point><coordinates>{ORT[0]},{ORT[1]},0"
          "</coordinates></Point></Placemark>",
          "</Folder>"]
     for e in wahl:

@@ -154,7 +154,7 @@
     if (e.sicherheit === "vorlaeufig") angaben.appendChild(el("span", {"class": "sat-vorl", text: T.vorl}));
     if (istTransit(e)) {
       if (e.art === "transit_sonne") li.appendChild(el("div", {"class": "sat-warn", text: T.filter}));
-      if (!kurz && e.karte) {
+      if (e.karte) {
         var knopf = el("button", {type: "button", "class": "sat-knopf", text: T.karte});
         var ziel = el("div", {"class": "sat-karte", hidden: ""});
         knopf.addEventListener("click", function () { zeigeKarte(e, ziel); });

@@ -19,7 +19,7 @@
     bis: "to", hoechst: "highest", von: "from", nach: "to", schatten: "fades into Earth's shadow",
     austritt: "appears out of Earth's shadow", vorl: "preliminary", vorSonne: "across the Sun", vorMond: "across the Moon",
     mitte: "centre line {d} km {r} of {o}", inkiel: "{o} is inside the path", breite: "path {b} km wide",
-    dauer: "lasts {s} s", filter: "Sun transit: only with a proper solar filter!", karte: "Map", karteLaden: "Load map",
+    dauer: "lasts {s} s", filter: "Sun transit: only with a proper solar filter!", karte: "Map", karteLaden: "Load map", karteWird: "Loading map …",
     karteHinweis: "The map loads Leaflet and tiles from OpenStreetMap.", karteFehler: "The map could not be loaded.", legende: "Orange band: the transit is visible only inside it. Red line: centre line, where it lasts longest. Blue ring: {o}.",
     kastenInfo: "Passes until tomorrow morning brighter than 1.5 mag (smaller number = brighter); times are start–end of the visible part.", nochmal: "Retry",
     transits24: "Transits in the next 24 hours", osm: "show on OpenStreetMap",
@@ -44,7 +44,7 @@
     austritt: "taucht aus dem Erdschatten auf", vorl: "vorläufig", vorSonne: "vor der Sonne", vorMond: "vor dem Mond",
     mitte: "Mittellinie {d} km {r} von {o}", inkiel: "{o} liegt im Streifen", breite: "Streifen {b} km breit",
     dauer: "Dauer {s} s", filter: "Sonnendurchgang: nur mit geeignetem Sonnenfilter beobachten!", karte: "Karte",
-    karteLaden: "Karte laden", karteHinweis: "Die Karte lädt Leaflet und Kartenkacheln von OpenStreetMap.",
+    karteLaden: "Karte laden", karteWird: "Karte wird geladen …", karteHinweis: "Die Karte lädt Leaflet und Kartenkacheln von OpenStreetMap.",
     karteFehler: "Die Karte konnte nicht geladen werden.", legende: "Oranger Streifen: nur darin ist der Durchgang zu sehen. Rote Linie: Mittellinie, dort dauert er am längsten. Blauer Ring: {o}.",
     kastenInfo: "Überflüge bis morgen früh, heller als 1,5 mag (kleinere Zahl = heller); Zeiten sind Anfang–Ende des sichtbaren Teils.", nochmal: "Nochmal", transits24: "Durchgänge in den nächsten 24 Stunden",
     osm: "auf OpenStreetMap zeigen", an: "zieht {a}° an {z} vorbei", kette1: "Kette aus {n} Satelliten, {m} min lang",
@@ -155,9 +155,9 @@
     if (istTransit(e)) {
       if (e.art === "transit_sonne") li.appendChild(el("div", {"class": "sat-warn", text: T.filter}));
       if (e.karte) {
-        var knopf = el("button", {type: "button", "class": "sat-knopf", text: T.karte});
+        var knopf = el("button", {type: "button", "class": "sat-knopf", "aria-expanded": "false", text: T.karte});
         var ziel = el("div", {"class": "sat-karte", hidden: ""});
-        knopf.addEventListener("click", function () { zeigeKarte(e, ziel); });
+        knopf.addEventListener("click", function () { zeigeKarte(e, ziel, knopf); });
         li.appendChild(el("div", {"class": "sat-aktion"}, [knopf]));
         li.appendChild(ziel);
       }
@@ -363,12 +363,13 @@
     return el("a", {href: "https://www.openstreetmap.org/?mlat=" + p.lat + "&mlon=" + p.lon + "#map=10/" + p.lat + "/" + p.lon,
                     rel: "noopener", text: T.osm});
   }
-  function zeigeKarte(e, ziel) {
-    ziel.hidden = false;
-    ziel.textContent = "";
-    var los = el("button", {type: "button", "class": "sat-knopf", text: T.karteLaden});
-    ziel.appendChild(el("p", {}, [T.karteHinweis + " ", los, " ", osmLink(e)]));
-    los.addEventListener("click", function () {
+  function zeigeKarte(e, ziel, knopf) {
+    // ein Klick genügt: der Knopf ist die Zustimmung, Hinweis auf OpenStreetMap steht unter der Karte
+    if (!ziel.hidden && ziel.firstChild) { ziel.hidden = true; knopf.setAttribute("aria-expanded", "false"); return; }
+    ziel.hidden = false; knopf.setAttribute("aria-expanded", "true");
+    if (ziel.querySelector(".sat-kartenfeld")) return;
+    ziel.textContent = T.karteWird;
+    (function () {
       Promise.all([ladeLeaflet(), geojson || fetch(new URL("transits.geojson", QUELLE).href).then(function (r) { return r.json(); })])
         .then(function (w) {
           geojson = w[1];
@@ -376,6 +377,7 @@
           var box = el("div", {"class": "sat-kartenfeld"});
           ziel.appendChild(box);
           ziel.appendChild(el("p", {"class": "sat-legende", text: ersetze(T.legende, {o: ortName()})}));
+          ziel.appendChild(el("p", {"class": "sat-legende"}, [T.karteHinweis + " ", osmLink(e)]));
           var karte = L.map(box);
           L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
                       {maxZoom: 15, attribution: "© OpenStreetMap"}).addTo(karte);
@@ -390,11 +392,11 @@
         })
         .catch(function () {
           var nochmal = el("button", {type: "button", "class": "sat-knopf", text: T.nochmal});
-          nochmal.addEventListener("click", function () { zeigeKarte(e, ziel); });
+          nochmal.addEventListener("click", function () { ziel.textContent = ""; ziel.hidden = true; zeigeKarte(e, ziel, knopf); });
           ziel.textContent = "";
           ziel.appendChild(el("p", {"class": "sat-kartenfehler"}, [T.karteFehler + " ", nochmal, " ", osmLink(e)]));
         });
-    });
+    })();
   }
 
   // ---- Darstellung

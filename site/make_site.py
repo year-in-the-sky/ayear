@@ -1206,9 +1206,6 @@ def impressum(lang):
     if de:
         text = (f"<h2>Impressum</h2><p>Year in the Sky (Himmelsjahr) ist ein privates, nicht-kommerzielles Projekt "
                 f"für Hobby-Astronomen.</p><p>Verantwortlich: Prof. Thomas Rinder, {haw}, Sternwarte.</p>"
-                "<p>Ich unterrichte numerische Mathematik und Physik. Auf Anfrage rechne ich gern weitere "
-                "Ereignisse und Himmelsdaten, zum Beispiel für andere Standorte, einzelne besondere Ereignisse "
-                "oder Satellitenbahnen.</p>"
                 f"<p>Kontakt: über die Issues des Quellcode-Repositorys, {issues}.</p>"
                 + (f"<p>Wer das Projekt unterstützen möchte: {spendenlink(lang)}.</p>" if SPONSORS else "") +
                 "<h2>Lizenzen</h2>"
@@ -1228,8 +1225,6 @@ def impressum(lang):
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
                 f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
-                "<p>I teach numerical mathematics and physics. On request I am happy to compute further events "
-                "and sky data, for example for other locations, individual special events or satellite orbits.</p>"
                 f"<p>Contact: via the issues of the source code repository, {issues}.</p>"
                 + (f"<p>If you would like to support the project: {spendenlink(lang)}.</p>" if SPONSORS else "") +
                 "<h2>Licences</h2>"

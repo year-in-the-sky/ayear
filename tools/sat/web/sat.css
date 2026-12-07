@@ -100,12 +100,12 @@ h3{margin:1.4rem 0 .3rem;font-size:1.05rem}
 .w-wolke{background:#7d8698}
 .w-mond{background:#d9c76a}
 .w-hell{background:#f2c46d!important}.w-daemm{background:#6f86c4!important}.w-fast{background:#34477d!important}.w-astro{background:#0d1530!important}
-.w-tabelle td.w-klar{background:#1f8a3b;color:#fff}.w-tabelle td.w-teils{background:#e0b53a;color:#2b1f00}.w-tabelle td.w-zu{background:#8a90a0;color:#fff}
+.w-tabelle td.w-klar{background:#1f8a3b;color:#fff}.w-tabelle td.w-teils{background:#e0b53a;color:#2b1f00}.w-tabelle td.w-zu{background:#c0392b;color:#fff}
 .w-tabelle td.w-leer{background:transparent;border:1px dashed var(--rand)}
 .w-tabelle td.w-klar,.w-tabelle td.w-teils,.w-tabelle td.w-zu,.w-note{vertical-align:middle;font-weight:600}
 .w-n5{background:#1f8a3b!important;color:#fff}.w-n4{background:#7cbf6b!important;color:#0d2a0d}
 .w-n3{background:#e0c54a!important;color:#2b2200}.w-n2{background:#e59a52!important;color:#2b1300}.w-n1{background:#c8513f!important;color:#fff}
-.w-note.w-hellzeit{opacity:.4}
+.w-tabelle td.w-note.w-hellzeit{background:var(--flaeche);color:var(--text);border:1px solid var(--rand);font-weight:400}
 .w-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .w-kurz{display:none}
 @media(prefers-color-scheme:dark){
@@ -113,13 +113,16 @@ h3{margin:1.4rem 0 .3rem;font-size:1.05rem}
   .w-gelb{background:#3a2f0e;border-color:#8a6d1c;color:#ffe7a6}
   .w-rot{background:#3d1612;border-color:#8a3a30;color:#ffd2cc}
   .w-wolke{background:#a4adbf}.w-mond{background:#e8d784}
-  .w-tabelle td.w-zu{background:#5c6375}
+  .w-tabelle td.w-zu{background:#a8362a}
   .w-astro{background:#05091a!important}
 }
 @media(max-width:640px){
   .sat-wetter{padding:.2rem .6rem .6rem}
   .w-tabelle{border-spacing:1px 2px;font-size:.72rem}
-  .w-tabelle th[scope=row],.w-tabelle thead th[scope=col]:first-child{width:3.6rem;padding-right:.25rem}
+  .w-tabelle th[scope=row],.w-tabelle thead th[scope=col]:first-child{width:4.4rem;padding-right:.25rem}
   .w-lang{display:none}.w-kurz{display:inline}
   .w-tabelle thead th.w-ungerade{color:transparent}
 }
+.w-legtitel{margin:1rem 0 .2rem;font-size:.95rem}
+.w-legende{margin:.2rem 0 .4rem;padding-left:1.2rem}.w-legende li{margin:.15rem 0;max-width:48rem}
+.w-info+.w-info{margin-top:-.2rem}

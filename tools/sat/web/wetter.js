@@ -8,16 +8,23 @@
     fehler: "The forecast could not be loaded.", alt: "The forecast is out of date and is not shown.",
     keine: "No forecast available at the moment.", unsicher: "uncertain", unsicherTitel: "More than two days ahead: the forecast may still change considerably.",
     dunkel: "Astronomically dark {a}–{b}", keinDunkel: "No astronomical darkness; darkest from {a} to {b}",
-    keinDunkel2: "No astronomical darkness", seeing: "Seeing {s}/5 (estimate)", transp: "Transparency {t}/5",
+    keinDunkel2: "No astronomical darkness", seeing: "seeing {s}/5 (estimate)", transp: "transparency {t}/5",
+    mittelIn: "Typical {a}–{b}: ", mittelNacht: "Typical for the night: ",
     mond: "Moon {p} %", mondNeu: "New Moon", zu: "waxing", ab: "waning", mondGanz: "up all night", mondNie: "not up",
     mondAuf: "rises {a}", mondUnter: "sets {u}", mondVonBis: "up {a}–{u}", stunden: "Hour by hour",
     zeilen: {dunkel: "Darkness", mond: "Moon", hoch: "High clouds", mittel: "Mid clouds", tief: "Low clouds",
-      gesamt: "Overall", seeing: "Seeing", transp: "Transparency"},
-    kurz: {dunkel: "Dark", mond: "Moon", hoch: "High", mittel: "Mid", tief: "Low", gesamt: "Overall", seeing: "Seeing", transp: "Transp."},
-    hell: "daylight", daemm: "twilight", fast: "nautical twilight", nacht: "astronomically dark",
+      gesamt: "Sky clear?", seeing: "Seeing", transp: "Transparency"},
+    kurz: {dunkel: "Dark", mond: "Moon", hoch: "☁ high", mittel: "☁ mid", tief: "☁ low", gesamt: "Clear?", seeing: "Seeing", transp: "Transp."},
+    hell: "light (day or bright twilight)", daemm: "twilight", fast: "nautical twilight", nacht: "astronomically dark",
     klar: "clear", teils: "partly cloudy", bewoelkt: "cloudy", zuHell: "still too bright",
     wolken: "{n} % covered", hoehe: "{h}° above the horizon", unterH: "below the horizon",
-    legende: "Read from left (4 pm) to right (8 am). Darkness: yellow daylight or bright twilight, blue twilight, dark blue astronomically dark. Moon: bar height = altitude above the horizon. Clouds: bar height = share of the sky covered in that layer (high clouds are often thin veils). Overall: green clear, yellow broken clouds, grey cloudy; empty = still too bright to observe. Seeing (steadiness of the air) and transparency (clarity): 5 very good … 1 poor.",
+    legendeTitel: "How to read the hour-by-hour tables",
+    legende: ["Read from left (4 pm) to right (8 am); each column is one hour, “22” means 22:00–23:00.",
+      "Darkness: yellow light (day or bright twilight), blue twilight, dark blue astronomically dark.",
+      "Moon: bar height = altitude above the horizon; empty = the Moon is below the horizon.",
+      "Clouds (☁): bar height = share of the sky covered in that layer, not the height of the clouds. High clouds are often thin veils.",
+      "Sky clear?: clouds only. Green ✓ clear, yellow ~ broken clouds, red ✕ cloudy; dashed = still too bright to observe.",
+      "Seeing (steadiness of the air, for Moon and planets) and transparency (clarity, for faint objects): 5 very good … 1 poor. They only help where the sky is clear. Hours that are still too bright have a white background."],
     ampel: {gruen: "good", gelb: "fair", rot: "poor"}, uhr: "en-GB", heute: "Tonight", nacht2: "Night"
   } : {
     titel: "Beobachtungsnächte in {o}", stand: "Vorhersage vom {z}, alle 3 Stunden neu", laden: "Vorhersage wird geladen …",
@@ -25,16 +32,23 @@
     keine: "Zurzeit keine Vorhersage.", unsicher: "unsicher", unsicherTitel: "Mehr als zwei Tage voraus: Die Vorhersage kann sich noch deutlich ändern.",
     dunkel: "Astronomisch dunkel {a}–{b}", keinDunkel: "Keine astronomische Dunkelheit; am dunkelsten {a}–{b}",
     keinDunkel2: "Keine astronomische Dunkelheit", seeing: "Seeing {s}/5 (Schätzung)", transp: "Transparenz {t}/5",
+    mittelIn: "Typisch {a}–{b}: ", mittelNacht: "Typisch für die Nacht: ",
     mond: "Mond {p} %", mondNeu: "Neumond", zu: "zunehmend", ab: "abnehmend", mondGanz: "die ganze Nacht am Himmel",
     mondNie: "nicht am Himmel", mondAuf: "geht {a} auf", mondUnter: "geht {u} unter", mondVonBis: "am Himmel {a}–{u}",
     stunden: "Stunde für Stunde",
     zeilen: {dunkel: "Dunkelheit", mond: "Mond", hoch: "Hohe Wolken", mittel: "Mittlere Wolken", tief: "Tiefe Wolken",
-      gesamt: "Gesamt", seeing: "Seeing", transp: "Transparenz"},
-    kurz: {dunkel: "Dunkel", mond: "Mond", hoch: "Hoch", mittel: "Mittel", tief: "Tief", gesamt: "Gesamt", seeing: "Seeing", transp: "Transp."},
-    hell: "Tag", daemm: "Dämmerung", fast: "nautische Dämmerung", nacht: "astronomisch dunkel",
+      gesamt: "Himmel frei?", seeing: "Seeing", transp: "Transparenz"},
+    kurz: {dunkel: "Dunkel", mond: "Mond", hoch: "☁ hoch", mittel: "☁ mittel", tief: "☁ tief", gesamt: "Frei?", seeing: "Seeing", transp: "Transp."},
+    hell: "hell (Tag oder helle Dämmerung)", daemm: "Dämmerung", fast: "nautische Dämmerung", nacht: "astronomisch dunkel",
     klar: "klar", teils: "Wolkenlücken", bewoelkt: "bewölkt", zuHell: "noch zu hell",
     wolken: "{n} % bedeckt", hoehe: "{h}° über dem Horizont", unterH: "unter dem Horizont",
-    legende: "Von links (16 Uhr) nach rechts (8 Uhr) lesen. Dunkelheit: gelb Tag oder helle Dämmerung, blau Dämmerung, dunkelblau astronomisch dunkel. Mond: Balkenhöhe = Höhe über dem Horizont. Wolken: Balkenhöhe = bedeckter Anteil des Himmels in dieser Schicht (hohe Wolken sind oft dünne Schleier). Gesamt: grün klar, gelb Lücken, grau bewölkt; leer = noch zu hell zum Beobachten. Seeing (Ruhe der Luft) und Transparenz (Klarheit): 5 sehr gut … 1 schlecht.",
+    legendeTitel: "So liest man die Stundentabellen",
+    legende: ["Von links (16 Uhr) nach rechts (8 Uhr) lesen; jede Spalte ist eine Stunde, „22“ heißt 22 bis 23 Uhr.",
+      "Dunkelheit: gelb hell (Tag oder helle Dämmerung), blau Dämmerung, dunkelblau astronomisch dunkel.",
+      "Mond: Balkenhöhe = Höhe über dem Horizont; leer = der Mond steht unter dem Horizont.",
+      "Wolken (☁): Balkenhöhe = bedeckter Anteil des Himmels in dieser Schicht, nicht die Höhe der Wolken. Hohe Wolken sind oft dünne Schleier.",
+      "Himmel frei?: nur die Wolken. Grün ✓ klar, gelb ~ Lücken, rot ✕ bewölkt; gestrichelt = noch zu hell zum Beobachten.",
+      "Seeing (Ruhe der Luft, für Mond und Planeten) und Transparenz (Klarheit, für lichtschwache Objekte): 5 sehr gut … 1 schlecht. Sie helfen nur, wo der Himmel frei ist. Stunden, die noch zu hell sind, haben weißen Grund."],
     ampel: {gruen: "gut", gelb: "mäßig", rot: "schlecht"}, uhr: "de-DE", heute: "Heute Nacht", nacht2: "Nacht"
   };
   var NBSP = " ";
@@ -116,11 +130,12 @@
       var k = s.himmel === "klar" ? ["w-klar", T.klar, "✓"] : s.himmel === "teils" ? ["w-teils", T.teils, "~"] : ["w-zu", T.bewoelkt, "✕"];
       return el("td", {"class": k[0], title: k[1]}, [el("span", {"aria-hidden": "true"}, [k[2]]), el("span", {"class": "w-sr"}, [k[1]])]);
     }));
+    // noch zu helle Stunden: Zahl in voller Schrift, aber ohne Farbe (zaehlt nicht fuer die Bewertung)
     zeile("seeing", n.stunden.map(function (s) {
-      return el("td", {"class": "w-note w-n" + (s.s || 0) + (s.fenster ? "" : " w-hellzeit")}, [s.s == null ? "–" : String(s.s)]);
+      return el("td", {"class": "w-note " + (s.fenster ? "w-n" + (s.s || 0) : "w-hellzeit")}, [s.s == null ? "–" : String(s.s)]);
     }));
     zeile("transp", n.stunden.map(function (s) {
-      return el("td", {"class": "w-note w-n" + (s.tr || 0) + (s.fenster ? "" : " w-hellzeit")}, [s.tr == null ? "–" : String(s.tr)]);
+      return el("td", {"class": "w-note " + (s.fenster ? "w-n" + (s.tr || 0) : "w-hellzeit")}, [s.tr == null ? "–" : String(s.tr)]);
     }));
     t.appendChild(body);
     return t;
@@ -134,13 +149,15 @@
        el("span", {"class": "w-sr"}, [T.ampel[n.ampel] + ": "]), EN ? n.satz_en : n.satz_de]);
     var kopf = el("h3", {"class": "w-kopf"}, [el("span", {"class": "w-tag"}, [(i === 0 ? T.heute + " · " : "") + tag]), " ", ampel]);
     if (n.unsicher) kopf.appendChild(el("span", {"class": "sat-vorl", title: T.unsicherTitel}, [T.unsicher]));
-    var teile = [dunkelText(n), mondText(n)];
-    if (n.seeing != null) teile.push(ersetze(T.seeing, {s: n.seeing}));
-    if (n.transparenz != null) teile.push(ersetze(T.transp, {t: n.transparenz}));
-    var info = el("p", {"class": "w-info"}, [teile.join(" · ")]);
-    var det = el("details", offen ? {open: ""} : {}, [el("summary", {}, [T.stunden]), el("div", {"class": "w-rollen"}, [tabelle(n)]),
-      el("p", {"class": "sat-legende"}, [T.legende])]);
-    return el("li", {"class": "w-nacht"}, [kopf, info, det]);
+    var info = el("p", {"class": "w-info"}, [dunkelText(n) + " · " + mondText(n)]);
+    // Seeing und Transparenz: Median im besten Abschnitt (aus wetter.py), sonst ueber die dunklen Stunden
+    var werte = [];
+    if (n.seeing != null) werte.push(ersetze(T.seeing, {s: n.seeing}));
+    if (n.transparenz != null) werte.push(ersetze(T.transp, {t: n.transparenz}));
+    var info2 = werte.length ? el("p", {"class": "w-info"}, [(n.beste ? ersetze(T.mittelIn, {a: uhr(n.beste.von), b: uhr(n.beste.bis)})
+      : T.mittelNacht) + werte.join(", ")]) : null;
+    var det = el("details", offen ? {open: ""} : {}, [el("summary", {}, [T.stunden]), el("div", {"class": "w-rollen"}, [tabelle(n)])]);
+    return el("li", {"class": "w-nacht"}, [kopf, info, info2, det]);
   }
   function zeige(ziel, d) {
     ziel.textContent = "";
@@ -155,6 +172,9 @@
     var liste = el("ol", {"class": "w-naechte"});
     naechte.forEach(function (n, i) { liste.appendChild(nachtKarte(n, i, i === 0)); });
     ziel.appendChild(liste);
+    // eine gemeinsame Legende fuer alle Stundentabellen
+    ziel.appendChild(el("h3", {"class": "w-legtitel"}, [T.legendeTitel]));
+    ziel.appendChild(el("ul", {"class": "sat-legende w-legende"}, T.legende.map(function (z) { return el("li", {}, [z]); })));
   }
   function start() {
     var ziel = document.getElementById("sat-wetter");

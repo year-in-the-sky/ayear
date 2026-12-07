@@ -22,7 +22,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib import patheffects  # noqa: E402
 from matplotlib.patches import Circle  # noqa: E402
+
+HALO = [patheffects.withStroke(linewidth=3, foreground="white")]   # Schrift ueber Schatten- und Mondkreisen lesbar
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent)); import sprache as S  # noqa: E402,E702
@@ -218,16 +221,16 @@ def mondbahn(f, png):
             st = stellen(-px, -py)
         x, y = xy(l[7], l[8])
         k.beschr.setze(x, y, f"{namen[c]} {ortszeit(t)[0]:%H:%M}", abstand=r_mond + 3.0, stellen=st, pflicht=True,
-                       fontsize=8, fontweight="bold", color="#262626", zorder=8)
+                       fontsize=8, fontweight="bold", color="#262626", zorder=8, path_effects=HALO)
     # Vorrang 2: Zeitmarken alle 30 min, Uhrzeit bevorzugt auf der schattenabgewandten Seite
     for i in marken:
         k.beschr.setze(bx[i], by[i], f"{ortszeit(zeiten[i])[0]:%H:%M}", abstand=6.0, stellen=stellen(px, py),
-                       fontsize=8, fontweight="bold", color="#1a1a1a", zorder=8)
+                       fontsize=8, fontweight="bold", color="#1a1a1a", zorder=8, path_effects=HALO)
     # Schattenbeschriftung eine halbe Zeile innen am Kreis, an der Stelle im Bild am weitesten von der Bahn
     for rad, farbe, name in ((f1, "#4d4d73", S.T("Halbschatten", "Penumbra")),
                              (f2, "#991a1a", S.T("Kernschatten", "Umbra"))):
         kand = []
-        dr = 7.0 / (e * math.radians(1.0))              # 7 pt in Grad
+        dr = 11.0 / (e * math.radians(1.0))             # 11 pt in Grad: Schrift ganz innerhalb des Kreises
         for gr in range(0, 360, 5):
             wi = math.radians(gr)
             ra_l, de_l = rd((rad - dr) * math.cos(wi), (rad - dr) * math.sin(wi))
@@ -240,7 +243,8 @@ def mondbahn(f, png):
         for abst, x, y in sorted(kand, reverse=True):
             if abst * e < r_mond + 8 or k.beschr.setze(
                     x, y, name, stellen=karten.Beschriftung.MITTIG[:1], weich_ok=True, fontsize=8.5,
-                    style="italic", color=farbe, zorder=8) is not None:
+                    style="italic", color=farbe, zorder=8,
+                    path_effects=HALO) is not None:
                 break
     # Erdschatten zum Maximum (wandert in 4 h um ~0,2 Grad nach Osten); k.scheibe: Kreis in wahrer Groesse
     k.scheibe(ra0 * 15.0, dec0, f1, "none", edgecolor="#6f6f99", lw=1.4, zorder=5)

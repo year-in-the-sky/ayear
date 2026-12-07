@@ -828,8 +828,9 @@
       if (!q.p || !this._drin(q.p, 400)) return;
       const [x, y] = q.p, g = this.g.feld, f = n => n.toFixed(1);
       if (!(this.ansicht === "karte" && w === this.objekt) && this._drin(q.p, 2)) {
-        el("circle", { cx: x, cy: y, r: 12, class: "h-auswahl" }, g);
-        this.boxen.push([x - 13, y - 13, x + 13, y + 13]);
+        const t = this.treffer.find(t => t.n === w), rr = Math.max(12, (t && t.n.startsWith("K:") ? t.r : 0) + 5);
+        el("circle", { cx: x, cy: y, r: rr, class: "h-auswahl" }, g);
+        this.boxen.push([x - rr - 1, y - rr - 1, x + rr + 1, y + rr + 1]);
       }
       const fd = this.fov && this.gesichtsfeld();
       if (!fd) return;
@@ -1235,7 +1236,13 @@
           this._pfad(p, g, h === 0 ? { class: "h-horizontlinie" } : a);
           // Zahl am Hoehenkreis: Horizontansicht an der Bildmitte, ganzer Himmel zwischen S und SW (frei von Richtungslinien)
           if (h > 0 && (this.ansicht === "horizont" ? h % (this.zoomf > 3 ? 5 : 10) === 0 : h % 30 === 0)) {
-            const q = this._p(this.ansicht === "horizont" ? this.lon0 : 202.5, h);
+            // Horizontansicht: am linken Bildrand (in der Mitte steht oft das zentrierte Objekt)
+            let q = this.ansicht === "horizont" ? null : this._p(202.5, h);
+            if (this.ansicht === "horizont") for (let d = 0; d <= 120; d += 0.5) {
+              const r = this._p(this.lon0 - d * (this.spiegeln ? -1 : 1) / Math.max(1, this.zoomf / 4), h);
+              if (!r || r[0] < 6) break;
+              q = r;
+            }
             if (q && this._drin(q, -12)) {
               const t = this._text(q[0] + 3, q[1] - 3, zahl(h, 0, this.sprache) + "°", "h-netztext h-hoehenzahl", "start", false);
               this.boxen.push([q[0] + 2, q[1] - 13, q[0] + 26, q[1] - 1]);

@@ -983,9 +983,10 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
             f'<label>{S_T(lang, "Art", "Type")} <select id="art"><option value="">{S_T(lang, "alle", "all")}</option>'
             f'{arten}</select></label>'
             f'<label>{S_T(lang, "heller als", "brighter than")} <input type="range" id="mag" min="-4" max="14" step="1" '
-            f'value="6"><output id="mag-wert" for="mag">6 mag</output> <small class="leise">'
-            + S_T(lang, "(mag: Helligkeit in Größenklassen, je kleiner, desto heller; bloßes Auge bis etwa 6)",
-                  "(mag: brightness in magnitudes, smaller is brighter; naked eye to about 6)") + '</small></label>'
+            f'value="6"><output id="mag-wert" for="mag">6 mag</output></label>'
+            '<small class="leise" style="flex-basis:100%;margin-top:-.3rem">'
+            + S_T(lang, "mag: Helligkeit in Größenklassen, je kleiner, desto heller; bloßes Auge bis etwa 6 mag",
+                  "mag: brightness in magnitudes, smaller is brighter; naked eye to about 6 mag") + '</small>'
             f'<label><input type="checkbox" id="nurort"> {S_T(lang, f"nur von {t["ortkurz"]} aus sichtbar", f"only visible from {t["ortkurz"]}")}</label>'
             f'<a class="leise" href="{geteilt(tiefe, lang, "impressum/")}#sichtbar">{S_T(lang, "Was heißt sichtbar?", "What counts as visible?")}</a>'
             f'<button type="reset">{S_T(lang, "Zurücksetzen", "Reset")}</button>'

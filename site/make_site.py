@@ -21,7 +21,8 @@ Je Ort (P = "" fuer Kiel, sonst "<ort>/"):
 --ereignisse: Ordner mit ereignisse_<ort>_<J>.json, heute_<ort>_<J>.json, ereignisse_<ort>_<J>_de/en.ics
   (Standard: ERGEBNIS_ORDNER).
 --himmel: bahnen_<J>.json (kompakt) oder daten_<J>.js (alt) fuer die Himmelsansicht (tools/himmel); ohne: vorhandene
-  bleiben. Dazu kommen /sternkatalog.json (data/himmel) und /himmel/orte.json (Kopie von data/orte.json).
+  bleiben. Dazu kommen /sternkatalog.json (data/himmel) und /himmel/orte.json (Kopie von data/orte.json),
+  /himmel/weltorte.json und /himmel/zonenpunkte.json (data/himmel, aus tools/himmel/weltorte_bauen.py).
 Nur Standardbibliothek. Leaflet (build/site/leaflet/, lokal) wird erst auf Klick geladen.
 """
 import argparse
@@ -148,6 +149,10 @@ QUELLEN = [
     ("OpenNGC (Mattia Verga)", "https://github.com/mattiaverga/OpenNGC",
      "Messier-Objekte in der Himmelsansicht", "Messier objects in the sky view",
      "CC BY-SA 4.0", "CC BY-SA 4.0"),
+    ("GeoNames (cities15000, countryInfo)", "https://www.geonames.org/",
+     "Orte der Himmelsansicht mit Koordinaten, Höhe und Zeitzone; Zeitzone bei freien Koordinaten über die nächste Stadt",
+     "places of the sky view with coordinates, elevation and time zone; time zone for free coordinates from the nearest city",
+     "CC BY 4.0, Daten verändert (Auswahl, deutsche Namen)", "CC BY 4.0, data modified (selection, German names)"),
     ("International Meteor Organization (IMO)", "https://www.imo.net/",
      "Meteorströme (Maximum, Radiant und seine Drift, Zenitstundenrate)",
      "meteor showers (maximum, radiant and its drift, ZHR)",
@@ -1148,10 +1153,13 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
     andere = "../../himmel/" if lang == "en" else "../en/himmel/"
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "himmel", andere, op="")}'
               f'<h1>{S_T(lang, "Himmel für Ort und Zeit", "Sky for place and time")}</h1><p>' + S_T(
-                  lang, "Freier Standort und Zeit (Ortszeit der gewählten Zone). Ziehen verschiebt, Strg + Mausrad, zwei "
-                        "Finger oder + / − zoomen, Doppelklick setzt zurück.",
-                  "Free location and time (local time of the selected zone). Drag to pan, Ctrl + scroll, pinch or + / − to zoom, "
-                  "double click resets.") + '</p>'
+                  lang, "Ort suchen (über 300 Städte, Sternwarten und Dark-Sky-Orte weltweit) oder Breite und Länge "
+                        "eingeben; die Uhrzeit ist die Ortszeit dort, mit Sommerzeit. Ziehen verschiebt, Strg + Mausrad, "
+                        "zwei Finger oder + / − zoomen, Doppelklick setzt zurück. Die Adresse enthält Ort und Zeit "
+                        "und lässt sich teilen.",
+                  "Search a place (over 300 cities, observatories and dark-sky sites worldwide) or enter latitude and "
+                  "longitude; the time is the local time there, including daylight saving. Drag to pan, Ctrl + scroll, "
+                  "pinch or + / − to zoom, double click resets. The address holds place and time and can be shared.") + '</p>'
               + S_T(lang, f'<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat_url(tiefe, lang)}">Satelliten</a></p>',
                     f'<p>Bright satellite passes over the next days: <a href="{sat_url(tiefe, lang)}">Satellites</a></p>')
               + '</div></header>'
@@ -1159,9 +1167,9 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
               f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
               f'<p class="leise" id="himmel-hinweis">' + S_T(
                   lang, "Daten: Hipparcos, Tycho-2, IAU (Sternbilder, Sternnamen), d3-celestial (Figuren, Milchstraße); "
-                        "Meteorströme IMO; Sonne, Mond, Planeten NAIF SPICE DE442.",
+                        "Meteorströme IMO; Sonne, Mond, Planeten NAIF SPICE DE442; Orte und Zeitzonen GeoNames.",
                   "Data: Hipparcos, Tycho-2, IAU (constellations, star names), d3-celestial (figures, Milky Way); "
-                  "meteor showers IMO; Sun, Moon, planets NAIF SPICE DE442.") + '</p></main>' + fusszeile(t, lang, tiefe))
+                  "meteor showers IMO; Sun, Moon, planets NAIF SPICE DE442; places and time zones GeoNames.") + '</p></main>' + fusszeile(t, lang, tiefe))
     hw = HIER.parent / "tools" / "himmel" / "web"
     hv = {n: hashlib.md5((hw / n).read_bytes()).hexdigest()[:8] if (hw / n).exists() else "0"
           for n in ("himmel.js", "himmel.css")}
@@ -1171,15 +1179,18 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
   const W = '{w(tiefe)}', H = HimmelAnsicht;
   const bahnen = {json.dumps(sorted(jahre_bahnen))}, alt = {json.dumps(sorted(jahre_daten))};
   const naechstes = (j, js) => js.includes(j) ? j : js.reduce((a, b) => Math.abs(b - j) < Math.abs(a - j) ? b : a, js[0]);
-  const orte = await fetch(W + 'himmel/orte.json').then(r => r.json()).catch(() => null);
-  const opt = H.ausAdresse(location.search, orte);
+  // Ortsliste: orte.json (Standardort, auch fuer den Satelliten-Container) + weltorte.json (Suche)
+  const hol = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [orte0, welt] = await Promise.all([hol(W + 'himmel/orte.json'), hol(W + 'himmel/weltorte.json')]);
+  const orte = welt ? H.orteZusammen(orte0, welt) : orte0;
+  H.zonenUrl = W + 'himmel/zonenpunkte.json';     // Zeitzone fuer freie Koordinaten (naechste Stadt)
+  const opt = await H.zoneErgaenzen(H.ausAdresse(location.search, orte));
   opt.sprache = '{lang}';
   const j = new Date(opt.zeit ?? Date.now()).getUTCFullYear();
   let daten;
   if (bahnen.length) {{                          // kompakt: sternkatalog.json + bahnen_<J>.json
     const jj = naechstes(j, bahnen);
-    daten = await H.laden({{katalog: W + 'sternkatalog.json', bahnen: W + 'himmel/bahnen_' + jj + '.json',
-                            orte: W + 'himmel/orte.json'}});
+    daten = await H.laden({{katalog: W + 'sternkatalog.json', bahnen: W + 'himmel/bahnen_' + jj + '.json'}});
   }} else {{                                       // alt: daten_<J>.js setzt window.HIMMEL_DATEN
     await new Promise((ok, nein) => document.body.append(Object.assign(document.createElement('script'),
       {{src: W + 'himmel/daten_' + naechstes(j, alt) + '.js', onload: ok, onerror: nein}})));
@@ -1187,7 +1198,10 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
   }}
   const h = new H(document.getElementById('himmel'), daten, opt);
   H.steuerung(document.getElementById('steuerung'), h);
+  // Ort und Zeit in der Adresse (teilbar); auch nach der Zonenableitung, die erst nach dem change-Ereignis fertig ist
   const merke = () => history.replaceState(null, '', '?' + h.adresse());
+  let merkT = null;
+  h.beiAenderung = () => {{ clearTimeout(merkT); merkT = setTimeout(merke, 250); }};
   ['pointerup', 'change', 'keyup'].forEach(t => addEventListener(t, () => setTimeout(merke)));
 }})();
 </script>"""
@@ -1436,6 +1450,12 @@ def main():
         shutil.copy2(sk, repo / "sternkatalog.json")
     if a.orte and pathlib.Path(a.orte).exists():
         shutil.copy2(a.orte, repo / "himmel" / "orte.json")
+    # Ortssuche und Zeitzonen der Himmelsansicht (tools/himmel/weltorte_bauen.py, GeoNames); getrennt von orte.json,
+    # die der Satelliten-Container liest
+    for n in ("weltorte.json", "zonenpunkte.json"):
+        q = HIER.parent.parent / "data" / "himmel" / n
+        if q.exists():
+            shutil.copy2(q, repo / "himmel" / n)
     jb = sorted(int(p.stem[7:]) for p in (repo / "himmel").glob("bahnen_*.json"))
     jd = sorted(int(p.stem[6:]) for p in (repo / "himmel").glob("daten_*.js"))
     jh = jb or jd

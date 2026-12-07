@@ -397,6 +397,11 @@ MONDNAME = {"de": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymed", "CALLI
             "en": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymede", "CALLISTO": "Callisto", "TITAN": "Titan",
                    "IAPETUS": "Iapetus", "PHOBOS": "Phobos", "DEIMOS": "Deimos", "RHEA": "Rhea", "TETHYS": "Tethys",
                    "DIONE": "Dione"}}
+# Erklaerung der Helligkeitsangabe am Ende der Mondtexte
+MAG_DE = ("Die Angabe mag ist die Helligkeit in Größenklassen: je kleiner die Zahl, desto heller; das bloße Auge reicht unter "
+          "dunklem Himmel bis etwa 6 mag, ein kleines Teleskop bis 11 bis 12 mag.")
+MAG_EN = ("The unit mag is brightness in magnitudes: the smaller the number, the brighter; the naked eye reaches about 6 mag "
+          "under a dark sky, a small telescope 11 to 12 mag.")
 # Rangfolge fuer den Titel: das Auffaelligste zuerst
 TRAB_VORRANG = ["dsh_i", "mut_ecl", "mut_occ", "sha_i", "sha_e", "tra_i", "tra_e", "ecl_d", "ecl_r", "occ_d", "occ_r"]
 
@@ -465,11 +470,14 @@ def trabant_text(e, lang):
         xs = e["liste"]
         top = min(xs, key=lambda x: TRAB_VORRANG.index(x[1]))
         n = len(xs) - 1
-        kopf = ("Jupitermonde" if de else "Jupiter's moons") if a == "jupiter" else ("Saturnmond Titan" if de else
-                                                                                  "Saturn's moon Titan")
         mehr = ((f" und 1 weiteres Ereignis" if n == 1 else f" und {n} weitere Ereignisse") if de else
                 (" + 1 more event" if n == 1 else f" + {n} more events"))
-        titel = f"{kopf}: {trab_kurz(top, P, lang)}" + (mehr if n else "")
+        kurz = trab_kurz(top, P, lang)
+        if a == "jupiter":
+            titel = ("Jupitermonde: " if de else "Jupiter's moons: ") + kurz
+        else:                                    # Titan steht schon im Kurztext ("Titan vor Saturn")
+            titel = kurz[0].upper() + kurz[1:]
+        titel += mehr if n else ""
         # Zeiten nach Mitternacht mit Datum, damit klar ist, dass sie schon zum naechsten Tag gehoeren
         tag0 = _lokal(xs[0][0]).date()
 
@@ -507,22 +515,24 @@ def trabant_text(e, lang):
         mg = zahl(e["mag"], 1, lang)
         if de:
             titel = f"Iapetus in größter {'westlicher' if west else 'östlicher'} Elongation ({mg} mag)"
-            tx = (f"Saturns Mond Iapetus steht {w}′ {'westlich' if west else 'östlich'} von Saturn. " +
+            tx = (f"Saturns Mond Iapetus steht {w}′ {'westlich' if west else 'östlich'} von Saturn, so weit wie auf "
+                  "seiner ganzen Bahn (größte Elongation); dann ist er am leichtesten zu finden. " +
                   ("Jetzt zeigt er der Erde seine helle Seite und ist mit etwa 10 mag am hellsten; an der östlichen "
                    "Elongation ist er fünfmal schwächer. Teleskop ab etwa 80 mm." if west else
                    "Jetzt zeigt er der Erde seine dunkle Seite und ist mit knapp 12 mag am schwächsten, fünfmal "
                    "schwächer als an der westlichen Elongation. Teleskop ab etwa 150 mm.") +
-                  " Iapetus ist auf einer Hälfte hell wie Schnee und auf der anderen dunkel wie Kohle.")
+                  " Iapetus ist auf einer Hälfte hell wie Schnee und auf der anderen dunkel wie Kohle. " + MAG_DE)
             if e["sicht"] == "nein":
                 tx += f" In {o_} steht Saturn in diesen Nächten nicht hoch genug am dunklen Himmel."
         else:
             titel = f"Iapetus at greatest {'western' if west else 'eastern'} elongation ({mg} mag)"
-            tx = (f"Saturn's moon Iapetus is {w}′ {'west' if west else 'east'} of Saturn. " +
+            tx = (f"Saturn's moon Iapetus is {w}′ {'west' if west else 'east'} of Saturn, as far as anywhere in its "
+                  "orbit (greatest elongation), which makes it easiest to find. " +
                   ("It now turns its bright side to Earth and is at its brightest, about 10 mag; at eastern "
                    "elongation it is five times fainter. Telescope from about 80 mm." if west else
                    "It now turns its dark side to Earth and is at its faintest, almost 12 mag, five times fainter "
                    "than at western elongation. Telescope from about 150 mm.") +
-                  " One half of Iapetus is bright as snow, the other dark as coal.")
+                  " One half of Iapetus is bright as snow, the other dark as coal. " + MAG_EN)
             if e["sicht"] == "nein":
                 tx += f" From {o_}, Saturn is not high enough in a dark sky on these nights."
         return titel, tx
@@ -535,7 +545,8 @@ def trabant_text(e, lang):
                   f"{zahl(pw - r, 0)}″ vom Rand der Marsscheibe; Deimos ({zahl(dm, 1)} mag) bis {zahl(dw, 0)}″. "
                   f"Mars ist rund {_gross(f, lang)}-mal heller als Phobos und überstrahlt beide. Ehrlich gesagt: "
                   "sehr schwierig. Nötig sind ein Teleskop ab etwa 20 cm Öffnung, ruhige Luft und am besten eine "
-                  "Blende im Okular, die Mars abdeckt; am ehesten gelingt Deimos zur Zeit seines größten Abstands.")
+                  "Blende im Okular, die Mars abdeckt; am ehesten gelingt Deimos zur Zeit seines größten Abstands. "
+                  + MAG_DE)
         else:
             titel = "Martian moons Phobos and Deimos at opposition"
             tx = (f"Phobos ({zahl(pm, 1, lang)} mag) gets at most {zahl(pw, 0, lang)}″ from the centre of Mars, "
@@ -543,6 +554,6 @@ def trabant_text(e, lang):
                   f"{zahl(dw, 0, lang)}″. Mars is about {_gross(f, lang)} times brighter than Phobos and drowns both "
                   "in its glare. To be honest: very difficult. You need a telescope of about 20 cm aperture or more, "
                   "steady air and ideally an occulting bar in the eyepiece that hides Mars; Deimos is the better "
-                  "target, at its greatest distance from Mars.")
+                  "target, at its greatest distance from Mars. " + MAG_EN)
         return titel, tx
     raise KeyError(a)

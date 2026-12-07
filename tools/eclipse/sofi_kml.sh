@@ -30,12 +30,20 @@ finsternis() {   # finsternis <typ> <utc>
         echo "   NUR_KML: Zone und Raster vorhanden, nur KML neu"
     else
         "$exe" "$MK" "$utc" 15 > "ZONE_$tag.csv"
-        # Rasterbereich: Ausdehnung der Zentrallinie +- 45 Grad (Halbschatten reicht ~ 3500 km beidseits)
-        local lo0 lo1 la0 la1
-        read -r lo0 lo1 la0 la1 < <(awk -F, '$1=="mitte"{if(n++==0){a=b=$5;c=d=$6}
-            if($5<a)a=$5; if($5>b)b=$5; if($6<c)c=$6; if($6>d)d=$6}
-            END{l0=a-45; l1=b+45; if(l0<-180)l0=-180; if(l1>180)l1=180; b0=c-45; b1=d+45; if(b0<-85)b0=-85; if(b1>85)b1=85;
-                printf "%d %d %d %d\n", l0, l1, b0, b1}' "ZONE_$tag.csv")
+        # Rasterbereich: ganze partielle Zone. Erst ein Grobraster (2 Grad) ueber die ganze Erde, dann der Rahmen
+        # aller Punkte mit Groesse > 0 plus 3 Grad Rand (die feinen Groessenlinien laufen so bis zum Zonenrand).
+        local lo0 lo1 la0 la1 grob=() j
+        for ((j = 0; j < P; j++)); do
+            "$exe" "$MK" "$utc" raster 2 -180 180 $(( -84 + j * 168 / P / 2 * 2 )) \
+                $(( j == P - 1 ? 84 : -84 + ((j + 1) * 168 / P / 2 * 2) - 2 )) > "ZONE_${tag}_grob.teil$j" &
+            grob+=($!)
+        done
+        for p in "${grob[@]}"; do wait "$p"; done
+        read -r lo0 lo1 la0 la1 < <(cat "ZONE_${tag}_grob".teil* | awk -F, '$1=="g" && $4+0 > 0 {if(n++==0){a=b=$2;c=d=$3}
+            if($2<a)a=$2; if($2>b)b=$2; if($3<c)c=$3; if($3>d)d=$3}
+            END{l0=a-3; l1=b+3; if(l0<-180)l0=-180; if(l1>180)l1=180; b0=c-3; b1=d+3; if(b0<-89)b0=-89; if(b1>89)b1=89;
+                printf "%d %d %d %d\n", l0, l1, b0, b1}')
+        rm -f "ZONE_${tag}_grob".teil*
         # Breitenstreifen auf dem Gitter: Zeilen r0..r1 je Prozess
         local zeilen pids=() i r0 r1 b0 b1
         zeilen=$(awk -v a="$la0" -v b="$la1" -v w="$W" 'BEGIN{printf "%d", int((b - a) / w + 1e-9) + 1}')

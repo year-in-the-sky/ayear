@@ -9,7 +9,7 @@
  * an der die Mondscheibe die Sonne gerade noch ganz bedeckt (Grenze), und die Stellen mit 1, 2, ... min Dauer.
  * Dauer an einem Ort = C3 - C2 aus topozentrischen Sonnen- und Mondorten (LT+S). Erdorientierung aus erdrot.h
  * (IAU_EARTH weicht ~10 km ab). Mondrandprofil und Gelaendehoehe sind nicht beruecksichtigt (Hoehe 0, glatter
- * Mond mit IAU-Radius): an den Grenzen sind deshalb ~1-2 km Unsicherheit einzuplanen.
+ * Mond, fuer Kern-/Gegenschatten k = 0,2722810 wie NASA/eclipse.c, fuer die partielle Groesse IAU-Radius): an den Grenzen sind deshalb ~1-2 km Unsicherheit einzuplanen.
  */
 #ifdef _WIN32
 #include <io.h>
@@ -22,7 +22,7 @@
 #include "SpiceUsr.h"
 #include "erdrot.h"
 
-static SpiceDouble RE, RP, RM, RS;
+static SpiceDouble RE, RP, RM, RS, RMK;   /* RMK: Mondradius fuer Kern-/Gegenschatten, k = 0,2722810 (NASA) */
 static const double ERAD = 6371.0;
 
 static void pruefe(const char *wo)
@@ -36,7 +36,7 @@ static void pruefe(const char *wo)
 }
 
 typedef struct { double v[3], up[3], nord[3], ost[3]; } Ort;
-typedef struct { double d, rs, rm, h, az; } Lok;
+typedef struct { double d, rs, rm, rk, h, az; } Lok;
 
 static void ort(double lon, double lat, Ort *o)
 {
@@ -57,6 +57,7 @@ static Lok lok(SpiceDouble et, const Ort *o)
     spkcpo_c("MOON", et, "J2000", "OBSERVER", "LT+S", p, "EARTH", "J2000", sm, &lt);
     L.rs = asin(RS / vnorm_c(st));
     L.rm = asin(RM / vnorm_c(sm));
+    L.rk = asin(RMK / vnorm_c(sm));
     L.d = vsep_c(st, sm);
     L.h = 90.0 - vsep_c(up, st) * dpr_c();
     L.az = fmod(atan2(vdot_c(st, os), vdot_c(st, no)) * dpr_c() + 360.0, 360.0);
@@ -97,7 +98,7 @@ static Stelle stelle(double lon, double lat, SpiceDouble tg)
     Stelle S;
     S.tmax = 0.5 * (a + b);
     Lok M = lok(S.tmax, &o);
-    S.g = fabs(M.rm - M.rs) - M.d;            /* total: Mond groesser; ringfoermig: Mond ganz vor der Sonne */
+    S.g = fabs(M.rk - M.rs) - M.d;            /* total: Mond groesser; ringfoermig: Mond ganz vor der Sonne */
     S.h = M.h;
     S.dauer = 0;
     if (S.g > 0) {
@@ -107,7 +108,7 @@ static Stelle stelle(double lon, double lat, SpiceDouble tg)
             while (fabs(ta - ti) > 0.05) {
                 SpiceDouble t = 0.5 * (ti + ta);
                 Lok L = lok(t, &o);
-                if (L.d < fabs(L.rm - L.rs)) ti = t; else ta = t;
+                if (L.d < fabs(L.rk - L.rs)) ti = t; else ta = t;
             }
             t2[k] = 0.5 * (ti + ta);
         }
@@ -161,6 +162,7 @@ int main(int argc, char **argv)
     SpiceDouble r[3];
     bodvrd_c("EARTH", "RADII", 3, &n, r); RE = r[0]; RP = r[2];
     bodvrd_c("MOON", "RADII", 3, &n, r);  RM = r[0];
+    RMK = 0.2722810 * RE;                  /* wie eclipse.c */
     bodvrd_c("SUN", "RADII", 3, &n, r);   RS = r[0];
     pruefe("start");
     SpiceDouble t0;
@@ -178,13 +180,20 @@ int main(int argc, char **argv)
                 ort(lo, la, &o);
                 SpiceDouble tb = t0;
                 double db = 1e9;
-                for (SpiceDouble t = t0 - 4 * 3600.0; t <= t0 + 4 * 3600.0; t += 600.0) {
+                double hb = 0;
+                for (SpiceDouble t = t0 - 4 * 3600.0; t <= t0 + 4 * 3600.0; t += 1200.0) {
                     Lok L = lok(t, &o);
                     double x = L.d - L.rs - L.rm;
-                    if (x < db) { db = x; tb = t; }
+                    if (x < db) { db = x; tb = t; hb = L.h; }
+                }
+                if (db > 0.01) {   /* Abstand > 0,57 Grad: in 10 min (Mond ~0,1 Grad) keine Beruehrung, keine Finsternis */
+                    char u[40];
+                    et2utc_c(tb, "ISOC", 0, 40, u);
+                    printf("g,%.3f,%.3f,%.4f,%.2f,%s\n", lo, la, 0.0, hb, u);
+                    continue;
                 }
                 const double gs = 0.6180339887498949;
-                SpiceDouble a = tb - 600.0, b = tb + 600.0, c = b - gs * (b - a), d = a + gs * (b - a);
+                SpiceDouble a = tb - 1200.0, b = tb + 1200.0, c = b - gs * (b - a), d = a + gs * (b - a);
                 double fc = lok(c, &o).d, fd = lok(d, &o).d;
                 while (b - a > 2.0) {
                     if (fc < fd) { b = d; d = c; fd = fc; c = b - gs * (b - a); fc = lok(c, &o).d; }

@@ -13,8 +13,9 @@ unter `/sat/<ort>/`. Entscheidungen und Begründung stehen in
 | `sat.py` | Rechnung. Bahndaten von CelesTrak, SGP4 als SPK Typ 10 mit NASA/NAIF SPICE (spiceypy), Erdorientierung ITRF93, JPL DE440s. Schreibt `bahnen.json` und `orte.json` sowie je Ort `<ort>/satelliten.json`, `<ort>/ueberfluege.json` und `<ort>/transits.geojson` |
 | `tests/` | `python3 -m unittest discover -s tests` (braucht spiceypy und `SAT_EPH` mit den SPICE-Kernels). Feste Bahndaten vom 6.12.2026 |
 | `konfig.json` | Ersatzort, URL der Ortsliste (`orte_url`), Schwellen, Satellitenliste mit Standardhelligkeiten, helle Sterne, Planeten |
-| `laufen.py` | Taktgeber im Container: täglich 04:15 Europe/Berlin, Nachholen nach Neustart, Veröffentlichen per Force-Push |
-| `web/` | Die Seite `/sat/` (DE und `en/`), `sat.js`, `sat.css` |
+| `wetter.py` | Beobachtungsnächte: holt DWD ICON (Wolken in drei Schichten, Wind und Temperatur auf 850–200 hPa), Sichtweite (Open-Meteo-Modellmix) und CAMS-Aerosol über Open-Meteo, schätzt Seeing 1–5 (Jetstream, Richardson-Zahl zwischen den Druckflächen, Bodenwind) und Transparenz 1–5 (AOD, Feuchte, Sicht), rechnet Dunkelheit und Mond mit SPICE und je Nacht (16–8 Uhr) eine Ampel mit Satz. Schreibt `<ort>/wetter.json`. `--roh-speichern`/`--roh` legen die Antworten ab bzw. lesen sie wieder (Tests ohne Netz) |
+| `laufen.py` | Taktgeber im Container: täglich 04:15 Europe/Berlin, Wetter alle 3 h um hh:40 UTC (1, 4, …, 22 Uhr UTC), Nachholen nach Neustart, Veröffentlichen per Force-Push. `--wetter` rechnet und veröffentlicht nur das Wetter |
+| `web/` | Die Seite `/sat/` (DE und `en/`), `sat.js`, `wetter.js` (Block „Beobachtungsnächte“), `sat.css` |
 | `Dockerfile`, `compose.yaml` | Container `sat` (Projekt `sat`, keine Ports, 1 GB, 2 CPUs) |
 | `known_hosts` | GitHub-Hostschlüssel (ed25519, SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU) |
 

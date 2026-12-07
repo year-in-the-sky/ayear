@@ -27,7 +27,7 @@ import sys
 
 EINGEBAUT = {"id": "KIELSTW", "slug": "kiel", "naif": 399800,
              "name": {"de": "Sternwarte (STW) Kiel", "en": "Kiel observatory (STW)"}, "kurz": {"de": "Kiel", "en": "Kiel"},
-             "titel": {"de": "STW Kiel", "en": "STW Kiel"},
+             "titel": {"de": "Kiel", "en": "Kiel"},
              "region": {"de": "Norddeutschland", "en": "Northern Germany"}, "karte": "europa",
              "lat": 54.3333, "lon": 10.1803, "h": 20.0, "tz": "Europe/Berlin"}
 

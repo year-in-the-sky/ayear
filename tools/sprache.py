@@ -125,7 +125,7 @@ def ort_name(kurz=False, lang=False):
         return os.environ[k + "_EN"]
     if lang and not os.environ.get(k):
         return ort_name()
-    return os.environ.get(k) or ("Kiel" if kurz else "STW Kiel")
+    return os.environ.get(k) or "Kiel"
 
 
 def ort_region():

@@ -164,7 +164,7 @@ def main():
         pfad = o / str(j) / ("en/" if lang == "en" else "") / "interaktiv" / "index.html"
         pfad.parent.mkdir(parents=True, exist_ok=True)
         einb = tuple(z.read_text(encoding="utf-8").replace("</", "<\\/") for z in ziele) if a.eingebettet else None
-        site = a.site or eintrag.get(f"kurz_{lang}") or eintrag.get(f"lang_{lang}") or "STW Kiel"
+        site = a.site or eintrag.get(f"kurz_{lang}") or eintrag.get(f"lang_{lang}") or "Kiel"
         text = seite(lang, j, web_url, himmel_url, site, v, einb, eintrag.get(f"name_{lang}", "Kiel"),
                      eintrag.get("tz", "Europe/Berlin"), extra, "" if standard else f"{eintrag['id']}/")
         if a.eingebettet:            # alles in eine Datei: laeuft per Doppelklick ohne Webserver

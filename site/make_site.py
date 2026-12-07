@@ -658,7 +658,10 @@ def ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe):
     if pdf:
         links.append(f'<li><a href="{pfad}{pdf}">PDF</a></li>')
     if e.get("karte"):
-        k = next((i for i in karten_ids if i.startswith(e["karte"])), None)
+        # "SOFI_2026…" passt als Anfang; "OCCULT_Planeten" steht fuer OCCULT_<ORT>_<J>_Planeten (Anfang und Ende)
+        kopf, _, rest = e["karte"].partition("_")
+        k = next((i for i in karten_ids if i.startswith(e["karte"])), None) or \
+            next((i for i in karten_ids if rest and i.startswith(kopf + "_") and i.endswith("_" + rest)), None)
         if k:
             links.append(f'<li><a href="#karte-{k}">{S_T(lang, "Karte", "Map")}</a></li>')
     if e["sicht"] in ("ja", "nah") and e["typ"] != "mond":
@@ -1143,8 +1146,10 @@ def mond_schema(planet, reihen, monde, lang, art="breit"):
         for k, (u, v, z) in enumerate(r["m"]):
             name = MOND_KURZ[lang][monde[k]]
             if abs(u) > MOND_HALB[planet] - 1.2:      # ausserhalb oder am Rand (Iapetus): Pfeil am Rand
-                rand = L + 12 if u > 0 else W - 12
-                o.append(f'<text x="{rand}" y="{ZH // 2 - 3}" class="ms-mtext ms-m{k}">{"‹" if u > 0 else ""}{name}{"›" if u < 0 else ""}</text>')
+                # in Zeilenmitte buendig am Rand (vorher am unteren Zeilenrand, dicht an der naechsten Zeile)
+                rand, anker = (L + 4, "start") if u > 0 else (W - 4, "end")
+                o.append(f'<text x="{rand}" y="4" class="ms-mtext ms-m{k}" style="text-anchor:{anker}">'
+                         f'{"‹ " if u > 0 else ""}{name}{" ›" if u < 0 else ""}</text>')
                 continue
             if z == "hinter":                         # hinter der Scheibe: nicht zu sehen
                 continue
@@ -1206,6 +1211,9 @@ def mond_legende(lang, planet):
               f'<circle cx="6" cy="6" r="2" class="ms-schatten"/></svg> '
               f'{S_T(lang, "schwarzer Punkt: Schatten eines Mondes auf der Scheibe", "black dot: shadow of a moon on the disk")}</span>',
               f'<span>{S_T(lang, "Fehlt ein Mond, steht er gerade hinter dem Planeten.", "A missing moon is behind the planet at that moment.")}</span>']
+    if planet == "SATURN":
+        teile.append(f'<span><svg width="26" height="14" aria-hidden="true"><text x="1" y="11" class="ms-mtext ms-m4" '
+                     f'style="text-anchor:start;font-size:12px">Ia ›</text></svg> {S_T(lang, "am Rand: Iapetus außerhalb des Bildes, in Pfeilrichtung", "at the edge: Iapetus outside the frame, in the direction of the arrow")}</span>')
     return '<p class="ms-legende">' + "".join(teile) + '</p>'
 
 
@@ -1275,7 +1283,16 @@ def mondseite(j, lang, M, K, tz):
         h.append('</section>')
     # Hinweise: Iapetus, Titan, Marsmonde aus dem Ereigniskatalog
     ev = [e for e in (K or {}).get("ereignisse", []) if e["typ"] == "trab" and e["art"] not in ("jupiter",)]
-    h.append(f'<section aria-labelledby="h-hinweise" id="hinweise"><h2 id="h-hinweise">{S_T(lang, "Hinweise", "Notes")}</h2><ul class="ms-hinweise">')
+    h.append(f'<section aria-labelledby="h-hinweise" id="hinweise"><h2 id="h-hinweise">{S_T(lang, "Hinweise", "Notes")}</h2>'
+             '<p class="leise">' + S_T(
+                 lang, "Größte Elongation: Der Mond steht so weit östlich oder westlich vom Planeten wie auf seiner "
+                       "ganzen Bahn und ist dann am leichtesten zu finden. mag: Helligkeit in Größenklassen; je kleiner "
+                       "die Zahl, desto heller (1 mag Unterschied ist etwa der Faktor 2,5). Das bloße Auge reicht unter "
+                       "dunklem Himmel bis etwa 6 mag, ein Fernglas bis 9 mag, ein kleines Teleskop bis 11 bis 12 mag.",
+                 "Greatest elongation: the moon stands as far east or west of the planet as anywhere in its orbit and is "
+                 "easiest to find then. mag: brightness in magnitudes; the smaller the number, the brighter (1 mag is "
+                 "a factor of about 2.5). Under a dark sky the naked eye reaches about 6 mag, binoculars 9 mag, a small "
+                 "telescope 11 to 12 mag.") + '</p><ul class="ms-hinweise">')
     for e in ev:
         h.append(f'<li><b>{e_(nacht_text(e, lang) or tag_text(dt.datetime.fromisoformat(e["ortszeit"]), lang))}: '
                  f'{e_(e["titel_" + lang])}</b> {e_(sicht_text(e, lang))}<br><small>{e_(e["text_" + lang])}</small></li>')

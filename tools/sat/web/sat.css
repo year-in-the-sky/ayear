@@ -149,3 +149,7 @@ h3{margin:1.4rem 0 .3rem;font-size:1.05rem}
 .w-sw-fuss{font-size:.85rem;color:var(--leise)}
 @media(prefers-color-scheme:dark){.w-sw-warnung{color:#ffd2cc;background:#3d1612;border-color:#8a3a30}}
 .w-sw-kurve line{vector-effect:non-scaling-stroke}
+/* Handy (gebrochenes devicePixelRatio): duenne weisse Naehte zwischen den Kacheln; plus-lighter addiert die
+   Kantenpixel benachbarter Kacheln, Hintergrund in Kartenfarbe fuer aeltere Browser */
+.sat-kartenfeld.leaflet-container{background:#f2efe9}
+.sat-kartenfeld .leaflet-tile-container img.leaflet-tile{mix-blend-mode:plus-lighter}

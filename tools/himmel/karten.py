@@ -10,6 +10,7 @@ karte.objekt, karte.text). Beschriftungen laufen ueber karte.beschr (Beschriftun
 freien von acht Stellen um ihren Punkt gesetzt, sonst weggelassen; Sterne, Linien und Spuren gelten als Hindernis.
 Projektion: stereografisch (winkeltreu), Sterngroesse nach Helligkeit.
 """
+import functools
 import math
 import pathlib
 import sys
@@ -30,6 +31,49 @@ FARBE = {"stern": "#000000", "linie": "#7a9cc6", "grenze": "#b9b9b9", "raster": 
          "horizont": "#6b5d45", "mond": "#7f7f7f", "sonne": "#e69b00"}
 PLANETEN = ("MERKUR", "VENUS", "MARS", "JUPITER", "SATURN", "URANUS", "NEPTUN")
 FARBE["dso"] = "#8a3fa8"                                  # Deep-Sky-Objekte (Symbole und Namen)
+FARBE["milch"] = "#8ea3cc"                                # Milchstrasse (Flaeche, je Stufe dichter)
+FARBE["radiant"] = "#16876a"                              # Radiant eines aktiven Meteorstroms
+
+
+def _galaktisch(ra, dec):
+    """RA/Dec J2000 (Grad) -> galaktische Laenge/Breite (Grad)"""
+    a, d, g = np.radians(np.asarray(ra, float) - 192.85948), np.radians(dec), math.radians(27.12825)
+    b = np.degrees(np.arcsin(np.sin(d) * math.sin(g) + np.cos(d) * math.cos(g) * np.cos(a)))
+    l = 122.93192 - np.degrees(np.arctan2(np.cos(d) * np.sin(a), np.sin(d) * math.cos(g) - np.cos(d) * math.sin(g) * np.cos(a)))
+    return l % 360.0, b
+
+
+@functools.lru_cache(None)
+def _milch_raster(schritt=0.1):
+    """Milchstrasse als Raster in galaktischen Koordinaten (Zellen schritt x schritt Grad): uint8 [l, b] mit der Zahl
+    der Stufen 0 ... 3, in denen die Zelle liegt. Je Stufe Gerade-Ungerade-Regel mit einem Strahl von der Zelle zum
+    galaktischen Nordpol (der sicher draussen liegt): Kanten zaehlen, die die Spalte der Zelle oberhalb kreuzen."""
+    stufen = kataloge.milchstrasse()
+    if not stufen:
+        return None
+    n_l, n_b = round(360 / schritt), round(180 / schritt)
+    bz = -90.0 + (np.arange(n_b) + 0.5) * schritt
+    summe = np.zeros((n_l, n_b), np.uint8)
+    for st in [stufen[i] for i in (0, 2, 4)]:
+        M = np.zeros((n_l, n_b + 1), np.int32)
+        for ring in st:
+            a = np.asarray(ring, float)
+            l, b = _galaktisch(a[:, 0], a[:, 1])
+            for p in range(len(l)):
+                q = (p + 1) % len(l)
+                d = ((l[q] - l[p] + 540.0) % 360.0) - 180.0
+                if d == 0:
+                    continue
+                lo, hi = (l[p], l[p] + d) if d > 0 else (l[p] + d, l[p])
+                for i in range(math.ceil(lo / schritt - 0.5), math.floor(hi / schritt - 0.5) + 1):
+                    lc = (i + 0.5) * schritt
+                    if not (lo <= lc < hi):
+                        continue
+                    bc = b[p] + (b[q] - b[p]) * (lc - l[p]) / d
+                    M[i % n_l, np.searchsorted(bz, bc)] += 1
+        C = np.cumsum(M[:, ::-1], axis=1)[:, ::-1]
+        summe += (C[:, 1:] % 2).astype(np.uint8)
+    return summe
 
 
 def _sp():
@@ -528,6 +572,66 @@ class Karte:
     def text(self, x, y, s, **kw):
         return self.ax.text(x, y, s, transform=self.ax.transAxes, **kw)
 
+    # --- Milchstrasse und Meteor-Radianten
+    def _umkehr(self, x, y):
+        """Kartenpunkt (x, y) -> (lon, lat) im Rahmen (Umkehrung der stereografischen Projektion)"""
+        x = -x if self.spiegeln else x
+        rho = np.hypot(x, y)
+        c = 2.0 * np.arctan(rho / 2.0)
+        b0 = math.radians(self.lat0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            s = np.where(rho > 0, y * np.sin(c) / np.where(rho > 0, rho, 1), 0.0)
+            lat = np.degrees(np.arcsin(np.clip(np.cos(c) * math.sin(b0) + s * math.cos(b0), -1, 1)))
+        lon = self.lon0 + np.degrees(np.arctan2(x * np.sin(c), rho * math.cos(b0) * np.cos(c) - y * math.sin(b0) * np.sin(c)))
+        return lon % 360.0, lat
+
+    def milchstrasse(self, aufloesung=700):
+        """Milchstrasse als weiches Rasterbild unter allem anderen (drei Stufen, d3-celestial/Vieira)"""
+        R = _milch_raster()
+        if R is None:
+            return None
+        x0, x1 = self.ax.get_xlim()
+        y0, y1 = self.ax.get_ylim()
+        nx = aufloesung
+        ny = max(2, int(round(nx * (y1 - y0) / (x1 - x0))))
+        X, Y = np.meshgrid(np.linspace(x0, x1, nx), np.linspace(y0, y1, ny))
+        lon, lat = self._umkehr(X.ravel(), Y.ravel())
+        if self.rahmen == "hor":
+            ra, dec = kern.radec(lon, lat, self.zeit, self.ort)
+        else:
+            ra, dec = lon, lat
+        if self.zeit is not None and not (self.rahmen == "aeq" and self.j2000):   # Datum -> J2000
+            ra, dec = kern.kugel(kern.vektor(ra, dec) @ kern.matrix_datum(float(np.ravel(self.zeit.T)[0])))
+        l, b = _galaktisch(ra, dec)
+        n_l, n_b = R.shape
+        st = R[(l / 360.0 * n_l).astype(int) % n_l, np.clip(((b + 90.0) / 180.0 * n_b).astype(int), 0, n_b - 1)]
+        bild = np.zeros((ny, nx, 4))
+        bild[..., :3] = [int(FARBE["milch"][i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        bild[..., 3] = np.array([0.0, 0.13, 0.24, 0.36])[st].reshape(ny, nx)
+        im = self.ax.imshow(bild, extent=(x0, x1, y0, y1), origin="lower", interpolation="bilinear", zorder=-1,
+                            aspect="auto")
+        self.ax.set_xlim(x0, x1)
+        self.ax.set_ylim(y0, y1)
+        self._clip(im)
+        return bool(st.any())
+
+    def radianten(self, datum):
+        """Radianten der am Datum (datetime UTC) aktiven grossen Meteorstroeme (IMO, mit Drift) eintragen"""
+        sp = _sp()
+        for m in kataloge.meteore(datum.year) + [a for a in kataloge.ausbrueche() if a["jahr"] == datum.year]:
+            r = kataloge.radiant(m, datum)
+            if r is None:
+                continue
+            ra, dec = self._nach_karte([r[0]], [r[1]])
+            name = m["en" if sp == "en" else "de"]
+            x, y, ok = self.radec(ra, dec)
+            if not (ok[0] and self.im_bild(x, y)[0]):
+                continue
+            self._clip(self.ax.scatter(x, y, s=81, c=FARBE["radiant"], marker=(8, 2, 0), linewidths=1.1, zorder=7))
+            self.beschr.hindernis_punkte(x, y, 5.0)
+            self.beschr.setze(x[0], y[0], S.T(f"Radiant {name}", f"{name} radiant"), abstand=6.0, pflicht=True,
+                              fontsize=7.5, color=FARBE["radiant"], fontweight="bold")
+
     def helligkeitsskala(self, werte=None, ort=(0.015, 0.015)):
         """kleine Legende der Sterngroessen unten links"""
         vmax = self._vmax
@@ -679,6 +783,7 @@ def aufsuchkarte(ax, ra, dec, zeiten, titel=None, marken=None, vmax=None, breite
     xr = r_stereo(breite / 2)
     tm = zeiten[len(zeiten) // 2]
     k = Karte(ax, ra0, dec0, (-xr, xr, -xr * aspekt, xr * aspekt), "aeq", zeit=kern.Zeit([tm]), j2000=j2000)
+    milch = k.milchstrasse()
     schritt = next(s for s in (1, 2, 5, 10, 15, 30) if breite / s <= 10)
     _raster_aeq(k, schritt_ra=schritt * 1.0 if breite < 30 else 15.0 * max(1, round(schritt / 15)), schritt_dec=schritt)
     k.ekliptik()
@@ -707,6 +812,8 @@ def aufsuchkarte(ax, ra, dec, zeiten, titel=None, marken=None, vmax=None, breite
         ax.set_title(titel, fontsize=10, loc="left")
     hinweis = S.T(f"Äquinoktium {'J2000' if j2000 else 'des Datums'} · Sterne bis {S.zahl(vmax, 1)} mag",
                   f"Equinox {'J2000' if j2000 else 'of date'} · stars to {S.zahl(vmax, 1)} mag")
+    if milch:
+        hinweis += S.T(" · Milchstraße: d3-celestial (BSD)", " · Milky Way: d3-celestial (BSD)")
     if deepsky:   # eigene Zeile: in einer Zeile lief der Hinweis bei schmalen Karten rechts hinaus
         hinweis += S.T(f"\nDeep-Sky: Messier, NGC/IC bis {S.zahl(dso_vmax, 1)} mag (OpenNGC, CC BY-SA 4.0)",
                        f"\ndeep-sky: Messier, NGC/IC to {S.zahl(dso_vmax, 1)} mag (OpenNGC, CC BY-SA 4.0)")
@@ -719,18 +826,21 @@ def aufsuchkarte(ax, ra, dec, zeiten, titel=None, marken=None, vmax=None, breite
 
 
 def horizontansicht(ax, zeit_utc, ort, az_mitte=180.0, breite=100.0, hoehe=60.0, unten=4.0, vmax=5.0,
-                    koerper=True, titel=None, quelle=None, deepsky=False):
+                    koerper=True, titel=None, quelle=None, deepsky=False, radianten=True):
     """Blick zum Horizont: Azimut az_mitte, Sichtfeld breite x hoehe (Grad), Horizont als gerade Linie;
-    deepsky: Messier-Objekte eintragen"""
+    deepsky: Messier-Objekte eintragen; radianten: Radianten aktiver Meteorstroeme"""
     z = kern.Zeit([zeit_utc])
     xr = r_stereo(breite / 2)
     k = Karte(ax, az_mitte, 0.0, (-xr, xr, -r_stereo(unten), r_stereo(hoehe)), "hor", zeit=z, ort=ort,
               maxwinkel=100)
+    k.milchstrasse()
     _boden(k)
     _raster_hor(k)
     k.sternbildlinien()
     if koerper:
         koerper_eintragen(k, z, ort)
+    if radianten:
+        k.radianten(zeit_utc)
     if deepsky:
         k.deepsky(nur_messier=True, namen=False)
     k.sterne(vmax)
@@ -747,13 +857,15 @@ def horizontansicht(ax, zeit_utc, ort, az_mitte=180.0, breite=100.0, hoehe=60.0,
     return k
 
 
-def ganzhimmel(ax, zeit_utc, ort, vmax=4.8, koerper=True, titel=None, quelle=None, grenzen=False, deepsky=False):
+def ganzhimmel(ax, zeit_utc, ort, vmax=4.8, koerper=True, titel=None, quelle=None, grenzen=False, deepsky=False,
+               radianten=True):
     """ganzer Himmel ueber dem Ort: Zenit in der Mitte, Horizont als Rand, Norden oben, Osten links;
-    deepsky: Messier-Objekte eintragen"""
+    deepsky: Messier-Objekte eintragen; radianten: Radianten aktiver Meteorstroeme"""
     z = kern.Zeit([zeit_utc])
     R = r_stereo(90.0) * 1.0
     k = Karte(ax, 180.0, 90.0, (-R * 1.08, R * 1.08, -R * 1.08, R * 1.08), "hor", zeit=z, ort=ort,
               maxwinkel=91, kreis=R)
+    k.milchstrasse()
     _raster_hor(k, 30, 30, beschriften=False)
     for a, n in zip(range(0, 360, 45), ("N", "NO", "O", "SO", "S", "SW", "W", "NW")):
         x, y, _ = k.p([a], [-3.5])
@@ -765,6 +877,8 @@ def ganzhimmel(ax, zeit_utc, ort, vmax=4.8, koerper=True, titel=None, quelle=Non
     k.sternbildlinien()
     if koerper:
         koerper_eintragen(k, z, ort)
+    if radianten:
+        k.radianten(zeit_utc)
     if deepsky:
         k.deepsky(nur_messier=True, namen=False, min_pt=2.0)
     k.sterne(vmax)

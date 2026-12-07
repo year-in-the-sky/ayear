@@ -141,13 +141,16 @@ QUELLEN = [
     ("IAU Working Group on Star Names (WGSN)", "https://exopla.net/star-names/modern-iau-star-names/",
      "Eigennamen der Sterne", "proper names of stars", "IAU, frei mit Quellenangabe", "IAU, free with attribution"),
     ("d3-celestial (Olaf Frohn)", "https://github.com/ofrohn/d3-celestial",
-     "Sternbildfiguren und Beschriftungsorte", "constellation figures and label positions",
+     "Sternbildfiguren und Beschriftungsorte; Umrisse der Milchstraße (mw.json, nach dem Milky Way Outline Catalog "
+     "von José R. Vieira)", "constellation figures and label positions; Milky Way outlines (mw.json, after the Milky "
+     "Way Outline Catalog by José R. Vieira)",
      "BSD-3-Clause, © 2015 Olaf Frohn", "BSD-3-Clause, © 2015 Olaf Frohn"),
     ("OpenNGC (Mattia Verga)", "https://github.com/mattiaverga/OpenNGC",
      "Messier-Objekte in der Himmelsansicht", "Messier objects in the sky view",
      "CC BY-SA 4.0", "CC BY-SA 4.0"),
     ("International Meteor Organization (IMO)", "https://www.imo.net/",
-     "Meteorströme (Maximum, Radiant, Zenitstundenrate)", "meteor showers (maximum, radiant, ZHR)",
+     "Meteorströme (Maximum, Radiant und seine Drift, Zenitstundenrate)",
+     "meteor showers (maximum, radiant and its drift, ZHR)",
      "Werte aus dem IMO-Meteorstromkalender, mit Quellenangabe", "values from the IMO shower calendar, with attribution"),
     ("Natural Earth", "https://www.naturalearthdata.com/",
      "Küsten und Grenzen in den PDF-Karten, Landflächen (1:110 Mio.) in den Kartenvorschauen", "coastlines and borders in the PDF maps, land areas (1:110 million) in the map previews", "gemeinfrei", "public domain"),
@@ -614,6 +617,9 @@ def pdf_zu(kuerzel, j, dateien, lang):
 
 def himmel_link(e, tiefe, lang):
     q = f'?t={e.get("beste_zeit") or e["utc"]}' + (f'&amp;az={e["azimut"]}' if e.get("azimut") is not None else "")
+    if e["typ"] == "met" and e.get("azimut") is not None and (e.get("hoehe") or 0) > 35:
+        # hoher Radiant: Blick so weit heben, dass er im Bild liegt (Ansicht reicht etwa 25 Grad ueber die Mitte)
+        q += f'&amp;alt={min(60, round(e["hoehe"] - 15))}'
     if OP:                                     # anderer Ort: Kennung aus orte.json (Kiel ist Standard der Ansicht)
         q += f'&amp;ort={ORT["id"]}'
     return geteilt(tiefe, lang, "himmel/") + q
@@ -1152,10 +1158,10 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
               f'<main id="inhalt"><div id="steuerung"></div><div id="himmel-box"><svg id="himmel" role="img" '
               f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
               f'<p class="leise" id="himmel-hinweis">' + S_T(
-                  lang, "Daten: Hipparcos, Tycho-2, IAU (Sternbilder, Sternnamen), d3-celestial (Figuren); Sonne, Mond, "
-                        "Planeten NAIF SPICE DE442.",
-                  "Data: Hipparcos, Tycho-2, IAU (constellations, star names), d3-celestial (figures); Sun, Moon, "
-                  "planets NAIF SPICE DE442.") + '</p></main>' + fusszeile(t, lang, tiefe))
+                  lang, "Daten: Hipparcos, Tycho-2, IAU (Sternbilder, Sternnamen), d3-celestial (Figuren, Milchstraße); "
+                        "Meteorströme IMO; Sonne, Mond, Planeten NAIF SPICE DE442.",
+                  "Data: Hipparcos, Tycho-2, IAU (constellations, star names), d3-celestial (figures, Milky Way); "
+                  "meteor showers IMO; Sun, Moon, planets NAIF SPICE DE442.") + '</p></main>' + fusszeile(t, lang, tiefe))
     hw = HIER.parent / "tools" / "himmel" / "web"
     hv = {n: hashlib.md5((hw / n).read_bytes()).hexdigest()[:8] if (hw / n).exists() else "0"
           for n in ("himmel.js", "himmel.css")}

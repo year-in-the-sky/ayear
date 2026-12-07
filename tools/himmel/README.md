@@ -124,6 +124,25 @@ Interaktive Ansicht: `export.py` schreibt die Messier-Objekte als `deepsky` ins 
 des Datums); `himmel.js` zeichnet sie in allen drei Ansichten (`optionen.deepsky`, Standard an, Schalter „Messier“
 in der Steuerung), Namen nach den Sternnamen, Hover mit Name, Typ, Helligkeit, Größe, Katalognummer, Az/Alt.
 
+## Milchstraße, Meteor-Radianten, Horizontsilhouette (Dezember 2026)
+
+- **Milchstraße**: `milchstrasse_bauen.py` (galvatron) macht aus d3-celestial `mw.json` (5 Helligkeitsstufen nach dem
+  Milky Way Outline Catalog von J. R. Vieira) `data/himmel/milchstrasse.json` (Douglas-Peucker 0,15°, 51 KB);
+  `sternkatalog.py` übernimmt die Stufen 1, 3, 5 als `milchstrasse` (~22 KB). Innerhalb einer Stufe gilt die
+  Gerade-Ungerade-Regel (Löcher wie der Cygnus-Riss). `karten.py` zeichnet sie als weiches Rasterbild unter allem
+  anderen (`Karte.milchstrasse()`, Raster in galaktischen Koordinaten, 0,1°), in `aufsuchkarte`, `horizontansicht`
+  und `ganzhimmel`. `himmel.js` zeichnet Flächen (drei Stufen je 7–8 % Deckkraft); Punkte weiter als 154° von der
+  Bildmitte werden auf diesen Kreis geklemmt, und liegt der Gegenpunkt der Bildmitte in einer Stufe, kehrt ein großes
+  Außenrechteck die Füllung um. In der Dämmerung blendet sie aus (Sonne −6° … −14°), am Tag fehlt sie.
+- **Radianten**: `kataloge.meteore(jahr)` und `kataloge.radiant(strom, datum)` aus `ereignisse/meteore_imo.csv`
+  (Namen, Aktivität, ZHR) und `ereignisse/meteore_radianten.csv` (IMO-Kalender 2027, Table 6: Lage alle 5 Tage).
+  Zwischen den Stellen linear, an den Enden mit der Drift fortgesetzt; nur am Datum aktive Ströme. `sternkatalog.py`
+  schreibt sie als `meteore`; `himmel.js` zeigt sie in Horizont- und Ganzhimmelansicht (Stern mit 8 Strahlen, Name,
+  Info mit Aktivitätszeit und ZHR), `karten.py` in `horizontansicht`/`ganzhimmel` (`radianten=True`).
+- **Horizontsilhouette** (nur `himmel.js`, Horizontansicht): festes Profil je 0,1° Azimut, sanfte Hügel (≤ 1,3°),
+  Baumgruppen (≤ 2°) und ein paar Häuser mit Kirchturm, nicht ortsgetreu. Eigene Ebene über den Sternen, unter Mond,
+  Planeten, Radianten und Satellitenspuren. Auf schmalen Bildschirmen bis 2,2-fach überhöht.
+
 ## Interaktive Ansicht
 
 ```bash
@@ -244,6 +263,8 @@ genauso. Lauf: `python3 pruefen_horizons.py --komet "DES=P/2007 K2;CAP;NOFRAG|2.
 | deutsche Sternbild- und Sternnamen | eigene Liste (`DEUTSCH` in `kataloge_bauen.py`, `EIGEN_DE` in `kataloge.py`) | eigenes Werk |
 | Ephemeriden | NAIF SPICE, JPL DE442 | gemeinfrei (NASA) |
 | Landflächen, Küsten, Grenzen (Finsternis-, Bedeckungs-, Kleinplanetenkarten) | Natural Earth, https://www.naturalearthdata.com, GeoJSON aus https://github.com/nvkelso/natural-earth-vector (`ne_110m_land`, `ne_50m_land`, `ne_50m_coastline`, `ne_50m_admin_0_boundary_lines_land`), geholt mit `eclipse/fetch_naturalearth.sh` nach `data/naturalearth/` | gemeinfrei (public domain); `ne_50m_land` (seit 6.12.2026) für die Landflächen um Orte außerhalb Europas, sonst `ne_110m_land` |
+| Milchstraße | d3-celestial `mw.json` (Olaf Frohn) nach dem Milky Way Outline Catalog von José R. Vieira | BSD-3-Clause, © 2015 Olaf Frohn (wie die Figuren) |
+| Meteorströme, Radiantendrift | IMO Meteor Shower Calendar 2027 (Table 5 und 6), https://www.imo.net/ | Werte mit Quellenangabe |
 | Deep-Sky-Objekte | OpenNGC (Mattia Verga), https://github.com/mattiaverga/OpenNGC, `NGC.csv`, `addendum.csv` (Stand Commit be3cd6c, 18.10.2026) | CC BY-SA 4.0; Originale, README und Herkunft in `data/himmel/quellen/dso/`; `dso.json` als Auszug ebenfalls CC BY-SA 4.0, Namensnennung „OpenNGC (CC BY-SA 4.0)“ auf Karten und Seite |
 
 Die Figuren aus d3-celestial sind Koordinatenzüge; `kataloge_bauen.py` ordnet jeden Punkt dem nächsten

@@ -10,6 +10,10 @@ Kompakter Sternkatalog fuer die Seite /himmel/ (himmel.js der Diagramm-Session),
   bilder   [[abk, de, en, [[ra, dec], ...]], ...]  Sternbildnamen mit Beschriftungsorten (J2000)
   deepsky  [[m, typ, ra, dec, mag, maj, min, pa, name, id], ...]  Messier (OpenNGC, CC BY-SA 4.0), J2000, ~8 KB
   grenzen  [[[ra, dec], ...], ...]  nur mit --grenzen (IAU, J2000, + ~150 KB)
+  milchstrasse [[ring, ...] je Stufe hell -> ...]  drei Helligkeitsstufen (aussen, mittel, hell), Ring [[ra, dec], ...],
+           Gerade-Ungerade-Regel je Stufe (milchstrasse_bauen.py, d3-celestial), ~30 KB
+  meteore  [[kuerzel, de, en, von, bis, zhr, [[MM-TT, ra, dec], ...](, jahr)], ...]  grosse Stroeme mit Radiantendrift
+           (IMO), dazu vorhergesagte Ausbrueche kleiner Stroeme mit Jahr
 Winkel in Grad auf 4 Stellen (0,36"). Die Umrechnung J2000 -> Datum -> Horizont zeigt himmel/referenz.py.
 """
 import argparse
@@ -67,6 +71,18 @@ def main():
                        nn(ds["mag"][i], 1), nn(ds["maj"][i], 1), nn(ds["min"][i], 1), nn(ds["pa"][i], 0),
                        str(ds["name"][i]), str(ds["id"][i])] for i in range(len(ds["m"]))]
     aus["quelle"] += "; Deep-Sky OpenNGC (CC BY-SA 4.0)"
+    # Milchstrasse (milchstrasse_bauen.py): Stufen 1, 3, 5 von d3-celestial reichen fuer drei Helligkeitsstufen
+    ms = kataloge.milchstrasse()
+    if ms:
+        aus["milchstrasse"] = [ms[i] for i in (0, 2, 4)]
+        aus["quelle"] += "; Milchstraße d3-celestial (BSD-3-Clause) nach J. R. Vieira"
+    # Meteorstroeme (IMO): [kuerzel, de, en, von, bis, zhr, [[MM-TT, ra, dec], ...]] J2000, Radiantendrift
+    aus["meteore"] = [[m["kuerzel"], m["de"], m["en"], m["von"], m["bis"], m["zhr"], [list(p) for p in m["punkte"]]]
+                      for m in kataloge.meteore()]
+    # Ausbrueche kleiner Stroeme (nur in ihrem Jahr): achtes Feld = Jahr
+    aus["meteore"] += [[m["kuerzel"], m["de"], m["en"], m["von"], m["bis"], m["zhr"], [list(p) for p in m["punkte"]],
+                        m["jahr"]] for m in kataloge.ausbrueche()]
+    aus["quelle"] += "; Meteorströme IMO Meteor Shower Calendar"
     if a.grenzen:
         aus["grenzen"] = [[[round(p[0], 3), round(p[1], 3)] for p in z]
                           for zz in kataloge.grenzen().values() for z in zz]

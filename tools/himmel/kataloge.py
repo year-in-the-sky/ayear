@@ -11,6 +11,7 @@ Ordner: Umgebung HIMMEL_DATEN, sonst $AYEAR/data/himmel (AYEAR Standard ~/rechne
 """
 import functools
 import json
+import math
 import os
 import pathlib
 
@@ -102,6 +103,110 @@ def linien():
 
 def grenzen():
     return _json("grenzen.json")
+
+
+# ------------------------------------------------------------------ Milchstrasse und Meteorstroeme
+
+def milchstrasse():
+    """Umrisse in 5 Helligkeitsstufen (milchstrasse_bauen.py, d3-celestial/Vieira): [[ring, ...] je Stufe],
+    ring = [[ra, dec], ...] J2000; innerhalb einer Stufe Gerade-Ungerade-Regel. [] ohne Datei."""
+    try:
+        return _json("milchstrasse.json")["stufen"]
+    except FileNotFoundError:
+        return []
+
+
+EREIGNISSE = pathlib.Path(__file__).resolve().parent.parent / "ereignisse"
+
+
+def _csv(name):
+    import csv
+    with open(EREIGNISSE / name, encoding="utf-8") as f:
+        return list(csv.DictReader(z for z in f if not z.startswith("#")))
+
+
+@functools.lru_cache(None)
+def meteore(jahr=2027):
+    """grosse Meteorstroeme (IMO, ereignisse/meteore_imo.csv, Zeile des naechstliegenden Jahres) mit Radiantendrift
+    (meteore_radianten.csv): [{kuerzel, de, en, von, bis, zhr, punkte: [(MM-TT, ra, dec), ...]}], J2000"""
+    beste = {}
+    for s in _csv("meteore_imo.csv"):
+        k, d = s["kuerzel"], (abs(int(s["jahr"]) - jahr), -int(s["jahr"]))
+        if k not in beste or d < beste[k][0]:
+            beste[k] = (d, s)
+    pk = {}
+    for r in _csv("meteore_radianten.csv"):
+        pk.setdefault(r["kuerzel"], []).append((r["datum"], float(r["ra"]), float(r["dec"])))
+    aus = []
+    for _, s in sorted(beste.values(), key=lambda x: x[1]["aktiv_von"]):
+        k = s["kuerzel"]
+        aus.append({"kuerzel": k, "de": s["name_de"], "en": s["name_en"], "von": s["aktiv_von"], "bis": s["aktiv_bis"],
+                    "zhr": float(s["zhr"]), "punkte": pk.get(k) or [("", float(s["ra"]), float(s["dec"]))]})
+    return aus
+
+
+def _datum_aus_laenge(L, jahr):
+    """Datum (UT), an dem die Sonne die Laenge L (Grad, J2000) erreicht; Naeherung der mittleren Sonne mit
+    Mittelpunktsgleichung, auf etwa eine Stunde genau (reicht fuer die Aktivitaetstage eines Ausbruchs)"""
+    import datetime as dt
+    t = dt.datetime(jahr, 1, 1, tzinfo=dt.timezone.utc)
+    for _ in range(3):
+        d = (t - dt.datetime(2000, 1, 1, 12, tzinfo=dt.timezone.utc)).total_seconds() / 86400
+        g = math.radians(357.528 + 0.9856003 * d)
+        lam = (280.460 + 0.9856474 * d + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)) % 360
+        t += dt.timedelta(days=((L - lam + 180) % 360 - 180) / 0.9856)
+    return t
+
+
+def ausbrueche():
+    """moegliche Ausbrueche kleiner Stroeme, die nicht in meteore() stehen (ereignisse/meteore_ausbrueche.csv):
+    [{kuerzel, de, en, jahr, von, bis, zhr, punkte}] mit einem Tag Spielraum um die Vorhersage"""
+    import datetime as dt
+    gross = {m["kuerzel"] for m in meteore()}
+    aus = {}
+    for s in _csv("meteore_ausbrueche.csv"):
+        if s["kuerzel"] in gross:
+            continue
+        j = int(s["jahr"])
+        t = (dt.datetime.fromisoformat(s["utc"].replace("Z", "+00:00")) if s["utc"]
+             else _datum_aus_laenge(float(s["laenge"]), j))
+        a, b = t - dt.timedelta(days=1), t + dt.timedelta(days=1)
+        k = (s["kuerzel"], j)
+        if k in aus:
+            continue
+        aus[k] = {"kuerzel": s["kuerzel"], "de": s["name_de"], "en": s["name_en"], "jahr": j,
+                  "von": f"{a.month:02d}-{a.day:02d}", "bis": f"{b.month:02d}-{b.day:02d}",
+                  "zhr": float(s["zhr"]) if s["zhr"] else 0.0, "punkte": [("", float(s["ra"]), float(s["dec"]))]}
+    return list(aus.values())
+
+
+def _tag(mmtt, bezug):
+    """MM-TT -> Tag (1 ... 365, Jan 0 = 0) im Gemeinjahr; vor dem Bezugstag (Aktivitaetsbeginn) +365"""
+    import datetime as dt
+    m, t = int(mmtt[:2]), int(mmtt[3:])
+    n = 0 if (m, t) == (1, 0) else (dt.date(2027, m, t) - dt.date(2026, 12, 31)).days
+    return n + 365 if bezug is not None and n < bezug - 1e-9 else n
+
+
+def radiant(strom, datum):
+    """scheinbarer Radiant (ra, dec J2000) eines Stroms von meteore() am Datum (datetime/date, UT) oder None, wenn
+    der Strom dann nicht aktiv ist. Zwischen den IMO-Stellen linear, an den Enden mit der Drift fortgesetzt."""
+    v = _tag(strom["von"], None)
+    b = _tag(strom["bis"], v)
+    d = _tag(f"{datum.month:02d}-{datum.day:02d}", v) + (getattr(datum, "hour", 0) + getattr(datum, "minute", 0) / 60) / 24
+    if d > b + 1:
+        return None
+    p = [(_tag(m, v - 15) if m else (v + b) / 2, ra, de) for m, ra, de in strom["punkte"]]
+    p.sort()
+    if len(p) == 1:
+        return p[0][1], p[0][2]
+    i = 0
+    while i < len(p) - 2 and d > p[i + 1][0]:
+        i += 1
+    (t0, r0, d0), (t1, r1, d1) = p[i], p[i + 1]
+    dr = ((r1 - r0 + 540) % 360) - 180
+    f = (d - t0) / (t1 - t0)
+    return (r0 + f * dr) % 360, d0 + f * (d1 - d0)
 
 
 # ------------------------------------------------------------------ Deep-Sky (OpenNGC, CC BY-SA 4.0; dso_bauen.py)

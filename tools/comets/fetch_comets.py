@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-fetch_comets.py <CometEls.txt> <JAHR> <AUS_ELS> <AUS_QUELLEN.csv> [--cache DIR] [--grenze 12]
+fetch_comets.py <CometEls.txt> <JAHR> <AUS_ELS> <AUS_QUELLEN.csv> [--cache DIR] [--grenze 12] [--holen]
+fetch_comets.py <CometEls.txt> <JAHR> --holen [--cache DIR] [--grenze 12]     (nur den Horizons-Cache fuellen)
 
 Bereitet die MPC-Kometenbahnen fuer ein Jahr vor (Eingabe fuer comets.c, gleiches Format):
   - erloschene/verlorene Kometen ("D/", "nD") fallen weg, ebenso ihre Bruchstuecke;
@@ -14,6 +15,8 @@ Bereitet die MPC-Kometenbahnen fuer ein Jahr vor (Eingabe fuer comets.c, gleiche
     Nur fuer Kometen, die ueberhaupt in die Naehe der Grenzhelligkeit kommen koennen (grober Vorfilter).
 AUS_QUELLEN.csv: name,quelle,perihel   (quelle = mpc | horizons | verworfen)
 Antworten von Horizons werden in --cache abgelegt (Standard: <Ordner von CometEls>/horizons/<JAHR>).
+Netz nur mit --holen (Holen-Schritt: holen.sh bzw. run_year.sh --holen); der Rechenlauf liest nur den Cache
+und bricht mit Hinweis ab, wenn dort ein benoetigter Komet fehlt (statt ihn still wegzulassen).
 Nur Standardbibliothek.
 """
 import argparse
@@ -69,11 +72,23 @@ def bezeichnung(name):
     return name.split(" (")[0].strip()
 
 
-def horizons(des, jahr, cache):
-    """oskulierende heliozentrische Elemente (Ekliptik J2000, AE, Tage) zum 01.07. des Jahres"""
-    datei = cache / ("".join(ch if ch.isalnum() else "_" for ch in des) + ".txt")
+class CacheFehlt(Exception):
+    """Horizons-Antwort nicht im Cache und kein Netz erlaubt (Rechenlauf ohne --holen)"""
+
+
+def horizons(des, jahr, cache, netz=False):
+    """oskulierende heliozentrische Elemente (Ekliptik J2000, AE, Tage) zum 01.07. des Jahres.
+    Cache: <des>.txt (Antwort mit Elementen) oder <des>.fehlt (Horizons antwortete ohne Elemente).
+    Ohne netz wird nur der Cache gelesen; fehlt der Eintrag, CacheFehlt."""
+    stamm = "".join(ch if ch.isalnum() else "_" for ch in des)
+    datei = cache / (stamm + ".txt")
+    fehlt = cache / (stamm + ".fehlt")
     if datei.exists():
         txt = datei.read_text(encoding="utf-8")
+    elif fehlt.exists():
+        txt = fehlt.read_text(encoding="utf-8")
+    elif not netz:
+        raise CacheFehlt(des)
     else:
         q = {"format": "text", "COMMAND": f"'DES={des};CAP;NOFRAG'", "EPHEM_TYPE": "ELEMENTS",
              "CENTER": "'500@10'", "START_TIME": f"'{jahr}-07-01'", "STOP_TIME": f"'{jahr}-07-02'",
@@ -94,6 +109,8 @@ def horizons(des, jahr, cache):
         time.sleep(0.5)                                  # die API schonen
         if "$$SOE" in txt:
             datei.write_text(txt, encoding="utf-8", newline="\n")
+        elif "API VERSION" in txt or "JPL/HORIZONS" in txt or "No matches found" in txt:
+            fehlt.write_text(txt, encoding="utf-8", newline="\n")   # echte Antwort ohne Elemente merken
     if "$$SOE" not in txt:
         print(f"{des}: Horizons ohne Elemente: {txt[:200]!r}", file=sys.stderr)
         return None
@@ -119,11 +136,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("els")
     ap.add_argument("jahr", type=int)
-    ap.add_argument("aus")
-    ap.add_argument("quellen")
+    ap.add_argument("aus", nargs="?")
+    ap.add_argument("quellen", nargs="?")
     ap.add_argument("--cache", default=None)
     ap.add_argument("--grenze", type=float, default=12.0)
+    ap.add_argument("--holen", action="store_true", help="fehlende Horizons-Antworten aus dem Netz holen")
     a = ap.parse_args()
+    if not a.holen and not (a.aus and a.quellen):
+        ap.error("AUS_ELS und AUS_QUELLEN.csv fehlen (ohne --holen noetig)")
     cache = pathlib.Path(a.cache) if a.cache else pathlib.Path(a.els).resolve().parent / "horizons" / str(a.jahr)
     cache.mkdir(parents=True, exist_ok=True)
     zeilen = open(a.els, encoding="utf-8", errors="replace").read().splitlines(keepends=True)
@@ -132,6 +152,7 @@ def main():
     aus, quellen = [], []
     gesehen_bruch = set()
     n_d = n_f = n_h = n_v = 0
+    fehlen = []
     for z in zeilen:
         if len(z) < 103:
             continue
@@ -162,7 +183,11 @@ def main():
                 mpot = H + 5 * math.log10(max(abs(q - 1), 0.05)) + 2.5 * n * math.log10(q)
                 if abs(tk - mitte) > 2.0 or mpot > a.grenze + 1.5:
                     continue                             # bleibt sicher zu schwach: weglassen
-                el = horizons(bezeichnung(name), a.jahr, cache)
+                try:
+                    el = horizons(bezeichnung(name), a.jahr, cache, netz=a.holen)
+                except CacheFehlt as e:
+                    fehlen.append(str(e))
+                    continue
                 if el is None:
                     n_v += 1
                     quellen.append((name, "verworfen", ""))
@@ -172,6 +197,14 @@ def main():
                 quellen.append((name, "horizons", f"{j:04d}-{m:02d}-{int(t):02d}"))
                 n_h += 1
         aus.append(z if z.endswith("\n") else z + "\n")
+    if fehlen:
+        print(f"Horizons-Cache {cache} unvollstaendig, es fehlen {len(fehlen)}: {' '.join(fehlen[:20])}"
+              f"{' ...' if len(fehlen) > 20 else ''}\nErst mit Netz holen: holen.sh {a.jahr} "
+              f"oder run_year.sh {a.jahr} --holen", file=sys.stderr)
+        sys.exit(3)
+    if not a.aus:
+        print(f"Horizons-Cache {cache}: {n_h} Bahnen, {n_v} ohne Elemente", file=sys.stderr)
+        return
     pathlib.Path(a.aus).write_text("".join(aus), encoding="utf-8", newline="\n")
     pathlib.Path(a.quellen).write_text("name,quelle,perihel\n" + "".join(f"{n.replace(',', ' ')},{q},{p}\n"
                                                                        for n, q, p in quellen),

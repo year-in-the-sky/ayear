@@ -66,6 +66,9 @@ Die BlueBirds heißen bei CelesTrak `SPACEMOBILE-0nn`.
 
 ## Polarlicht (seit 7.12.2026)
 
+Orte: die Ortsliste der Seite (`orte_url`) und dazu `orte_zusatz` aus `konfig.json` (seit 7.12.2026 Reykjavík und
+Calgary, um das Polarlicht in anderen Längen zu zeigen; sie bekommen /sat/<id>/ wie jeder Ort).
+
 Je Nacht gibt es in `wetter.json` eine Zeile `polarlicht` (Ampel, Satz DE/EN), je Ort zusätzlich `polarlicht.json` mit
 der Kp-Reihe, dem Leuchtband jeder Nacht (`naechte[].geometrie.band`, für die Himmelsansicht) und dem Kurzfristteil
 `jetzt` (nur bei erhöhtem Kp). Alles ist eine Schätzung; auf der Seite steht deshalb immer „etwa“ bzw. „Schätzung“.
@@ -113,35 +116,45 @@ Hinweis da, die Werte werden blass und es gibt keine Einstufung. Prüfen: `pruef
 (Fälle live, günstig, alt, fehler mit ersetztem `fetch`).
 
 **3 Tage (Ovalmodell).** Die äquatorseitige Grenze des sichtbaren Polarlichts liegt um magnetische Mitternacht bei
-der Dipol-Breite `KP_TABELLE` (Kp dazwischen linear) und rückt zu anderen magnetischen Ortszeiten polwärts:
-+5° · (1 − cos(2π · MLT/24)), also 5° um 6 und 18 Uhr MLT, 10° mittags. Das Band reicht 6° weiter polwärts. Pol:
-Dipol aus IGRF-14 (2025.0 plus säkulare Änderung; Ende 2026 80,87° N, 72,84° W). MLT aus der magnetischen Länge des
-Sonnenunterpunkts. Je dunkle Stunde (Sonne unter −12°) gilt der Kp des 3-h-Stücks; die Nacht bekommt die beste Stunde.
+der korrigierten geomagnetischen Breite (CGM, AACGM-v2) `KP_TABELLE` (Kp dazwischen linear) und rückt zu anderen
+magnetischen Ortszeiten polwärts: +5° · (1 − cos(2π · MLT/24)), also 5° um 6 und 18 Uhr MLT, 10° mittags. Das Band
+reicht mindestens 6° weiter polwärts, bei starken Stürmen bis 70° CGM (um Mitternacht), damit Orte im hohen Norden
+nicht „südlich“ des Ovals landen. Betrag der CGM-Breite, also auch Südlicht. Gerechnet wird auf Fußpunkten im Umkreis
+von 17° um den Ort (Raster 0,5°). CGM-Breite aus `cgm_110km_2027.npz` (AACGM-v2 2.7.1, IGRF-14, 110 km Höhe, Epoche
+2027-01-01, 1°-Raster, 94 KB; neu rechnen mit `pruefung/cgm_raster.py` in einem Linux-Python mit `pip install aacgmv2`,
+dort gibt es Wheels bzw. gcc). MLT aus der Länge im Dipol aus IGRF-14 (2025.0 plus säkulare Änderung; Ende 2026 Pol
+80,87° N, 72,84° W) und der des Sonnenunterpunkts; der Unterschied zur AACGM-MLT ändert die Grenze um weniger als
+0,1°. Je dunkle Stunde (Sonne unter −12°) gilt der Kp des 3-h-Stücks; die Nacht bekommt die beste Stunde.
 
 **Ampel je Nacht.** Gelb „möglich“, wenn die Oberkante mindestens 5° hoch steht (meist nur auf Fotos); grün „lohnt
-sich“, wenn auch die Unterkante mindestens 5° erreicht. Nur in Stunden mit freiem Himmel: tiefe und mittlere Wolken
+sich“, wenn auch die Unterkante mindestens 5° erreicht. Erst ab Kp 2 (darunter ist das Oval zu schwach; das Modell
+kennt nur die Lage, nicht die Helligkeit). OVATION holt der Lauf für einen dunklen Ort, wenn Kp ≥ 5 ist oder das
+Ovalmodell dort bei Kp + 1 etwas zeigt (Reykjavík also schon bei ruhigem Feld). Nur in Stunden mit freiem Himmel: tiefe und mittlere Wolken
 zusammen (1 − (1 − tief)(1 − mittel)) höchstens 50 %. Sonst rot „möglich, aber Nordhimmel bewölkt“; ohne sichtbares
 Band „nicht zu erwarten (Kp bis n)“ (grau, auf der Startseite nicht gezeigt). Für Kiel heißt das: gelb ab Kp 6− (5,67,
 bei NOAA schon G2), grün ab Kp 7. Hohe Wolken zählen nicht, weil Polarlicht durch dünne Schleier meist durchscheint.
 
 ### Eichung
 
-Die Tabelle ist so gewählt, dass für Kiel (Dipol-Breite 54,4°) die Faustwerte für 54° N herauskommen: Kp 6 knapp über
+Die Tabelle ist so gewählt, dass für Kiel (Dipol-Breite 54,4°, CGM 50,9°) die Faustwerte für 54° N herauskommen: Kp 6 knapp über
 dem Nordhorizont, meist nur auf Fotos; Kp 7 etwa 10–20°; Kp 8 hoch im Norden; Kp 9 bis über den Zenit. Unter Kp 5 ist
-sie grob nach Feldstein/Starkov fortgesetzt und für Norddeutschland ohne Belang. Kiel um magnetische Mitternacht
+sie grob nach Feldstein/Starkov fortgesetzt und für Norddeutschland ohne Belang. Geeicht wurde bis 7.12.2026 in
+Dipol-Breite (`KP_TABELLE_DIPOL`); `python3 polarlicht.py --umrechnen` setzt jeden Grenzpunkt auf Kiels magnetischem
+Mitternachtsmeridian in CGM um (−2,4° bei Kp 0 bis −3,8° bei Kp 9). So bleibt Kiel gleich, und andere Längen
+bekommen das Oval dort, wo es nach dem wirklichen Feld liegt. Kiel um magnetische Mitternacht
 (`python3 polarlicht.py --eichung`):
 
-| Kp | Grenze (Dipol-Breite) | Richtung | Unterkante max | Oberkante max | Breite am Horizont | Stufe |
+| Kp | Grenze (CGM-Breite) | Richtung | Unterkante max | Oberkante max | Breite am Horizont | Stufe |
 |---|---|---|---|---|---|---|
-| 4 | 68,0° | NNW (NW–N) | −3° | 2° | 45° | 0 |
-| 5 | 67,3° | NNW (NW–N) | −2° | 3° | 55° | 0 |
-| 6 | 64,8° | NNW (NW–NNO) | 0° | 7° | 75° | 1 |
-| 6,67 | 61,3° | NNW (WNW–NO) | 5° | 14° | 105° | 1 |
-| 7 | 59,6° | NNW (WNW–NO) | 8° | 20° | 120° | 2 |
-| 7,67 | 57,1° | NNW (W–NO) | 19° | 39° | 140° | 2 |
-| 8 | 55,8° | NNW (W–ONO) | 35° | 57° | 155° | 2 |
-| 8,67 | 53,1° | ringsum | 77° | 84° | 340° | 2 |
-| 9 | 51,8° | ringsum | 80° | 86° | 350° | 2 |
+| 4 | 65,5° | N (NNW–NNO) | −2° | 3° | 50° | 0 |
+| 5 | 64,7° | N (NW–NNO) | −2° | 4° | 60° | 0 |
+| 6 | 62,1° | N (NW–NO) | 0° | 7° | 85° | 1 |
+| 6,67 | 58,3° | N (NW–NO) | 4° | 14° | 110° | 1 |
+| 7 | 56,5° | N (WNW–NO) | 9° | 21° | 120° | 2 |
+| 7,67 | 53,8° | NNW (WNW–ONO) | 20° | 39° | 145° | 2 |
+| 8 | 52,4° | N (WNW–ONO) | 32° | 55° | 155° | 2 |
+| 8,67 | 49,5° | ringsum | 86° | 88° | 345° | 2 |
+| 9 | 48,0° | ringsum | 86° | 88° | 360° | 2 |
 
 Gegenprobe mit gemessenen Kp (GFZ, endgültig) in den beiden großen Sturmnächten, Kiel, dunkle Stunden (Ortszeit):
 
@@ -161,8 +174,22 @@ Dst bei −412 nT, im Oktober bei etwa −335 nT, Kp war fast gleich. Jeder Kp-9
 
 **Unsicherheit**, wie auf der Seite angegeben: Richtung etwa ±10°, Höhe ±5–10°. Größere Fehler kommen aus der
 Kp-Vorhersage selbst (mehr als einen Tag voraus oft um 1–2 Stufen daneben) und aus der Zeit: Substürme dauern
-15–60 min, das Modell rechnet mit 3-h-Mitteln. Dipol statt korrigierter geomagnetischer Koordinaten (CGM) verschiebt
-das Oval in Europa um 1–3°; das ist für Kiel in der Eichung enthalten, für Orte in anderen Längen nicht.
+15–60 min, das Modell rechnet mit 3-h-Mitteln. Bis 7.12.2026 rechnete das Modell im Dipol; der weicht je nach Länge
+um 1–5° verschieden von CGM ab (Kiel −3,5°, Reykjavík −5°, Calgary −1°). Seitdem CGM, siehe oben.
+
+**Ferne Orte** (Modell, je Ort um magnetische Mitternacht; Faustwerte in Klammern):
+
+| Ort | CGM-Breite | Kp 4 | Kp 5 | Kp 6 | Kp 7 |
+|---|---|---|---|---|---|
+| Kiel | 50,9° | – | – | Oberkante 7° | 9° / 21° |
+| Calgary | 57,7° | gelb, 3° / 12° | gelb, 4° / 14° | 10° / 24° | Zenit (Kp 5–6 im Norden, ab 7 oben) |
+| Toronto | 52,4° | – | – | gelb, 1° / 7° | 10° / 24° |
+| Reykjavík | 64,2° | 34° / 57° | 62° / 77° | Zenit | Zenit (oft schon bei Kp 2–3) |
+| Madrid | 33,3° | – | – | – | – (Kp 9: gelb, Oberkante 5°) |
+
+Gegenprobe Stürme 2024 an acht Orten: `python3 pruefung/polarlicht_stuerme.py` (ohne Netz, Kp vom GFZ eingetragen).
+Kiel, München, Calgary, Toronto, Hobart grün; Madrid und Rom gelb (Mai), Madrid im Oktober Grenzfall (Oberkante knapp
+unter 5°); Reykjavík im Mai ohne astronomische Nacht. Nach dem ersten echten Sturm (Kp ≥ 6) gegen Meldungen prüfen.
 
 **Prüfen:** `python3 -m unittest discover -s tests -p "test_polarlicht.py"` (ohne Netz und SPICE). Testfall auf der
 Seite: `wetter.py --roh-speichern R`, dann `pruefung/polarlicht_testfall.py R` und `wetter.py --roh R --jetzt <Abend>`.

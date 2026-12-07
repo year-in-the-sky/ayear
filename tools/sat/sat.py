@@ -814,7 +814,10 @@ def lade_orte(konfig: dict, daten: Path, orte_datei: Path | None, offline: bool)
     if werte is None and cache.exists():
         werte = json.loads(cache.read_text(encoding="utf-8"))
     orte = []
-    for o in (werte or {}).get("orte", []):
+    # orte_zusatz (konfig.json): Orte nur fuer /sat/ (z. B. Polarlicht in anderen Laengen), hinter der Ortsliste
+    ids = {str(o.get("id")) for o in (werte or {}).get("orte", [])}
+    zusatz = [o for o in konfig.get("orte_zusatz", []) if str(o.get("id")) not in ids]
+    for o in (werte or {}).get("orte", []) + zusatz:
         try:
             orte.append({"id": str(o["id"]), "name_de": o.get("name_de", o["id"]),
                          "name_en": o.get("name_en", o.get("name_de", o["id"])),

@@ -640,6 +640,13 @@ def seite_bedeckungen(pdf, bed, km, site, jahr, n_ast, vmax):
         else:
             gd = S.T(f" Das trifft auf {len(gute)} zu (grün), je mit einer Karte auf den folgenden Seiten.",
                      f" This applies to {len(gute)} (green), each with a map on the following pages.")
+        if len(gute) < len(alle):
+            gd += S.T(" Die nicht beobachtbaren (Tag oder Stern zu tief) stehen nur in dieser PDF. Die Karte der "
+                      "Webseite (KML) zeigt " + ("die beobachtbaren und dazu " if gute else "nur ")
+                      + f"die Ereignisse der Ereignisliste, auch mit Sternen schwächer als {de(vmax)} mag.",
+                      " The unobservable ones (daylight or star too low) appear only in this PDF. The map on the "
+                      "website (KML) shows " + ("the observable ones plus " if gute else "only ")
+                      + f"the events of the event list, including stars fainter than {de(vmax)} mag.")
     weg, ue = "", ueber_region()
     if rest == 1:
         weg = S.T(f" Ein{'' if not alle else ' weiterer'} Kandidat kommt nur von {kn} aus gesehen (senkrecht zur Sichtlinie) so nahe vorbei; "

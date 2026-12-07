@@ -2,6 +2,12 @@
   "ort": {"id": "kiel", "name_de": "Kiel", "name_en": "Kiel", "lat": 54.3333, "lon": 10.1803, "hoehe": 20,
           "tz": "Europe/Berlin"},
   "orte_url": "https://year-in-the-sky.github.io/himmel/orte.json",
+  "orte_zusatz": [
+    {"id": "reykjavik", "name_de": "Reykjavík", "name_en": "Reykjavík", "lat": 64.1355, "lon": -21.8954, "hoehe": 37,
+     "tz": "Atlantic/Reykjavik"},
+    {"id": "calgary", "name_de": "Calgary", "name_en": "Calgary", "lat": 51.0447, "lon": -114.0719, "hoehe": 1045,
+     "tz": "America/Edmonton"}
+  ],
   "schwellen": {
     "tage": 10,
     "min_hoehe": 10.0,

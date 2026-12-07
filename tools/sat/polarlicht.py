@@ -5,7 +5,8 @@ Zwei Wege, dieselbe Geometrie:
   - kurzfristig: das OVATION-Raster von NOAA SWPC (Wahrscheinlichkeit je 1 x 1 Grad, gilt fuer die naechste halbe bis
     eine Stunde). Jedes Feld ueber der Schwelle wird vom Beobachtungsort aus in Azimut und Hoehe umgerechnet.
   - bis 3 Tage: ein einfaches Modell des Polarlichtovals je Kp (NOAA-Vorhersage in 3-h-Stuecken). Die aequatorseitige
-    Grenze haengt von Kp und der magnetischen Ortszeit (MLT) ab und ist in Dipol-Breite angegeben (Pol aus IGRF-14).
+    Grenze haengt von Kp und der magnetischen Ortszeit (MLT) ab und ist in korrigierter geomagnetischer Breite
+    angegeben (AACGM-v2 in 110 km Hoehe, Raster cgm_110km_2027.npz); MLT aus dem IGRF-14-Dipol.
     Die Grenzwerte je Kp sind an bekannten Naechten geeicht (README, Abschnitt Polarlicht).
 
 Leuchthoehe: Unterkante 110 km (gruen, 557,7 nm), Oberkante 250 km (rot, 630 nm). Erde als Kugel (R = 6371 km), ohne
@@ -40,19 +41,31 @@ PROP_URL = "https://services.swpc.noaa.gov/products/geospace/propagated-solar-wi
 HP_URL = "https://kp.gfz.de/app/json/?start={start}&end={ende}&index={index}"
 UA = "year-in-the-sky-sat/1.0 (+https://year-in-the-sky.github.io/sat/)"
 
-KP_JETZT_AB = 5.0          # OVATION nur holen, wenn Kp (jetzt bis +6 h) mindestens so hoch ist
+KP_JETZT_AB = 5.0          # Standardschwelle fuer kp_erhoeht()
+KP_JETZT_RAND = 1.0        # OVATION fuer einen Ort holen, wenn das Ovalmodell bei Kp (jetzt bis +6 h) + 1 dort etwas zeigt
+KP_JETZT_MIN = 2.0         # und Kp mindestens so hoch ist (bei ganz ruhigem Feld kein 0,9-MB-Abruf alle 30 min)
 OVATION_SCHWELLE = 10      # Prozent; etwa die "view line" von NOAA
 JETZT_GUELTIG_MIN = 75     # nach der Vorhersagezeit von OVATION
 GELB_OBEN = 5.0            # Oberkante mindestens so hoch: "moeglich" (meist nur auf Fotos)
 GRUEN_UNTEN = 5.0          # Unterkante mindestens so hoch: "lohnt" (mit blossem Auge)
-OVAL_BREITE = 6.0          # Grad magnetischer Breite vom aequatorseitigen Rand nach Norden
+OVAL_BREITE = 6.0          # Grad magnetischer Breite vom aequatorseitigen Rand nach Norden (mindestens)
+POL_RAND = 70.0            # CGM-Breite um Mitternacht, bis zu der das Oval polwaerts mindestens reicht (ab Kp 6)
 MLT_HUB = 5.0              # Grenze liegt um 6/18 MLT 5 Grad, mittags 10 Grad polwaerts der Mitternachtsgrenze
 
 # Aequatorseitige Grenze des sichtbaren Polarlichts um magnetische Mitternacht, Dipol-Breite in Grad, je Kp.
 # Geeicht fuer Kiel (Dipol-Breite 54,4 Grad): Kp 6 knapp ueber dem Nordhorizont, Kp 7 etwa 10-20 Grad,
 # Kp 8 (10.10.2024) hoch im Norden, Kp 9 (10./11.5.2024) bis ueber den Zenit. Unter Kp 5 nach Feldstein/Starkov grob.
-KP_TABELLE = [(0, 70.5), (1, 70.0), (2, 69.4), (3, 68.8), (4, 68.0), (5, 67.3), (6, 64.8), (7, 59.6), (8, 55.8),
-              (9, 51.8)]
+# Bis 7.12.2026 rechnete das Modell damit; jetzt nur noch Herkunft von KP_TABELLE (python3 polarlicht.py --umrechnen).
+KP_TABELLE_DIPOL = [(0, 70.5), (1, 70.0), (2, 69.4), (3, 68.8), (4, 68.0), (5, 67.3), (6, 64.8), (7, 59.6), (8, 55.8),
+                    (9, 51.8)]
+# Dieselbe Grenze in AACGM-v2-Breite: der Grenzpunkt der Dipol-Tabelle auf Kiels magnetischem Mitternachtsmeridian
+# (Dezember 2026), in CGM umgerechnet. Damit bleibt Kiel wie geeicht; Orte in anderen Laengen bekommen das Oval dort,
+# wo es nach dem wirklichen Feld liegt (Dipol und CGM weichen je nach Laenge um 1-5 Grad verschieden voneinander ab).
+KP_TABELLE = [(0, 68.1), (1, 67.6), (2, 66.9), (3, 66.3), (4, 65.5), (5, 64.7), (6, 62.1), (7, 56.5), (8, 52.4),
+              (9, 48.0)]
+CGM_DATEI = Path(__file__).resolve().parent / "cgm_110km_2027.npz"
+UMKREIS = 17.0             # Grad Grosskreis um den Ort: weiter weg steht auch die Oberkante (250 km) unter dem Horizont
+RASTER = 0.5               # Grad, Abtastung der Fusspunkte um den Ort
 
 # IGRF-14: Dipolkoeffizienten 2025.0 (nT) und saekulare Aenderung 2025-2030 (nT/Jahr)
 IGRF_2025 = (-29350.0, -1410.3, 4545.5)
@@ -130,13 +143,55 @@ def mlt(mlon, t: dt.datetime, pol):
     return (12.0 + (np.asarray(mlon) - float(smlon)) / 15.0) % 24.0
 
 
-def grenze_kp(kp: float) -> float:
-    """Aequatorseitige Grenze um magnetische Mitternacht (Dipol-Breite) fuer einen Kp-Wert."""
+def grenze_kp(kp: float, tabelle=None) -> float:
+    """Aequatorseitige Grenze um magnetische Mitternacht (CGM-Breite) fuer einen Kp-Wert."""
+    tabelle = tabelle or KP_TABELLE
     kp = max(0.0, min(9.0, float(kp)))
-    for (k0, b0), (k1, b1) in zip(KP_TABELLE, KP_TABELLE[1:]):
+    for (k0, b0), (k1, b1) in zip(tabelle, tabelle[1:]):
         if kp <= k1:
             return b0 + (b1 - b0) * (kp - k0) / (k1 - k0)
-    return KP_TABELLE[-1][1]
+    return tabelle[-1][1]
+
+
+_CGM = None
+
+
+def cgm_breite(lat, lon):
+    """AACGM-v2-Breite (Grad, 110 km, Epoche 2027) fuer geographische Punkte, bilinear aus dem 1-Grad-Raster.
+    Am Aequator ist CGM nicht definiert (dort 0, fuer Polarlicht ohne Belang). Die saekulare Aenderung (etwa 0,05 Grad
+    im Jahr) ist gegen die Unsicherheit des Ovals klein; das Raster neu rechnen: pruefung/cgm_raster.py."""
+    global _CGM
+    if _CGM is None:
+        with np.load(CGM_DATEI) as z:
+            _CGM = z["mlat"].astype(float) / 100.0                  # [lat -90..90, lon -180..179]
+    lat = np.clip(np.asarray(lat, float), -90.0, 90.0)
+    lon = (np.asarray(lon, float) + 180.0) % 360.0
+    i0 = np.clip(np.floor(lat + 90.0).astype(int), 0, 179)
+    j0 = np.floor(lon).astype(int) % 360
+    j1 = (j0 + 1) % 360
+    fi, fj = lat + 90.0 - i0, lon - np.floor(lon)
+    g = _CGM
+    return ((1 - fi) * ((1 - fj) * g[i0, j0] + fj * g[i0, j1]) + fi * ((1 - fj) * g[i0 + 1, j0] + fj * g[i0 + 1, j1]))
+
+
+_UMGEBUNG: dict = {}
+
+
+def umgebung(ort: dict):
+    """Fusspunkte im Umkreis UMKREIS um den Ort (Raster RASTER) mit ihrer CGM-Breite; je Ort einmal gerechnet."""
+    sch = (round(ort["lat"], 4), round(ort["lon"], 4))
+    if sch not in _UMGEBUNG:
+        la0, lo0 = ort["lat"], ort["lon"]
+        lats = np.arange(max(-90.0, la0 - UMKREIS), min(90.0, la0 + UMKREIS) + 1e-9, RASTER)
+        cmin = math.cos(math.radians(min(89.0, max(abs(lats[0]), abs(lats[-1])))))
+        halb = min(180.0, UMKREIS / max(cmin, 1e-3))
+        lons = np.arange(-halb, halb + 1e-9, RASTER) + lo0 if halb < 180.0 else np.arange(-180.0, 180.0, RASTER)
+        la, lo = (a.ravel() for a in np.meshgrid(lats, lons, indexing="ij"))
+        lo = (lo + 180.0) % 360.0 - 180.0
+        nah = einheit(la, lo) @ einheit(la0, lo0) >= math.cos(math.radians(UMKREIS))
+        la, lo = la[nah], lo[nah]
+        _UMGEBUNG[sch] = (la, lo, cgm_breite(la, lo))
+    return _UMGEBUNG[sch]
 
 
 # ---------------------------------------------------------------------------------------------------- Geometrie
@@ -187,20 +242,36 @@ def auswerten(ort: dict, lat, lon, schritt: int = 5) -> dict | None:
 
 
 def modell(ort: dict, kp: float, t: dt.datetime, pol=None) -> dict | None:
-    """Leuchtband nach dem Ovalmodell fuer Kp zur Zeit t."""
+    """Leuchtband nach dem Ovalmodell fuer Kp zur Zeit t: alle Fusspunkte um den Ort, deren CGM-Breite (Betrag, also
+    auch Suedlicht) zwischen der Grenze und Grenze + OVAL_BREITE liegt. MLT aus der Dipol-Laenge."""
     pol = pol or dipolpol(t)
-    mlon = np.arange(-180.0, 180.0, 1.0)
+    lat, lon, cgm = umgebung(ort)
+    if not lat.size:
+        return None
+    _, mlon = geo_nach_mag(lat, lon, pol)
     grenze = grenze_kp(kp) + MLT_HUB * (1.0 - np.cos(2 * np.pi * mlt(mlon, t, pol) / 24.0))
-    tiefe = np.arange(0.0, OVAL_BREITE + 0.01, 0.5)
-    mlat = (grenze[:, None] + tiefe[None, :]).ravel()
-    mlo = np.repeat(mlon, tiefe.size)
-    lat, lon = mag_nach_geo(mlat, mlo, pol)
-    return auswerten(ort, lat, lon)
+    b = np.abs(cgm)
+    # polwaertiger Rand: mindestens OVAL_BREITE hinter der Grenze, bei starkem Sturm nicht unter POL_RAND (das Oval
+    # wird breiter, im hohen Norden leuchtet es weiter; sonst laege Tromsoe bei Kp 9 suedlich vom Band)
+    pol_rand = np.maximum(grenze + OVAL_BREITE, grenze - grenze_kp(kp) + POL_RAND)
+    im = (b >= grenze) & (b <= pol_rand)
+    return auswerten(ort, lat[im], lon[im])
+
+
+def umrechnen(ort: dict) -> list[tuple[float, float]]:
+    """KP_TABELLE aus KP_TABELLE_DIPOL: Grenzpunkt auf dem magnetischen Mitternachtsmeridian des Orts -> CGM-Breite."""
+    pol = dipolpol(dt.datetime(2026, 12, 15, tzinfo=dt.timezone.utc))
+    _, ml = geo_nach_mag(ort["lat"], ort["lon"], pol)
+    aus = []
+    for kp, b in KP_TABELLE_DIPOL:
+        la, lo = mag_nach_geo(b, ml, pol)
+        aus.append((kp, round(float(cgm_breite(la, lo)), 1)))
+    return aus
 
 
 def ovation(ort: dict, daten: dict, schwelle: int = OVATION_SCHWELLE) -> dict | None:
     """Leuchtband aus dem OVATION-Raster (Felder ueber der Schwelle, nur Nordhalbkugel bzw. Halbkugel des Ortes)."""
-    c = np.asarray(daten["coordinates"], float)
+    c = np.asarray(daten["coordinates"], float).reshape(-1, 3)     # leeres Raster: keine Felder
     m = (c[:, 2] >= schwelle) & (np.sign(c[:, 1]) == (1 if ort["lat"] >= 0 else -1))
     lon = np.where(c[m, 0] > 180, c[m, 0] - 360, c[m, 0])
     return auswerten(ort, c[m, 1], lon)
@@ -369,8 +440,12 @@ def weltraum_datei(aus: Path, jetzt: dt.datetime, reihe: list[dict] | None, stan
 def jetzt_teil(orte: list[dict], reihe: list[dict], jetzt: dt.datetime, ov: dict | None = None,
                wind: dict | None = None) -> dict:
     """Kurzfristteil je Ort: {ort_id: {...} oder None}. Holt OVATION nur bei erhoehtem Kp und Dunkelheit."""
-    kp = kp_erhoeht(reihe, jetzt)
-    dunkel = {o["id"]: sonnenhoehe(o["lat"], o["lon"], jetzt) < -6.0 for o in orte}
+    kp = kp_erhoeht(reihe, jetzt, ab=0.0)
+    # je Ort: dunkel und erhoeht, d. h. das Ovalmodell zeigt bei Kp + KP_JETZT_RAND etwas (Kiel: ab Kp 5 wie bisher,
+    # Reykjavik schon bei ruhigem Feld)
+    dunkel = {o["id"]: sonnenhoehe(o["lat"], o["lon"], jetzt) < -6.0
+              and kp is not None and kp >= KP_JETZT_MIN
+              and (kp >= KP_JETZT_AB or stufe(modell(o, min(9.0, kp + KP_JETZT_RAND), jetzt)) > 0) for o in orte}
     if kp is None or not any(dunkel.values()):
         return {o["id"]: None for o in orte}
     if ov is None:
@@ -415,7 +490,9 @@ def nacht(o: dict, stunden: list[dict], reihe: list[dict], zone) -> dict | None:
         if not k:
             continue
         pol = pol or dipolpol(t)
-        g = modell(o, k["kp"], t + dt.timedelta(minutes=30), pol) if k["kp"] >= 4.0 else None
+        # ab Kp 2 (KP_JETZT_MIN): im hohen Norden reicht Kp 2-3; darunter ist das Oval zu schwach, das Modell kennt
+        # nur die Lage, nicht die Helligkeit
+        g = modell(o, k["kp"], t + dt.timedelta(minutes=30), pol) if k["kp"] >= KP_JETZT_MIN else None
         w = s.get("w")
         frei = None if not w else (1 - w[0] / 100) * (1 - w[1] / 100) >= 0.5
         werte.append({"t": t, "kp": k["kp"], "art": k["art"], "g": g, "st": stufe(g), "frei": frei})
@@ -436,7 +513,8 @@ def nacht(o: dict, stunden: list[dict], reihe: list[dict], zone) -> dict | None:
     g = b["g"]
     if not frei:
         ampel = "rot"
-        de, en = "möglich, aber Nordhimmel bewölkt", "possible, but northern sky cloudy"
+        de, en = (("möglich, aber Südhimmel bewölkt", "possible, but southern sky cloudy") if o["lat"] < 0
+                  else ("möglich, aber Nordhimmel bewölkt", "possible, but northern sky cloudy"))
     else:
         ampel = "gruen" if b["st"] == 2 else "gelb"
         de = ("lohnt sich: " if ampel == "gruen" else "möglich: ") + beschreibung(g)
@@ -462,8 +540,9 @@ def eichung(ort: dict) -> list[str]:
     ts = [t0 + dt.timedelta(minutes=10 * i) for i in range(72)]
     tm = min(ts, key=lambda t: min(float(mlt(ml, t, pol)), 24 - float(mlt(ml, t, pol))))
     zeilen = [f"Pol {pol[0]:.2f}° N, {pol[1]:.2f}° O; {ort['name_de']}: Dipol-Breite {float(mb):.1f}°, "
+              f"CGM-Breite {float(cgm_breite(ort['lat'], ort['lon'])):.1f}°, "
               f"magnetische Mitternacht etwa {tm:%H:%M} UTC",
-              "", "| Kp | Grenze (Dipol-Breite) | Richtung | Unterkante max | Oberkante max | Breite am Horizont | Stufe |",
+              "", "| Kp | Grenze (CGM-Breite) | Richtung | Unterkante max | Oberkante max | Breite am Horizont | Stufe |",
               "|---|---|---|---|---|---|---|"]
     for kp in (4, 5, 6, 6.67, 7, 7.67, 8, 8.67, 9):
         g = modell(ort, kp, tm, pol)
@@ -482,7 +561,11 @@ def main(argv=None) -> int:
     ap.add_argument("--orte", type=Path, help="orte.json (Index aus sat.py); Standard <aus>/orte.json")
     ap.add_argument("--jetzt")
     ap.add_argument("--eichung", action="store_true")
+    ap.add_argument("--umrechnen", action="store_true", help="KP_TABELLE (CGM) aus KP_TABELLE_DIPOL fuer Kiel")
     a = ap.parse_args(argv)
+    if a.umrechnen:
+        print("KP_TABELLE =", umrechnen({"lat": 54.3333, "lon": 10.1803}))
+        return 0
     if a.eichung:
         print("\n".join(eichung({"id": "kiel", "name_de": "Kiel", "lat": 54.3333, "lon": 10.1803})))
         return 0

@@ -63,6 +63,7 @@ Die Daten (Toolkit, Kernels, Kataloge) liegen nicht im Repo, sondern auf dem Rec
 | `tools/eclipse/zone.c`, `zone_kml.py`| Zentralzone (total/ringförmig), Linien gleicher Dauer und Größe als KML                   |
 | `tools/eclipse/sofi_kml.sh`          | KML aller zentralen Sonnenfinsternisse eines Jahres                                       |
 | `run_year.sh`                        | alle Teile eines Jahres in einem Lauf                                                     |
+| `holen.sh`, `alle_jahre.sh`          | alle Netz-Abrufe vorab; Gesamtlauf über mehrere Jahre                                     |
 
 ## Sichtbarkeits-Chart
 
@@ -193,9 +194,15 @@ CDS Strasbourg ist seit Ende November 2026 offline. `build_starcharter.sh` setzt
 
 ```
 run_year.sh 2028                 # alles für 2028, Standort KIELSTW, Ergebnis in <ayear>/charts/2028/ergebnis
-run_year.sh 2028 --holen         # vorher CometEls.txt (MPC) und Kleinplaneten-SPK (JPL Horizons, ~30 MB) holen
+run_year.sh 2028 --holen         # vorher holen.sh 2028: CometEls.txt, Kleinplaneten-SPK (~30 MB), Kometenbahnen (Horizons)
 run_year.sh 2028 --nur sofi,kleinplaneten
+holen.sh 2026 2027 2028          # nur die Netz-Abrufe, CometEls.txt einmal fuer alle Jahre
+alle_jahre.sh 2026 2040 --holen  # Gesamtlauf: einmal holen, orte_kernel.py einmal, dann je Jahr run_year.sh (--straenge N parallel)
 ```
+
+- Netz braucht nur der Holen-Schritt (`holen.sh`, `--holen`). Danach rechnet `run_year.sh` ohne Netz; fehlt eine Kometenbahn im
+  Horizons-Cache (`data/comets/horizons/<J>`), scheitert der Teil `kometen` mit der Liste und dem Hinweis, erst zu holen.
+  Nach einem neuen `CometEls.txt` immer auch die Jahre holen (die Auswahl der Kometen hängt davon ab).
 
 - Teile in dieser Reihenfolge: `sicht` (Planeten Merkur bis Pluto), `dunkel`, `mond`, `finsternis`, `sofi` (KML der zentralen Sonnenfinsternisse), `bedeckung` (Mond/Planeten), `kometen`, `kleinplaneten` (PDF und KML). Protokoll je Teil in `log/`, ein Fehler hält die anderen nicht auf, Zusammenfassung am Ende.
 - Pfade per Umgebung (`AYEAR`, `SPICE_ROOT`, `MK`, `STARCHARTER`, `OUT`, `KM`), Standard ist `%USERPROFILE%/rechner/ayear`.

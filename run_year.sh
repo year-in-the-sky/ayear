@@ -3,8 +3,10 @@
 #
 # Aufruf: run_year.sh <JAHR> [ORT ...] [--holen] [--nur teil,teil,...]
 #   ORT      id oder kuerzel aus data/orte.json; ohne Angabe alle Orte (der Standardort zuerst)
-#   --holen  vorher frische Eingangsdaten aus dem Netz holen (MPC CometEls.txt ~160 KB,
-#            JPL Horizons: SPK der ~300 groessten Kleinplaneten fuer Dez. Vorjahr bis Jan. Folgejahr, ~30 MB)
+#   --holen  vorher frische Eingangsdaten aus dem Netz holen (holen.sh: MPC CometEls.txt ~160 KB,
+#            JPL Horizons: SPK der ~300 groessten Kleinplaneten fuer Dez. Vorjahr bis Jan. Folgejahr, ~30 MB,
+#            Kometenbahnen anderer Erscheinungen). Ohne --holen braucht der Lauf kein Netz; fehlt etwas,
+#            scheitert der Teil mit Hinweis. Mehrere Jahre: alle_jahre.sh (holt einmal vorab)
 #   --nur    nur diese Teile. Je Jahr einmal (ortsunabhaengig): himmel monde sofi
 #            je Ort (run_ort.sh): sicht dunkel mond finsternis bedeckung kometen kleinplaneten web ereignisse
 #            (sofi liest die Finsternis-CSV des ersten Orts; web braucht sicht und mond; ereignisse alle Ortsteile)
@@ -85,10 +87,8 @@ teil() {   # teil <name> <befehl...>: laeuft, wenn gewaehlt; Protokoll in log/<n
     echo "== $n fertig ($(date +%H:%M:%S), $((SECONDS - t0)) s)"
 }
 
-holen() {
-    mkdir -p "$(dirname "$ELS")" "$AD"
-    curl -fsS -o "$ELS.neu" https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt && mv "$ELS.neu" "$ELS"
-    python3 "$T/asteroids/fetch_asteroids.py" "$AD" --jahr "$YEAR" --groesste 300
+holen() {   # alle Netz-Abrufe des Jahres (holen.sh); danach rechnet der Lauf ohne Netz
+    bash "$here/holen.sh" "$YEAR"
 }
 himmel() {   # Himmelsansicht der Webseite: grosse Datei (Diagramme) und kompakte Bahntabellen (HimmelAnsicht)
     local mk; mk="$(cygpath -m "$MK" 2>/dev/null || echo "$MK")"
@@ -107,7 +107,11 @@ sofi() {
 [ $HOLEN = 1 ] && teil holen holen
 # SPICE-Rahmen und Ortsvektoren einmal vorab: run_ort.sh schriebe orte.bsp sonst neu, waehrend himmel/monde im
 # Hintergrund sie geoeffnet haben (unter Windows gesperrt, der Ort scheiterte dann sofort)
-python3 "$here/spice/orte_kernel.py" --orte "$AYEAR_ORTE" --kernels "$(dirname "$MK")" --spice-root "$SPICE_ROOT"     > /dev/null || { echo "orte_kernel.py fehlgeschlagen" >&2; exit 1; }
+# (alle_jahre.sh erledigt das einmal fuer alle Jahre und setzt AYEAR_ORTE_KERNEL_FERTIG)
+if [ -z "${AYEAR_ORTE_KERNEL_FERTIG:-}" ]; then
+    python3 "$here/spice/orte_kernel.py" --orte "$AYEAR_ORTE" --kernels "$(dirname "$MK")" --spice-root "$SPICE_ROOT" \
+        > /dev/null || { echo "orte_kernel.py fehlgeschlagen" >&2; exit 1; }
+fi
 export AYEAR_ORTE_KERNEL_FERTIG=1
 # ereignisse (in run_ort.sh) liest bahnen_<J>.json aus himmel und MONDE_<J>.csv aus monde: run_ort wartet auf
 # diese Statusdateien

@@ -177,10 +177,14 @@ def main():
          "<description>" + escape(S.T(
              "Schattenpfade aus JPL-Horizons-Bahnen (SPK) und Tycho-2-Sternörtern, gerechnet mit NAIF SPICE. "
              f"Sterne bis {de(a.vmax)} mag, dazu alle Ereignisse der Ereignisliste. Grün: Stern mindestens 10° hoch und Sonne mindestens 12° unter dem Horizont. "
-             f"{zt}",
+             + ("" if a.alle or a.umkreis else
+                "Ohne die nicht beobachtbaren Kandidaten im Umkreis (Tag oder Stern zu tief); die stehen nur in der Kleinplaneten-PDF. ")
+             + f"{zt}",
              "Shadow paths from JPL Horizons orbits (SPK) and Tycho-2 star positions, computed with NAIF SPICE. "
              f"Stars to {de(a.vmax)} mag, plus every event in the event list. Green: star at least 10° high and Sun at least 12° below the horizon. "
-             f"{zt}") + (" " + S.vorbehalt(jahr, "kleinplaneten")).rstrip()) + "</description>",
+             + ("" if a.alle or a.umkreis else
+                "Without the unobservable candidates within the radius (daylight or star too low); those appear only in the minor-planet PDF. ")
+             + f"{zt}") + (" " + S.vorbehalt(jahr, "kleinplaneten")).rstrip()) + "</description>",
          '<Style id="band_ok"><LineStyle><width>0</width></LineStyle><PolyStyle><color>5530b030</color></PolyStyle></Style>',
          '<Style id="band_nein"><LineStyle><width>0</width></LineStyle><PolyStyle><color>40909090</color></PolyStyle></Style>',
          '<Style id="rand"><LineStyle><color>ff1f6f1f</color><width>1.5</width></LineStyle></Style>',

@@ -1448,6 +1448,9 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
     hw = HIER.parent / "tools" / "himmel" / "web"
     hv = {n: hashlib.md5((hw / n).read_bytes()).hexdigest()[:8] if (hw / n).exists() else "0"
           for n in ("himmel.js", "himmel.css")}
+    # Sternkatalog mit Versionszeichen: sonst sieht man nach einem Update bis zu 10 min den alten (max-age 600)
+    skq = HIER.parent.parent / "data" / "himmel" / "sternkatalog.json"
+    hv["katalog"] = hashlib.md5(skq.read_bytes()).hexdigest()[:8] if skq.exists() else "0"
     js = f"""<script src="{w(tiefe)}himmel/himmelansicht.js?v={hv['himmel.js']}"></script>
 <script>
 (async () => {{
@@ -1465,7 +1468,7 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
   let daten;
   if (bahnen.length) {{                          // kompakt: sternkatalog.json + bahnen_<J>.json
     const jj = naechstes(j, bahnen);
-    daten = await H.laden({{katalog: W + 'sternkatalog.json', bahnen: W + 'himmel/bahnen_' + jj + '.json'}});
+    daten = await H.laden({{katalog: W + 'sternkatalog.json?v={hv['katalog']}', bahnen: W + 'himmel/bahnen_' + jj + '.json'}});
   }} else {{                                       // alt: daten_<J>.js setzt window.HIMMEL_DATEN
     await new Promise((ok, nein) => document.body.append(Object.assign(document.createElement('script'),
       {{src: W + 'himmel/daten_' + naechstes(j, alt) + '.js', onload: ok, onerror: nein}})));

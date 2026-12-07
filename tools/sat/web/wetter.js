@@ -1,4 +1,5 @@
-/* Year in the Sky – Beobachtungsnächte (/sat/). Liest wetter.json vom eigenen Server, ruft keine fremden Dienste auf.
+/* Year in the Sky – Beobachtungsnächte (/sat/). Liest wetter.json, polarlicht.json und weltraum.json vom eigenen Server;
+   nur der Sonnenwind kommt live und direkt von NOAA SWPC (services.swpc.noaa.gov, alle 60 s).
    <div id="sat-wetter" data-quelle="wetter.json"></div> */
 (function () {
   "use strict";
@@ -68,10 +69,11 @@
     plErkl: "Was bedeuten Kp und die Polarlicht-Zeile?", plSchaetz: "Schätzung", plWolkenArt: "Für Polarlicht zählen nur tiefe und mittlere Wolken; dünne hohe Schleier lassen es meist durch."
   };
   var NBSP = " ";
-  var fUhr, fTag, fStand, fStunde;
+  var fUhr, fTag, fStand, fStunde, fSek;
   function setzeZone(z) {
     fUhr = new Intl.DateTimeFormat(T.uhr, {timeZone: z, hour: "2-digit", minute: "2-digit"});
     fStunde = new Intl.DateTimeFormat("de-DE", {timeZone: z, hour: "numeric"});
+    fSek = new Intl.DateTimeFormat(T.uhr, {timeZone: z, hour: "2-digit", minute: "2-digit", second: "2-digit"});
     fTag = new Intl.DateTimeFormat(T.uhr, {timeZone: z, weekday: "short", day: "numeric", month: "short"});
     fStand = new Intl.DateTimeFormat(T.uhr, {timeZone: z, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   }
@@ -198,9 +200,7 @@
         T.plJetztSt[st] + (j.geometrie && st ? ": " + (EN ? j.text_en : j.text_de) : "")])]);
     var zeilen = [ersetze(T.plQuelle, {z: uhr(j.vorhersage)})];
     if (j.kp != null) zeilen.push(kpText(j.kp, j.kp_art) + ".");
-    var sw = j.sonnenwind || {};
-    if (sw.bz != null && sw.v != null)
-      zeilen.push(ersetze(T.plWind, {b: String(Math.round(sw.bz)).replace("-", "−"), r: sw.bz < 0 ? T.plSued : T.plNord, v: Math.round(sw.v)}));
+    // Sonnenwind steht live im Kasten darunter
     // tiefe/mittlere Wolken der laufenden Stunde aus wetter.json
     var jetzt = Date.now(), bew = false;
     (w.naechte || []).forEach(function (n) { (n.stunden || []).forEach(function (s) {
@@ -237,12 +237,13 @@
     try { setzeZone(o.tz || "Europe/Berlin"); } catch (f) { setzeZone("Europe/Berlin"); }
     if (o.id) ORT_ID = o.id;
     ziel.appendChild(el("h2", {}, [ersetze(T.titel, {o: EN ? o.name_en : o.name_de})]));
-    if (!d.gueltig_bis || Date.parse(d.gueltig_bis) < Date.now()) { ziel.appendChild(el("p", {}, [T.alt])); return; }
+    if (!d.gueltig_bis || Date.parse(d.gueltig_bis) < Date.now()) { ziel.appendChild(el("p", {}, [T.alt])); if (SW.box) ziel.appendChild(SW.box); return; }
     ziel.appendChild(el("p", {"class": "sat-stand"}, [ersetze(T.stand, {z: fStand.format(new Date(d.erzeugt))})]));
     var jetzt = Date.now();
     var naechte = (d.naechte || []).filter(function (n) { return Date.parse(n.ende) > jetzt; });
-    if (!naechte.length) { ziel.appendChild(el("p", {}, [T.keine])); return; }
+    if (!naechte.length) { ziel.appendChild(el("p", {}, [T.keine])); if (SW.box) ziel.appendChild(SW.box); return; }
     if (pl && pl.jetzt && Date.parse(pl.jetzt.gueltig_bis) > jetzt) ziel.appendChild(plJetzt(pl.jetzt, d));
+    if (SW.box) ziel.appendChild(SW.box);
     var liste = el("ol", {"class": "w-naechte"});
     naechte.forEach(function (n, i) { liste.appendChild(nachtKarte(n, i, i === 0)); });
     ziel.appendChild(liste);
@@ -252,18 +253,261 @@
     if (naechte.some(function (n) { return n.polarlicht; }))
       ziel.appendChild(el("p", {"class": "sat-legende"}, [el("a", {href: "#polarlicht"}, [T.plErkl])]));
   }
+  // ------------------------------------------------------------------ Sonnenwind live (direkt von NOAA, alle 60 s)
+  // Hauptquelle: an die Erde propagierter Sonnenwind der letzten Stunde (mit Ankunftszeit); Ausweichquelle: RTSW-Minutenwerte
+  // (nur die aktive Sonde); zuletzt der Stand des eigenen Servers (weltraum.json, alle 30 min). Ohne Daten bleibt die Seite heil.
+  var S = EN ? {
+    titel: "Solar wind now (live from NOAA)", guenstig: "favourable for aurora", ruhig: "quiet", keine: "no current data",
+    unklar: "cannot be rated yet", unklarText: "Too few measurements in the last 20 minutes for a rating.",
+    getrennt: "Bz measured {b}, speed {v}.",
+    ohneBz: "The magnetic field (Bz) is missing in the current data, so there is no rating.",
+    ohneV: "The speed is missing in the current data, so there is no rating.",
+    messung: "Measured {m} near the Sun–Earth point L1, reaches Earth about {a}.",
+    messungOhne: "Measured {m} near the Sun–Earth point L1.",
+    werte: "Bz {b}\u00a0nT ({r}), Bt {t}\u00a0nT, speed {v}\u00a0km/s, density {n}\u00a0/cm³.",
+    sued: "south", nord: "north",
+    verlauf: "Bz over the last hour, from {a} (left) to {b} (right). Solid line 0\u00a0nT, dashed −5\u00a0nT; lower = further south. Gaps mean missing data.", spanne: "Speed in the last hour {a}{b}\u00a0km/s.",
+    erkl: "“Favourable” means: for about 20 minutes Bz has been below −5\u00a0nT and the speed above 500\u00a0km/s. This can strengthen the aurora over the next half hour to hour, but it is not a forecast of what you will see. Over northern Germany a strong storm is needed as well; whether the aurora may be visible here is shown in the aurora line further down.",
+    abruf: "Checked {u}, updated every 60\u00a0s.", quelleProp: "Source: NOAA SWPC, solar wind propagated to Earth.",
+    quelleRtsw: "Source: NOAA SWPC real-time solar wind (arrival estimated from the speed).",
+    quelleServer: "Source: copy on our own server of {u} (the direct request failed).",
+    alt: "Caution: the latest complete measurement is from {m}, more than 15 minutes ago. The values are not current, so there is no rating.",
+    fehler: "The solar wind could not be loaded right now. A new attempt follows in 60\u00a0s.",
+    hp: "Hp30 (GFZ Potsdam, half-hourly, provisional): {w} for {a}–{b}; highest value in the last 3 hours {x}. As of {u}.",
+    hpAlt: "Hp30 (GFZ Potsdam): no current value (last one for {a}).",
+    hpErkl: "What is Hp30?"
+  } : {
+    titel: "Sonnenwind jetzt (live von NOAA)", guenstig: "günstig für Polarlicht", ruhig: "ruhig", keine: "keine aktuellen Daten",
+    unklar: "nicht beurteilbar", unklarText: "Für eine Einstufung gibt es in den letzten 20 Minuten zu wenige Messwerte.",
+    getrennt: "Bz gemessen {b}, Geschwindigkeit {v}.",
+    ohneBz: "In den aktuellen Daten fehlt das Magnetfeld (Bz), deshalb gibt es keine Einstufung.",
+    ohneV: "In den aktuellen Daten fehlt die Geschwindigkeit, deshalb gibt es keine Einstufung.",
+    messung: "Gemessen {m} nahe dem Punkt L1 zwischen Sonne und Erde, erreicht die Erde etwa {a}.",
+    messungOhne: "Gemessen {m} nahe dem Punkt L1 zwischen Sonne und Erde.",
+    werte: "Bz {b}\u00a0nT ({r}), Bt {t}\u00a0nT, Geschwindigkeit {v}\u00a0km/s, Dichte {n}\u00a0/cm³.",
+    sued: "Süd", nord: "Nord",
+    verlauf: "Bz in der letzten Stunde, von {a} (links) bis {b} (rechts). Durchgezogen 0\u00a0nT, gestrichelt −5\u00a0nT; je tiefer, desto südlicher. Lücken: keine Messwerte.", spanne: "Geschwindigkeit in der letzten Stunde {a}{b}\u00a0km/s.",
+    erkl: "„Günstig“ heißt: Seit etwa 20 Minuten liegt Bz unter −5\u00a0nT und die Geschwindigkeit über 500\u00a0km/s. Das kann das Polarlicht in der folgenden halben bis ganzen Stunde verstärken, ist aber keine Vorhersage, ob man es sieht. Über Norddeutschland braucht es außerdem einen starken Sturm; ob Polarlicht hier sichtbar sein kann, zeigt die Polarlicht-Zeile weiter unten.",
+    abruf: "Abgefragt {u}, alle 60\u00a0s neu.", quelleProp: "Quelle: NOAA SWPC, zur Erde propagierter Sonnenwind.",
+    quelleRtsw: "Quelle: NOAA SWPC, Echtzeit-Sonnenwind (Ankunft aus der Geschwindigkeit geschätzt).",
+    quelleServer: "Quelle: Kopie auf unserem Server von {u} (der direkte Abruf klappte nicht).",
+    alt: "Achtung: Die letzte vollständige Messung ist von {m}, also älter als 15 Minuten. Die Werte sind nicht aktuell, deshalb gibt es keine Einstufung.",
+    fehler: "Der Sonnenwind ließ sich gerade nicht laden. Neuer Versuch in 60\u00a0s.",
+    hp: "Hp30 (GFZ Potsdam, halbstündlich, vorläufig): {w} für {a}–{b}; höchster Wert der letzten 3 Stunden {x}. Stand {u}.",
+    hpAlt: "Hp30 (GFZ Potsdam): kein aktueller Wert (letzter für {a}).",
+    hpErkl: "Was ist Hp30?"
+  };
+  var SW_PROP = "https://services.swpc.noaa.gov/products/geospace/propagated-solar-wind-1-hour.json";
+  var SW_MAG = "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json";
+  var SW_WIND = "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json";
+  var SKRIPT = document.currentScript ? document.currentScript.src : document.baseURI;
+  var SW = {box: null, daten: null, quelle: null, fehler: false, abruf: null, abrufe: 0, server: null, serverZeit: 0, uhr: null, laeuft: false};
+  var fZahl1 = new Intl.NumberFormat(T.uhr, {maximumFractionDigits: 1, minimumFractionDigits: 1});
+  function utc(s) { return s ? Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : s + "Z") : NaN; }
+  function zahl(x) { return x == null || x === "" || isNaN(+x) ? null : +x; }
+  function minus(s) { return String(s).replace("-", "−"); }
+  function holeJson(url, cache, ms) {
+    // haengt ein Abruf, bricht er nach ms ab (Standard 20 s), damit nichts Altes als aktuell stehen bleibt
+    var ab = typeof AbortController === "function" ? new AbortController() : null;
+    var zeit = setTimeout(function () { if (ab) ab.abort(); }, ms || 20e3);
+    return Promise.race([
+      fetch(url, {cache: cache || "no-cache", signal: ab ? ab.signal : undefined})
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      new Promise(function (_, nein) { setTimeout(function () { nein(new Error("Zeitlimit")); }, (ms || 20e3) + 500); })
+    ]).then(function (x) { clearTimeout(zeit); return x; }, function (e) { clearTimeout(zeit); throw e; });
+  }
+  // Zeilen mit Zeitstempel in der Zukunft (mehr als 2 min) sind Fehler und fallen weg
+  function plausibel(r) { var g = Date.now() + 2 * 60e3; return r.filter(function (z) { return z.t <= g; }); }
+  // je Minute {t, a (Ankunft oder null), bz, bt, v, n}, aufsteigend, nur Zeilen mit Bz oder Geschwindigkeit
+  function ausProp(roh) {
+    var k = roh[0], i = {};
+    ["time_tag", "propagated_time_tag", "bz", "bt", "speed", "density"].forEach(function (n) { i[n] = k.indexOf(n); });
+    return roh.slice(1).map(function (z) {
+      return {t: utc(z[i.time_tag]), a: utc(z[i.propagated_time_tag]), bz: zahl(z[i.bz]), bt: zahl(z[i.bt]),
+              v: zahl(z[i.speed]), n: zahl(z[i.density])};
+    }).filter(function (z) { return !isNaN(z.t) && (z.bz != null || z.v != null); }).sort(function (a, b) { return a.t - b.t; });
+  }
+  function ausRtsw(mag, wind) {
+    var m = {}, grenze = Date.now() - 2 * 3600e3;
+    mag.forEach(function (z) { var t = utc(z.time_tag); if (z.active && t > grenze) m[t] = {t: t, a: null, bz: zahl(z.bz_gsm), bt: zahl(z.bt), v: null, n: null}; });
+    wind.forEach(function (z) {
+      var t = utc(z.time_tag); if (!z.active || !(t > grenze)) return;
+      var e = m[t] || (m[t] = {t: t, a: null, bz: null, bt: null, v: null, n: null});
+      e.v = zahl(z.proton_speed); e.n = zahl(z.proton_density);
+    });
+    var r = Object.keys(m).map(function (t) { return m[t]; }).filter(function (z) { return z.bz != null || z.v != null; })
+      .sort(function (a, b) { return a.t - b.t; });
+    // Ankunft grob: 1,5 Mio. km mit der Geschwindigkeit (letzter bekannter Wert)
+    var v = null;
+    r.forEach(function (z) { if (z.v) v = z.v; if (v) z.a = z.t + 1.5e9 / v; });
+    return r;
+  }
+  function ausServer(w) {
+    var s = w && w.sonnenwind;
+    if (!s || !s.reihe) return [];
+    return s.reihe.map(function (z) { return {t: utc(z[0]), a: z[1] ? utc(z[1]) : null, bz: zahl(z[2]), bt: zahl(z[3]), v: zahl(z[4]), n: zahl(z[5])}; })
+      .filter(function (z) { return !isNaN(z.t); });
+  }
+  function letzte(r) { return r && r.length ? r[r.length - 1].t : 0; }
+  // Stand der Daten: die aeltere der beiden letzten Messungen von Bz und Geschwindigkeit
+  function stand(r) {
+    var b = letzterWert(r || [], "bz"), v = letzterWert(r || [], "v");
+    return b && v ? Math.min(b.t, v.t) : 0;
+  }
+  function letzterWert(r, k) { for (var i = r.length - 1; i >= 0; i--) if (r[i][k] != null) return r[i]; return null; }
+  // Einstufung: in den letzten 20 Minuten mindestens 10 Bz-Werte, davon 80 % unter −5 nT, Mittel unter −5 nT, Mittel v > 500 km/s
+  // Die Werte muessen die 20 Minuten abdecken: ein Wert in den ersten und einer in den letzten 5 Minuten, keine Luecke ueber 5 min
+  function deckt(t, ende, n) {
+    if (t.length < n || t[0] > ende - 15 * 60e3 || t[t.length - 1] < ende - 5 * 60e3) return false;
+    for (var i = 1; i < t.length; i++) if (t[i] - t[i - 1] > 5 * 60e3) return false;
+    return true;
+  }
+  function einstufung(r) {
+    var ende = stand(r), bz = [], v = [], tb = [], tv = [];
+    r.forEach(function (z) { if (z.t > ende - 20 * 60e3 && z.t <= ende + 60e3) {
+      if (z.bz != null) { bz.push(z.bz); tb.push(z.t); } if (z.v != null) { v.push(z.v); tv.push(z.t); } } });
+    if (!deckt(tb, ende, 10) || !deckt(tv, ende, 3)) return "unklar";
+    var mbz = bz.reduce(function (s, x) { return s + x; }, 0) / bz.length, mv = v.reduce(function (s, x) { return s + x; }, 0) / v.length;
+    var unter = bz.filter(function (x) { return x < -5; }).length / bz.length;
+    return mbz < -5 && unter >= 0.8 && mv > 500 ? "guenstig" : "ruhig";
+  }
+  function verlauf(r) {
+    var ende = letzte(r), anf = ende - 60 * 60e3, B = 600, H = 64;
+    var p = r.filter(function (z) { return z.t >= anf && z.bz != null; });
+    if (p.length < 2) return null;
+    var m = Math.max(10, Math.ceil(Math.max.apply(null, p.map(function (z) { return Math.abs(z.bz); }))));
+    function y(b) { return (H / 2 - b / m * (H / 2 - 3)).toFixed(1); }
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + B + " " + H); svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("class", "w-sw-kurve"); svg.setAttribute("role", "img");
+    var mn = Math.min.apply(null, p.map(function (z) { return z.bz; })), mx = Math.max.apply(null, p.map(function (z) { return z.bz; }));
+    svg.setAttribute("aria-label", ersetze(S.verlauf, {a: uhr(new Date(anf).toISOString()), b: uhr(new Date(ende).toISOString())})
+      + " " + minus(Math.round(mn)) + " … " + minus(Math.round(mx)) + " nT");
+    function linie(y0, kl) { var l = document.createElementNS(ns, "line"); l.setAttribute("x1", 0); l.setAttribute("x2", B);
+      l.setAttribute("y1", y0); l.setAttribute("y2", y0); l.setAttribute("class", kl); svg.appendChild(l); }
+    linie(y(0), "w-sw-null"); linie(y(-5), "w-sw-grenze");
+    // Luecken ueber 3 Minuten unterbrechen die Linie
+    var stuecke = [[]];
+    p.forEach(function (z, i) { if (i && z.t - p[i - 1].t > 3 * 60e3) stuecke.push([]); stuecke[stuecke.length - 1].push(z); });
+    stuecke.forEach(function (st) {
+      var pl = document.createElementNS(ns, st.length > 1 ? "polyline" : "circle");
+      var pk = st.map(function (z) { return [((z.t - anf) / 3600e3 * B).toFixed(1), y(z.bz)]; });
+      if (st.length > 1) { pl.setAttribute("points", pk.map(function (q) { return q.join(","); }).join(" ")); pl.setAttribute("vector-effect", "non-scaling-stroke"); }
+      else { pl.setAttribute("cx", pk[0][0]); pl.setAttribute("cy", pk[0][1]); pl.setAttribute("r", 2); }
+      pl.setAttribute("class", "w-sw-linie"); svg.appendChild(pl);
+    });
+    return svg;
+  }
+  function hpZeile(w) {
+    var h = w && w.hp30;
+    if (!h || !h.length) return null;
+    var z = h[h.length - 1], a = utc(z[0]), jetzt = Date.now();
+    var link = el("a", {href: "#hp30"}, [S.hpErkl]);
+    if (jetzt - a > 90 * 60e3) return el("p", {"class": "w-info w-sw-alt"}, [ersetze(S.hpAlt, {a: fStand.format(new Date(a))}) + " ", link]);
+    var x = Math.max.apply(null, h.filter(function (q) { return utc(q[0]) > jetzt - 3 * 3600e3; }).map(function (q) { return q[1]; }));
+    return el("p", {"class": "w-info"}, [ersetze(S.hp, {w: fZahl1.format(z[1]), a: uhr(new Date(a).toISOString()),
+      b: uhr(new Date(a + 1800e3).toISOString()), x: fZahl1.format(x), u: uhr(w.hp30_geholt || w.erzeugt)}) + " ", link]);
+  }
+  function zeichneSw() {
+    var box = SW.box; if (!box) return;
+    box.textContent = "";
+    var r = SW.daten || [], jetzt = Date.now(), t = stand(r) || letzte(r);
+    var frisch = !!stand(r) && jetzt - stand(r) <= 15 * 60e3;
+    var st = !r.length ? "keine" : !frisch ? "keine" : einstufung(r);
+    var kl = {guenstig: "gruen", ruhig: "keins", keine: "rot", unklar: "keins"}[st];
+    box.className = "w-sw" + (frisch ? "" : " w-sw-veraltet");
+    box.setAttribute("data-stand", r.length ? new Date(t).toISOString() : "");
+    box.setAttribute("data-abrufe", String(SW.abrufe));
+    box.appendChild(el("h3", {"class": "w-kopf"}, [el("span", {"class": "w-tag"}, [S.titel]), " ",
+      el("span", {"class": "w-ampel w-klein w-" + kl}, [el("span", {"class": "w-punkt", "aria-hidden": "true"},
+        [{guenstig: "✓", ruhig: "–", keine: "!", unklar: "?"}[st]]), S[st]])]));
+    if (r.length) {
+      var b = letzterWert(r, "bz") || {}, v = letzterWert(r, "v") || {};
+      var lz = b.t && v.t ? (b.t <= v.t ? b : v) : r[r.length - 1];
+      var zeilen = [lz.a ? ersetze(S.messung, {m: uhr(new Date(t).toISOString()), a: uhr(new Date(lz.a).toISOString())})
+                         : ersetze(S.messungOhne, {m: uhr(new Date(t).toISOString())})];
+      if (b.t && v.t && Math.abs(b.t - v.t) > 5 * 60e3)
+        zeilen.push(ersetze(S.getrennt, {b: uhr(new Date(b.t).toISOString()), v: uhr(new Date(v.t).toISOString())}));
+      zeilen.push(ersetze(S.werte, {b: b.bz == null ? "–" : minus(fZahl1.format(b.bz)), r: b.bz == null || Math.abs(b.bz) < 0.05 ? "–" : b.bz < 0 ? S.sued : S.nord,
+        t: b.bt == null ? "–" : fZahl1.format(b.bt), v: v.v == null ? "–" : Math.round(v.v), n: v.n == null ? "–" : fZahl1.format(v.n)}));
+      box.appendChild(el("p", {"class": "w-info w-sw-werte"}, [zeilen.join(" ")]));
+      var k = verlauf(r);
+      if (k) box.appendChild(el("figure", {"class": "w-sw-fig"}, [k, el("figcaption", {}, [ersetze(S.verlauf,
+        {a: uhr(new Date(letzte(r) - 3600e3).toISOString()), b: uhr(new Date(letzte(r)).toISOString())})])]));
+      var vs = r.filter(function (z) { return z.t > t - 3600e3 && z.v != null; }).map(function (z) { return z.v; });
+      var va = Math.round(Math.min.apply(null, vs)), vb = Math.round(Math.max.apply(null, vs));
+      if (vs.length > 1) box.appendChild(el("p", {"class": "w-info"}, [ersetze(S.spanne, {a: va === vb ? "" : va + "–⁠", b: vb})]));
+      if (!b.t || !v.t) box.appendChild(el("p", {"class": "w-info w-sw-warnung", role: "status"}, [!b.t ? S.ohneBz : S.ohneV]));
+      else if (!frisch) box.appendChild(el("p", {"class": "w-info w-sw-warnung", role: "status"}, [ersetze(S.alt, {m: fStand.format(new Date(t))})]));
+      if (st === "guenstig") box.appendChild(el("p", {"class": "w-info"}, [S.erkl]));
+      if (st === "unklar") box.appendChild(el("p", {"class": "w-info"}, [S.unklarText]));
+    }
+    if (SW.fehler)
+      box.appendChild(el("p", {"class": "w-info w-sw-warnung", role: "status"}, [S.fehler]));
+    var hp = hpZeile(SW.server); if (hp) box.appendChild(hp);
+    var q = SW.quelle === "prop" ? S.quelleProp : SW.quelle === "rtsw" ? S.quelleRtsw
+          : SW.quelle === "server" ? ersetze(S.quelleServer, {u: fStand.format(new Date(utc(SW.server.sonnenwind_geholt || SW.server.erzeugt)))}) : "";
+    box.appendChild(el("p", {"class": "w-info w-sw-fuss"}, [(q ? q + " " : "") + (SW.abruf ? ersetze(S.abruf, {u: fSek.format(SW.abruf)}) : ""), " ", el("a", {href: "#sonnenwind"}, [EN ? "What do Bz and Bt mean?" : "Was bedeuten Bz und Bt?"])]));
+  }
+  function serverStand() {
+    // weltraum.json liegt in der Wurzel von /sat/ (neben wetter.js); hoechstens alle 5 Minuten neu
+    if (SW.server && Date.now() - SW.serverZeit < 5 * 60e3) return Promise.resolve(SW.server);
+    return holeJson(new URL("weltraum.json", SKRIPT).href).then(function (w) { SW.server = w; SW.serverZeit = Date.now(); return w; })
+      .catch(function () { return SW.server; });
+  }
+  // Kopie vom Server nur, wenn sie neuer ist als das, was schon da ist
+  function nimmServer() {
+    var s = plausibel(ausServer(SW.server));
+    if (stand(s) && stand(s) > stand(SW.daten)) { SW.daten = s; SW.quelle = "server"; }
+  }
+  function frischGenug(r) { return !!stand(r) && Date.now() - stand(r) <= 15 * 60e3; }
+  function swAbruf() {
+    if (SW.laeuft) { zeichneSw(); return; }        // der vorige Abruf haengt noch (hoechstens 20 s je Quelle)
+    SW.laeuft = true;
+    SW.abrufe++;
+    serverStand().then(function () { if (!SW.laeuft) { nimmServer(); zeichneSw(); } });   // spaet angekommene Kopie nachtragen
+    holeJson(SW_PROP).then(function (x) { return plausibel(ausProp(x)); }).catch(function () { return null; }).then(function (r) {
+      if (frischGenug(r)) return {r: r, q: "prop"};
+      // Ausweichquelle nur, wenn die Hauptquelle fehlt oder veraltet ist (die RTSW-Dateien sind 1,5–2 MB gross)
+      return Promise.all([holeJson(SW_MAG), holeJson(SW_WIND)]).then(function (mw) { return {r: plausibel(ausRtsw(mw[0], mw[1])), q: "rtsw"}; })
+        .catch(function () { return null; }).then(function (x) {
+          var beste = [r ? {r: r, q: "prop"} : null, x].filter(function (y) { return y && y.r.length; })
+            .sort(function (a, b) { return letzte(b.r) - letzte(a.r); })[0];
+          return beste || null;
+        });
+    }).then(function (x) {
+      SW.fehler = !x;                                  // kein direkter Abruf gelungen
+      // ohne neue Daten bleiben die alten stehen; zeichneSw markiert sie nach 15 Minuten als veraltet
+      if (x && (!SW.daten || stand(x.r) >= stand(SW.daten))) { SW.daten = x.r; SW.quelle = x.q; }
+      nimmServer();
+      SW.abruf = new Date();
+      SW.laeuft = false;
+      zeichneSw();
+    }).catch(function () { SW.laeuft = false; SW.fehler = true; zeichneSw(); });
+  }
+  function swStart() {
+    SW.box = el("section", {"class": "w-sw", id: "sonnenwind-jetzt", "aria-live": "off"}, [el("p", {"class": "w-info"}, [S.titel + " …"])]);
+    swAbruf();
+    SW.uhr = setInterval(function () { if (!document.hidden) swAbruf(); else zeichneSw(); }, 60e3);
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) return;
+      zeichneSw();                                     // Alter sofort neu pruefen
+      if (SW.abruf && Date.now() - SW.abruf > 55e3) swAbruf();
+    });
+  }
   function start() {
     var ziel = document.getElementById("sat-wetter");
     if (!ziel) return;
     var quelle = new URL(ziel.getAttribute("data-quelle") || "wetter.json", document.baseURI).href;
     ziel.textContent = T.laden;
+    swStart();
     // Polarlicht (Band und Kurzfristteil) liegt daneben; fehlt die Datei, bleibt es bei der Zeile aus wetter.json
     var plQuelle = quelle.replace(/wetter\.json(\?.*)?$/, "polarlicht.json");
     var pl = fetch(plQuelle, {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     fetch(quelle, {cache: "no-cache"})
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { return pl.then(function (p) { zeige(ziel, d, p); }); })
-      .catch(function () { ziel.textContent = T.fehler; });
+      .catch(function () { ziel.textContent = T.fehler; if (SW.box) ziel.appendChild(SW.box); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

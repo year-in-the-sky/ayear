@@ -36,6 +36,8 @@ KP_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecas
 OVATION_URL = "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"
 MAG_URL = "https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json"
 WIND_URL = "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json"
+PROP_URL = "https://services.swpc.noaa.gov/products/geospace/propagated-solar-wind-1-hour.json"
+HP_URL = "https://kp.gfz.de/app/json/?start={start}&end={ende}&index={index}"
 UA = "year-in-the-sky-sat/1.0 (+https://year-in-the-sky.github.io/sat/)"
 
 KP_JETZT_AB = 5.0          # OVATION nur holen, wenn Kp (jetzt bis +6 h) mindestens so hoch ist
@@ -303,6 +305,67 @@ def sonnenwind() -> dict:
     return aus
 
 
+def sonnenwind_stand(jetzt: dt.datetime) -> dict | None:
+    """Letzte Stunde Sonnenwind fuer den Rueckfall der Seite: an die Erde propagierte Werte (DSCOVR/ACE, NOAA),
+    sonst die Kurzfassung. {quelle, reihe: [[t_messung, t_ankunft, bz, bt, v, n]], ...}"""
+    try:
+        roh = hole(PROP_URL)
+        kopf, zeilen = roh[0], roh[1:]
+        i = {k: kopf.index(k) for k in ("time_tag", "propagated_time_tag", "bz", "bt", "speed", "density")}
+        reihe = []
+        for z in zeilen:
+            def zahl(k):
+                try:
+                    return None if z[i[k]] is None else round(float(z[i[k]]), 2)
+                except (TypeError, ValueError):
+                    return None
+            reihe.append([str(z[i["time_tag"]]).replace(".000", ""), str(z[i["propagated_time_tag"]]).replace(".000", ""),
+                          zahl("bz"), zahl("bt"), zahl("speed"), zahl("density")])
+        reihe.sort(key=lambda r: r[0])
+        if reihe:
+            return {"quelle": "propagiert", "geholt": iso(jetzt), "reihe": reihe}
+    except Exception as e:  # noqa: BLE001
+        log("WARNUNG Sonnenwind (propagiert):", e)
+    w = sonnenwind()
+    if w.get("bz") is None and w.get("v") is None:
+        return None
+    return {"quelle": "kurzfassung", "geholt": iso(jetzt),
+            "reihe": [[w.get("t_mag") or w.get("t_wind"), None, w.get("bz"), w.get("bt"), w.get("v"), None]]}
+
+
+def hp_reihe(index: str, jetzt: dt.datetime, stunden: int = 24) -> list | None:
+    """GFZ Hp30 bzw. Hp60 (vorlaeufig, CC BY 4.0) der letzten Stunden: [[beginn, wert]]; Fehler -> None."""
+    try:
+        f = "%Y-%m-%dT%H:%M:%SZ"
+        roh = hole(HP_URL.format(start=(jetzt - dt.timedelta(hours=stunden)).strftime(f), ende=jetzt.strftime(f),
+                                 index=index))
+        return [[t, w] for t, w in zip(roh["datetime"], roh[index]) if w is not None and w >= 0]
+    except Exception as e:  # noqa: BLE001
+        log(f"WARNUNG GFZ {index}:", e)
+        return None
+
+
+def weltraum_datei(aus: Path, jetzt: dt.datetime, reihe: list[dict] | None, stand: dict | None) -> dict:
+    """aus/weltraum.json: Kp (NOAA), Hp30/Hp60 (GFZ) und Sonnenwind-Stand; was nicht kam, bleibt vom letzten Mal."""
+    p = aus / "weltraum.json"
+    try:
+        alt = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        alt = {}
+    d = {"v": 1, "erzeugt": iso(jetzt)}
+    for name, wert in (("hp30", hp_reihe("Hp30", jetzt)), ("hp60", hp_reihe("Hp60", jetzt)),
+                       ("kp", kp_kurz(reihe, jetzt) if reihe else None), ("sonnenwind", stand)):
+        if wert:
+            d[name], d[name + "_geholt"] = wert, iso(jetzt)
+        elif alt.get(name):
+            d[name], d[name + "_geholt"] = alt[name], alt.get(name + "_geholt")
+    d["quellen"] = ["GFZ Potsdam, Hp30/Hp60 (CC BY 4.0)", "NOAA SWPC (gemeinfrei)"]
+    p.with_name("weltraum.json.neu").write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")),
+                                                encoding="utf-8", newline="\n")
+    p.with_name("weltraum.json.neu").replace(p)
+    return d
+
+
 def jetzt_teil(orte: list[dict], reihe: list[dict], jetzt: dt.datetime, ov: dict | None = None,
                wind: dict | None = None) -> dict:
     """Kurzfristteil je Ort: {ort_id: {...} oder None}. Holt OVATION nur bei erhoehtem Kp und Dunkelheit."""
@@ -434,8 +497,20 @@ def main(argv=None) -> int:
         except (OSError, ValueError):
             continue                                   # ohne Wetterlauf keine Datei; der naechste Wetterlauf legt sie an
     orte = [dict(d["ort"], id=i) for i, d in daten.items()]
-    reihe = kp_reihe(hole(KP_URL))
-    teil = jetzt_teil(orte, reihe, jetzt)
+    try:
+        reihe = kp_reihe(hole(KP_URL))
+    except Exception as e:  # noqa: BLE001
+        log("WARNUNG Kp-Vorhersage:", e)
+        reihe = None
+    stand = sonnenwind_stand(jetzt)
+    weltraum_datei(a.aus, jetzt, reihe, stand)
+    if reihe is None:
+        return 1                                       # ohne Kp kein Kurzfristteil; weltraum.json ist trotzdem neu
+    wind = None
+    if stand and stand["reihe"]:
+        z = stand["reihe"][-1]
+        wind = {"bz": z[2], "bt": z[3], "v": z[4], "t_mag": z[0], "t_wind": z[0]}
+    teil = jetzt_teil(orte, reihe, jetzt, wind=wind)
     for o in orte:
         p = a.aus / o["id"] / "polarlicht.json"
         d = daten[o["id"]]

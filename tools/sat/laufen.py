@@ -4,9 +4,11 @@
 - Das Beobachtungswetter (wetter.py) wird alle 3 Stunden neu gerechnet, jeweils um hh:40 UTC zu den Stunden
   1, 4, 7, ..., 22, also gut eineinhalb Stunden nach den ICON-D2-Laeufen; danach wird ebenfalls veroeffentlicht.
 
-- Polarlicht (polarlicht.py) alle 30 Minuten um hh:25 und hh:55 UTC: holt nur die kleine Kp-Vorhersage von NOAA. Erst wenn
-  Kp (3 h zurueck bis 6 h voraus) mindestens 5 erreicht und es an einem Ort dunkel ist, kommt das OVATION-Raster dazu
-  und es wird veroeffentlicht; einmal noch, wenn die Lage wieder ruhig ist (Kurzfristteil leeren). Sonst kein Push.
+- Polarlicht und Weltraumwetter (polarlicht.py) alle 30 Minuten um hh:25 und hh:55 UTC: Kp-Vorhersage (NOAA),
+  Hp30/Hp60 (GFZ) und ein Sonnenwind-Stand (NOAA, nur Rueckfall; die Seite holt den Sonnenwind selbst jede Minute)
+  nach weltraum.json. Erst wenn Kp (3 h zurueck bis 6 h voraus) mindestens 5 erreicht und es an einem Ort dunkel
+  ist, kommt das OVATION-Raster dazu. Veroeffentlicht wird nur, wenn sich Kp, Hp30/Hp60 oder der Kurzfristteil
+  geaendert haben (Fingerabdruck ohne Zeitstempel und ohne Sonnenwind), und hoechstens alle POLAR_ABSTAND Minuten.
 
 - Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
 - Nach einem Fehler neuer Versuch nach einer Stunde.
@@ -23,6 +25,7 @@ Aufruf: python3 laufen.py            (Dauerbetrieb)
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import shutil
@@ -42,6 +45,7 @@ ZONE = ZoneInfo("Europe/Berlin")
 UHRZEIT = (4, 15)
 WETTER_UTC = (1, 40)          # erste Stunde und Minute in UTC, dann alle 3 Stunden
 POLAR_MIN = (25, 55)          # Minuten jeder Stunde (UTC) fuer den Polarlicht-Check
+POLAR_ABSTAND = 25            # Minuten mindestens zwischen zwei Polarlicht-Veroeffentlichungen (Pages-Builds schonen)
 KNOWN_HOSTS = HIER / "known_hosts"
 
 
@@ -88,6 +92,26 @@ def polarlicht_aktiv() -> bool:
     return False
 
 
+def fingerabdruck() -> str:
+    """Was sich fuer die Seite inhaltlich aendert: Kp, Hp30/Hp60 und der Kurzfristteil je Ort, ohne Zeitstempel
+    und ohne den Sonnenwind-Stand (der aendert sich jede Minute und ist nur Rueckfall)."""
+    teile = []
+    try:
+        w = json.loads((AUS / "weltraum.json").read_text(encoding="utf-8"))
+        teile.append([w.get("kp"), w.get("hp30"), w.get("hp60")])
+    except (OSError, ValueError):
+        teile.append(None)
+    for p in sorted(AUS.glob("*/polarlicht.json")):
+        try:
+            j = json.loads(p.read_text(encoding="utf-8")).get("jetzt")
+        except (OSError, ValueError):
+            j = None
+        if j:
+            j = {k: v for k, v in j.items() if k != "sonnenwind"}
+        teile.append([p.parent.name, j])
+    return hashlib.sha256(json.dumps(teile, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
 def git(*args, cwd: Path):
     env = dict(os.environ)
     env["GIT_SSH_COMMAND"] = (f"ssh -i {SCHLUESSEL} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "
@@ -115,6 +139,8 @@ def baue_baum(baum: Path) -> str:
     shutil.copytree(HIER / "web" / "leaflet", baum / "leaflet")   # Karte ohne fremdes CDN
     for name in ("bahnen.json", "orte.json"):
         shutil.copy2(AUS / name, baum / name)
+    if (AUS / "weltraum.json").exists():
+        shutil.copy2(AUS / "weltraum.json", baum / "weltraum.json")
     orte = json.loads((AUS / "orte.json").read_text(encoding="utf-8"))["orte"]
     for o in orte:
         rel = "" if o["standard"] else o["id"] + "/"
@@ -152,6 +178,8 @@ def veroeffentlichen(was: str = "Satelliten") -> bool:
         log("FEHLER beim Veroeffentlichen:", e)
         return False
     log("veroeffentlicht:", was, stand)
+    # jeder Push nimmt weltraum.json mit: Fingerabdruck und Zeit fuer den Polarlicht-Check merken
+    merke(polar_fingerabdruck=fingerabdruck(), polar_push=dt.datetime.now(dt.timezone.utc).isoformat())
     return True
 
 
@@ -184,16 +212,26 @@ def wetter_lauf(push: bool = True) -> bool:
 
 
 def polar_lauf(push: bool = True) -> bool:
-    """Kurzfristteil neu; veroeffentlicht nur, wenn er etwas zeigt oder gerade geleert wurde."""
-    vorher = bool(zustand().get("polar_aktiv"))
-    if not polarlicht_rechnen():
-        log("FEHLER im Polarlicht-Check")
+    """Weltraumwetter und Kurzfristteil neu; veroeffentlicht nur bei geaenderten Daten und nicht zu oft."""
+    z = zustand()
+    ok = polarlicht_rechnen()                # auch bei Fehler (z. B. Kp fehlt) kann weltraum.json neu sein
+    if not ok:
+        log("WARNUNG im Polarlicht-Check (Teile fehlen)")
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    fa = fingerabdruck()
+    try:
+        zuletzt = dt.datetime.fromisoformat(z.get("polar_push", ""))
+    except ValueError:
+        zuletzt = None
+    frueh = zuletzt is not None and jetzt - zuletzt < dt.timedelta(minutes=POLAR_ABSTAND)
+    if fa == z.get("polar_fingerabdruck"):
+        log("Polarlicht/Weltraumwetter unveraendert, kein Push")
+    elif frueh:
+        log("Polarlicht/Weltraumwetter geaendert, aber letzter Push vor weniger als", POLAR_ABSTAND, "min")
+    elif push and not veroeffentlichen("Weltraumwetter"):
         return False
-    jetzt_aktiv = polarlicht_aktiv()
-    if (jetzt_aktiv or vorher) and push and not veroeffentlichen("Polarlicht"):
-        return False
-    merke(polar_aktiv=jetzt_aktiv, polar_erfolg=dt.datetime.now(dt.timezone.utc).isoformat())
-    return True
+    merke(polar_aktiv=polarlicht_aktiv(), polar_erfolg=jetzt.isoformat())
+    return ok
 
 
 def naechster_polartermin(jetzt: dt.datetime) -> dt.datetime:

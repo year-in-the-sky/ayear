@@ -14,7 +14,7 @@ unter `/sat/<ort>/`. Entscheidungen und Begründung stehen in
 | `tests/` | `python3 -m unittest discover -s tests` (braucht spiceypy und `SAT_EPH` mit den SPICE-Kernels). Feste Bahndaten vom 6.12.2026 |
 | `konfig.json` | Ersatzort, URL der Ortsliste (`orte_url`), Schwellen, Satellitenliste mit Standardhelligkeiten, helle Sterne, Planeten |
 | `wetter.py` | Beobachtungsnächte: holt DWD ICON (Wolken in drei Schichten, Wind und Temperatur auf 850–200 hPa), Sichtweite (Open-Meteo-Modellmix) und CAMS-Aerosol über Open-Meteo, schätzt Seeing 1–5 (Jetstream, Richardson-Zahl zwischen den Druckflächen, Bodenwind) und Transparenz 1–5 (AOD, Feuchte, Sicht), rechnet Dunkelheit und Mond mit SPICE und je Nacht (16–8 Uhr) eine Ampel mit Satz. Schreibt `<ort>/wetter.json`. `--roh-speichern`/`--roh` legen die Antworten ab bzw. lesen sie wieder (Tests ohne Netz) |
-| `polarlicht.py` | Polarlicht-Schätzung: Kp-Vorhersage (NOAA SWPC), Ovalmodell je Kp mit Dipolpol aus IGRF-14, OVATION-Raster bei erhöhtem Kp, Umrechnung in Richtung und Höhe über dem Horizont (Abschnitt „Polarlicht“). Wird von `wetter.py` genutzt; allein aufgerufen erneuert es nur den Kurzfristteil der `polarlicht.json` |
+| `polarlicht.py` | Polarlicht-Schätzung: Kp-Vorhersage (NOAA SWPC), Ovalmodell je Kp mit Dipolpol aus IGRF-14, OVATION-Raster bei erhöhtem Kp, Umrechnung in Richtung und Höhe über dem Horizont (Abschnitt „Polarlicht“). Wird von `wetter.py` genutzt; allein aufgerufen schreibt es `weltraum.json` (Kp, Hp30/Hp60, Sonnenwind-Stand) und erneuert den Kurzfristteil der `polarlicht.json` |
 | `pruefung/polarlicht_testfall.py` | Künstlicher Testfall: hebt Kp in gespeicherten Rohdaten an, nimmt in den ersten beiden Nächten die Wolken weg und legt ein OVATION-Ersatzraster dazu |
 | `laufen.py` | Taktgeber im Container: täglich 04:15 Europe/Berlin, Wetter alle 3 h um hh:40 UTC (1, 4, …, 22 Uhr UTC), Nachholen nach Neustart, Veröffentlichen per Force-Push. `--wetter` rechnet und veröffentlicht nur das Wetter |
 | `web/` | Die Seite `/sat/` (DE und `en/`), `sat.js`, `wetter.js` (Block „Beobachtungsnächte“), `sat.css` |
@@ -78,9 +78,12 @@ der Kp-Reihe, dem Leuchtband jeder Nacht (`naechte[].geometrie.band`, für die H
 | OVATION (Wahrscheinlichkeit je 1 × 1°, für die nächste halbe bis ganze Stunde) | `services.swpc.noaa.gov/json/ovation_aurora_latest.json` (0,9 MB) | NOAA, gemeinfrei |
 | Sonnenwind Bz und Geschwindigkeit (Kurzfassung, je 60 Byte) | `services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json`, `…/solar-wind-speed.json` | NOAA, gemeinfrei |
 | Kp gemessen (nur für die Eichung) | `kp.gfz.de/app/json/?start=…&end=…&index=Kp` (früher kp.gfz-potsdam.de, leitet um) | GFZ, CC BY 4.0 (steht im JSON unter `meta.license`) |
+| Hp30/Hp60 (vorläufig, wenige Minuten nach jeder halben Stunde), letzte 24 h | `kp.gfz.de/app/json/?start=…Z&end=…Z&index=Hp30` bzw. `Hp60` | GFZ, CC BY 4.0, Yamazaki et al. 2022 |
+| Sonnenwind zur Erde propagiert, letzte Stunde je Minute, mit Ankunftszeit (`propagated_time_tag`) | `services.swpc.noaa.gov/products/geospace/propagated-solar-wind-1-hour.json` (7 KB, CORS `*`, max-age 60) | NOAA, gemeinfrei |
 
 `products/solar-wind/mag-2-hour.json` gibt es nicht mehr (404). Die vollen Reihen liegen unter `json/rtsw/rtsw_mag_1m.json`
-und `rtsw_wind_1m.json`, sind aber je 1,5–2 MB groß; für einen Wert reichen die Kurzfassungen. Der 3-Tage-Text
+und `rtsw_wind_1m.json` (neueste zuerst, Zeiten ohne `Z` in UTC, mehrere Sonden: nur `active: true` nehmen), sind aber je
+1,5–2 MB groß; sie dienen nur als Ausweichquelle im Browser. GFZ sendet keinen CORS-Kopf, deshalb holt der Wyse Hp30/Hp60. Der 3-Tage-Text
 (`text/3-day-forecast.txt`) enthält dieselben Kp-Werte wie die JSON-Vorhersage und wird nicht gebraucht.
 
 **Geometrie.** Leuchthöhe: Unterkante 110 km (grün, 557,7 nm), Oberkante 250 km (rot, 630 nm). Jeder Fußpunkt
@@ -91,8 +94,23 @@ Horizont, wenn sein Fußpunkt 1175 km (10,6°) entfernt ist, 250 km hoch bei 175
 
 **Kurzfristig (OVATION).** Alle Felder ab 10 % (etwa NOAAs „view line“) gehen in die Geometrie. Geholt wird das Raster
 nur, wenn Kp von 3 h vor bis 6 h nach jetzt mindestens 5 erreicht und es an einem Ort dunkel ist (Sonne unter −6°).
-`laufen.py` prüft das alle 30 min (hh:25, hh:55 UTC) und veröffentlicht nur dann, dazu einmal beim Abklingen, um
-`jetzt` zu leeren. In ruhigen Zeiten gibt es also keinen zusätzlichen Push. Gültig bis Vorhersagezeit + 75 min.
+Gültig bis Vorhersagezeit + 75 min.
+
+**Weltraumwetter-Lauf (seit 7.12.2026).** `laufen.py` ruft alle 30 min (hh:25, hh:55 UTC) `polarlicht.py` auf. Das holt
+Kp-Vorhersage, Hp30/Hp60 und einen Sonnenwind-Stand (propagiert, sonst die Kurzfassungen) nach `aus/weltraum.json`
+und erneuert den Kurzfristteil der `polarlicht.json`. Keine Satelliten, kein Wetter. Veröffentlicht wird nur, wenn sich
+ein Fingerabdruck aus Kp, Hp30/Hp60 und `jetzt` je Ort (ohne Zeitstempel und ohne Sonnenwind) geändert hat und der
+letzte Push (auch der des Wetter- oder Tageslaufs) mindestens `POLAR_ABSTAND` = 25 min her ist. Weil Hp30 jede halbe
+Stunde einen neuen Wert bekommt, sind das höchstens zwei Pages-Builds pro Stunde.
+
+**Sonnenwind live (Browser).** `wetter.js` holt beim Öffnen von /sat/ und danach alle 60 s (nicht bei verborgenem Tab;
+beim Zurückkehren sofort) den propagierten Sonnenwind direkt bei NOAA. Ist er älter als 15 min oder fehlt, kommen die
+RTSW-Minutenwerte der aktiven Sonde (Ankunft grob 1,5 Mio. km / v), zuletzt der Stand aus `weltraum.json`. Angezeigt:
+Mess- und Ankunftszeit, Bz (GSM), Bt, v, Dichte, Bz-Kurve der letzten Stunde, Hp30 mit Stand. „Günstig für
+Polarlicht“, wenn in den letzten 20 min mindestens 10 Bz-Werte vorliegen, 80 % davon und ihr Mittel unter −5 nT liegen
+und die mittlere Geschwindigkeit über 500 km/s; sonst „ruhig“. Ist die letzte Messung älter als 15 min, steht ein roter
+Hinweis da, die Werte werden blass und es gibt keine Einstufung. Prüfen: `pruefung/sonnenwind_aufnahme.mjs <ordner> [url]`
+(Fälle live, günstig, alt, fehler mit ersetztem `fetch`).
 
 **3 Tage (Ovalmodell).** Die äquatorseitige Grenze des sichtbaren Polarlichts liegt um magnetische Mitternacht bei
 der Dipol-Breite `KP_TABELLE` (Kp dazwischen linear) und rückt zu anderen magnetischen Ortszeiten polwärts:
@@ -160,6 +178,7 @@ Seite: `wetter.py --roh-speichern R`, dann `pruefung/polarlicht_testfall.py R` u
 | `orte.json` | Index der gerechneten Orte |
 | `wetter.json` | Beobachtungsnächte je Ort, je Nacht auch `polarlicht` (ohne Band) |
 | `polarlicht.json` | Polarlicht je Ort: `kp` ([t, kp, art]), `naechte[]` mit `geometrie.band`, `jetzt` (OVATION oder null) |
+| `weltraum.json` | Ortsunabhängig, alle 30 min: `kp`, `hp30`/`hp60` ([beginn, wert]), `sonnenwind` (`quelle`, `reihe` [t, ankunft, bz, bt, v, n]), je mit `…_geholt` |
 
 ## Orte
 

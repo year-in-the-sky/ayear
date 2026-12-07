@@ -135,3 +135,17 @@ h3{margin:1.4rem 0 .3rem;font-size:1.05rem}
 .w-punkt{flex:none}
 .w-keins{background:var(--grund);border-color:var(--rand);color:var(--leise)}.w-keins .w-punkt{background:#7a8294}
 .w-pl-jetzt{border:1px solid #7cc08a;border-radius:6px;padding:.1rem .8rem .3rem;margin:.6rem 0;background:linear-gradient(180deg,rgba(60,180,100,.10),transparent)}
+/* Sonnenwind live */
+.w-sw{border:1px solid var(--rand);border-radius:6px;padding:.1rem .8rem .4rem;margin:.6rem 0;background:var(--flaeche)}
+.w-sw .w-kopf{margin:.5rem 0 .3rem}
+.w-sw-veraltet .w-sw-werte,.w-sw-veraltet .w-sw-fig{opacity:.8}
+.w-sw-warnung{color:#7a1d14;background:#fde5e3;border:1px solid #e3a19a;border-radius:4px;padding:.25rem .5rem;font-weight:600}
+.w-sw-fig{margin:.3rem 0 .2rem}
+.w-sw-fig figcaption{font-size:.82rem;color:var(--leise)}
+.w-sw-kurve{display:block;width:100%;max-width:36rem;height:3.2rem;background:var(--grund);border:1px solid var(--rand);border-radius:3px}
+.w-sw-linie{fill:none;stroke:var(--link);stroke-width:2}
+.w-sw-null{stroke:var(--leise);stroke-width:1}
+.w-sw-grenze{stroke:#c0392b;stroke-width:1;stroke-dasharray:6 5}
+.w-sw-fuss{font-size:.85rem;color:var(--leise)}
+@media(prefers-color-scheme:dark){.w-sw-warnung{color:#ffd2cc;background:#3d1612;border-color:#8a3a30}}
+.w-sw-kurve line{vector-effect:non-scaling-stroke}

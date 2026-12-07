@@ -174,12 +174,13 @@ QUELLEN = [
      "Bahndaten (OMM) der Satelliten für die Überflüge", "orbital data (OMM) of satellites for the passes",
      "frei mit Quellenangabe", "free with attribution"),
     ("NOAA Space Weather Prediction Center", "https://www.swpc.noaa.gov/",
-     "Polarlicht: Kp-Vorhersage für drei Tage, Kurzfristvorhersage OVATION, Sonnenwind (nur /sat/)",
-     "aurora: three-day Kp forecast, OVATION short-term forecast, solar wind (/sat/ only)",
+     "Polarlicht: Kp-Vorhersage für drei Tage, Kurzfristvorhersage OVATION; Sonnenwind (nur /sat/, im Browser jede Minute direkt von NOAA)",
+     "aurora: three-day Kp forecast, OVATION short-term forecast; solar wind (/sat/ only, fetched by the browser directly from NOAA every minute)",
      "NOAA, US-Regierungswerk (gemeinfrei)", "NOAA, US government work (public domain)"),
-    ("GFZ Potsdam, Kp-Index", "https://kp.gfz.de/",
-     "gemessene Kp-Werte zur Eichung der Polarlicht-Schätzung", "measured Kp values for calibrating the aurora estimate",
-     "Matzka et al. (2021), CC BY 4.0", "Matzka et al. (2021), CC BY 4.0"),
+    ("GFZ Potsdam, Kp- und Hpo-Index", "https://kp.gfz.de/",
+     "gemessene Kp-Werte zur Eichung der Polarlicht-Schätzung; Hp30/Hp60 alle 30 Minuten (nur /sat/)",
+     "measured Kp values for calibrating the aurora estimate; Hp30/Hp60 every 30 minutes (/sat/ only)",
+     "Matzka et al. (2021), Yamazaki et al. (2022), CC BY 4.0", "Matzka et al. (2021), Yamazaki et al. (2022), CC BY 4.0"),
     ("Open-Meteo.com", "https://open-meteo.com/",
      "Wettervorhersagen für die Beobachtungsnächte (Abruf auf eigenem Rechner, nicht im Browser)",
      "weather forecasts for the observing nights (fetched on our own machine, not in the browser)",
@@ -1526,7 +1527,9 @@ def impressum(lang):
                 "<h2>Haftung und Datenschutz</h2><p>Alle Angaben ohne Gewähr; Zeiten und Orte sind gerechnet und "
                 "vor einer Beobachtung zu prüfen. Diese Seite setzt keine Cookies und erhebt selbst keine Daten. "
                 "Sie liegt bei GitHub Pages. Erst wenn Sie eine Karte laden, werden Kartenkacheln von "
-                "tile.openstreetmap.org abgerufen, das dabei wie jeder Webserver die IP-Adresse sieht.</p>")
+                "tile.openstreetmap.org abgerufen, das dabei wie jeder Webserver die IP-Adresse sieht. Die Seite "
+                "/sat/ holt außerdem den Sonnenwind jede Minute direkt bei services.swpc.noaa.gov (NOAA, USA); "
+                "auch dieser Server sieht dabei die IP-Adresse.</p>")
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
                 f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
@@ -1545,7 +1548,8 @@ def impressum(lang):
                 "<h2>Disclaimer and privacy</h2><p>No warranty; times and places are computed and should be checked "
                 "before observing. This site sets no cookies and collects no data itself. It is hosted on GitHub "
                 "Pages. Only when you load a map are tiles fetched from tile.openstreetmap.org, which, like any web "
-                "server, sees your IP address.</p>")
+                "server, sees your IP address. The /sat/ page also fetches the solar wind every minute directly from "
+                "services.swpc.noaa.gov (NOAA, USA); that server sees your IP address as well.</p>")
     andere = "../../impressum/" if lang == "en" else "../en/impressum/"
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(t["impressum"])}</h1>'
               f'</div></header><main class="text" id="inhalt">{text}</main>' + fusszeile(t, lang, tiefe))

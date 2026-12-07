@@ -820,8 +820,10 @@ def trabanten(z, web, jahr):
         xs.sort(key=lambda x: x[0])
         codes = {x[1] for x in xs}
         mond_ = "TITAN" if planet == "SATURN" else None
-        rang = (0.5 if "dsh_i" in codes else
-                0.45 if any(x[1].startswith("mut") and x[4][0] >= 0.3 for x in xs) else
+        # Teleskop-Ereignisse bleiben unter 0,5: sie stehen in der Liste, verdraengen aber auf der Startseite
+        # ("Als Naechstes", ab 0,5) nicht die Ereignisse fuer bloßes Auge und Fernglas
+        rang = (0.45 if "dsh_i" in codes else
+                0.4 if any(x[1].startswith("mut") and x[4][0] >= 0.3 for x in xs) else
                 0.3 if codes & {"sha_i", "sha_e", "mut_occ", "mut_ecl"} else 0.2)
         if planet == "SATURN":
             rang = 0.45 if codes & {"sha_i", "tra_i"} else 0.3

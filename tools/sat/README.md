@@ -10,8 +10,8 @@ unter `/sat/<ort>/`. Entscheidungen und Begründung stehen in
 
 | Datei | Zweck |
 |---|---|
-| `sat.py` | Rechnung. Bahndaten von CelesTrak, SGP4 mit Skyfield, JPL DE440s. Schreibt `bahnen.json` und `orte.json` sowie je Ort `<ort>/satelliten.json`, `<ort>/ueberfluege.json` und `<ort>/transits.geojson` |
-| `tests/` | `python3 -m unittest discover -s tests` (braucht Skyfield und `SAT_EPH` mit de440s.bsp). Feste Bahndaten vom 6.12.2026 |
+| `sat.py` | Rechnung. Bahndaten von CelesTrak, SGP4 als SPK Typ 10 mit NASA/NAIF SPICE (spiceypy), Erdorientierung ITRF93, JPL DE440s. Schreibt `bahnen.json` und `orte.json` sowie je Ort `<ort>/satelliten.json`, `<ort>/ueberfluege.json` und `<ort>/transits.geojson` |
+| `tests/` | `python3 -m unittest discover -s tests` (braucht spiceypy und `SAT_EPH` mit den SPICE-Kernels). Feste Bahndaten vom 6.12.2026 |
 | `konfig.json` | Ersatzort, URL der Ortsliste (`orte_url`), Schwellen, Satellitenliste mit Standardhelligkeiten, helle Sterne, Planeten |
 | `laufen.py` | Taktgeber im Container: täglich 04:15 Europe/Berlin, Nachholen nach Neustart, Veröffentlichen per Force-Push |
 | `web/` | Die Seite `/sat/` (DE und `en/`), `sat.js`, `sat.css` |
@@ -55,6 +55,9 @@ Die BlueBirds heißen bei CelesTrak `SPACEMOBILE-0nn`.
 
 - **ISS gegen Heavens-Above** (Kiel, 11.–15.12.2026, 5 Überflüge): Beginn, höchster Punkt und Ende stimmen auf
   1–2 s, die Höhen auf 1°. Die Helligkeit weicht um 0,0–0,7 mag ab.
+- **SPICE statt Skyfield (7.12.2026)**: Seit der Umstellung rechnet `sat.py` mit SPICE. Mit den festen Bahndaten der
+  Tests liefern alte und neue Fassung dieselben Ereignisse (Zeiten auf 0–2 s, Höhen und Azimute auf 0,1–0,3° am Rand
+  eines Gitterschritts, Transitstreifen auf 0,002°). Vergleich der Bahnrechnung: `tests/SPICE_VERGLEICH.md`.
 - **Transits**: Drei Fälle wurden unabhängig mit Skyfield nachgerechnet (topozentrischer Abstand
   Satellit–Körper am angegebenen Ort). Das Ergebnis lag bei 0,001–0,019°, der Sonnenradius beträgt 0,27°.
 
@@ -85,7 +88,8 @@ docker exec sat python3 /app/laufen.py --einmal # sofort rechnen und veröffentl
 ```
 
 Ergebnisse liegen in `~/sat/daten/aus/` (je Ort ein Unterordner), die OMM-Zwischenspeicher in `~/sat/daten/omm/`. CelesTrak wird höchstens
-alle 2 h abgefragt. Die Ephemeride liegt in `~/sat/daten/eph/`.
+alle 2 h abgefragt. Die SPICE-Kernels liegen in `~/sat/daten/eph/`. Fehlende holt `sat.py` bei NAIF, die Erdorientierung
+(`earth_latest_high_prec.bpc`) wöchentlich neu.
 
 Veröffentlicht wird, sobald `SAT_REPO` gesetzt ist (in `~/sat/.env`, z. B.
 `SAT_REPO=git@github.com:year-in-the-sky/sat.git`) und der Deploy-Key unter `~/sat/schluessel/id_ed25519` liegt.

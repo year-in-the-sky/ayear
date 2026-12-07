@@ -1,7 +1,8 @@
 """Tests fuer sat.py.
 
-Reine Rechenhilfen laufen ueberall mit numpy. Die Gesamtrechnung braucht Skyfield und de440s.bsp; sie laeuft mit
-festen Bahndaten vom 6.12.2026 (tests/daten/omm) offline. Ordner der Ephemeride: SAT_EPH (Standard /daten/eph).
+Reine Rechenhilfen laufen ueberall mit numpy. Die Gesamtrechnung braucht spiceypy und die SPICE-Kernels (naif0012.tls, geophysical.ker,
+earth_latest_high_prec.bpc, de440s.bsp); sie laeuft mit festen Bahndaten vom 6.12.2026 (tests/daten/omm) offline.
+Ordner der Kernels: SAT_EPH (Standard /daten/eph).
 
     python3 -m unittest discover -s tests -v
 """

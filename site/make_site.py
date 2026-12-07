@@ -115,7 +115,8 @@ REPO_SEITE = "https://github.com/year-in-the-sky/year-in-the-sky.github.io"
 # Impressum und Lizenzen: (Name, Link, Verwendung de, Verwendung en, Lizenz/Bedingungen de, en)
 QUELLEN = [
     ("NAIF SPICE Toolkit (CSPICE)", "https://naif.jpl.nasa.gov/naif/toolkit.html",
-     "Rechenkern für Ephemeriden, Zeiten und Geometrie", "computation core for ephemerides, time and geometry",
+     "Rechenkern für Ephemeriden, Zeiten und Geometrie, auch der Satellitenüberflüge (SGP4 als SPK Typ 10)",
+     "computation core for ephemerides, time and geometry, also of the satellite passes (SGP4 as SPK type 10)",
      "NASA/JPL NAIF, frei nutzbar, Bedingungen: naif.jpl.nasa.gov/naif/rules.html",
      "NASA/JPL NAIF, free to use, terms: naif.jpl.nasa.gov/naif/rules.html"),
     ("JPL DE442, NAIF Generic Kernels", "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/",
@@ -158,8 +159,6 @@ QUELLEN = [
     ("OpenStreetMap", "https://www.openstreetmap.org/copyright",
      "Kartenhintergrund (Kacheln von tile.openstreetmap.org)", "map background (tiles from tile.openstreetmap.org)",
      "© OpenStreetMap-Mitwirkende, ODbL", "© OpenStreetMap contributors, ODbL"),
-    ("Skyfield (Brandon Rhodes)", "https://rhodesmill.org/skyfield/",
-     "Rechnung der Satellitenüberflüge", "computation of the satellite passes", "MIT-Lizenz", "MIT licence"),
     ("CelesTrak", "https://celestrak.org/",
      "Bahndaten (OMM) der Satelliten für die Überflüge", "orbital data (OMM) of satellites for the passes",
      "frei mit Quellenangabe", "free with attribution"),

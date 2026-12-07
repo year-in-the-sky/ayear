@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Ueberfluege heller Satelliten fuer Kiel (Year in the Sky, Satelliten Stufe 1).
 
-Holt OMM-Bahndaten von CelesTrak und rechnet mit SGP4 (Skyfield) und DE440s fuer die kommenden Tage:
+Holt OMM-Bahndaten von CelesTrak und rechnet mit NASA/NAIF SPICE (SGP4 als SPK Typ 10, Erdorientierung ITRF93,
+JPL DE440s) fuer die kommenden Tage:
   - sichtbare Ueberfluege (Satellit in der Sonne, Sonne in Kiel unter -6 Grad, Hoehe ueber 10 Grad),
   - Begegnungen mit Mond, Planeten und hellen Sternen unter 1 Grad waehrend eines sichtbaren Ueberflugs,
   - Durchgaenge vor Mond und Sonne, deren Mittellinie hoechstens 100 km von Kiel entfernt liegt,
@@ -16,6 +17,7 @@ import argparse
 import datetime as dt
 import json
 import math
+import os
 import sys
 import time
 import urllib.parse
@@ -23,10 +25,10 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
+import spiceypy as sp
 from sgp4 import omm
 from sgp4.api import Satrec
-from skyfield.api import EarthSatellite, Loader, Star, wgs84
-from skyfield.framelib import itrs
+from sgp4.exporter import export_tle
 
 HIER = Path(__file__).resolve().parent
 CELESTRAK = "https://celestrak.org/NORAD/elements/gp.php"
@@ -39,15 +41,106 @@ RADIUS = {"mond": 1737.4, "sonne": 695700.0}
 SCHRITT_S = 2.0          # Gitter fuer Ueberfluege
 SPUR_S = 10.0            # Abstand der Spurpunkte fuer die Himmelskarte
 FEIN_S = 0.02            # Gitter fuer Transits
+SUCH_S = 60.0            # Gitter fuer die Suche nach Auf- und Untergaengen
+R_SCHATTEN = 6378.1366   # Erdkugel fuer den Schattentest
+J2000_JD = 2451545.0
+NAIF = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/"
+# Datei -> (Pfad bei NAIF, nach wie vielen Tagen neu holen; None = nie)
+KERNEL = {"naif0012.tls": ("lsk/naif0012.tls", None),
+          "geophysical.ker": ("pck/geophysical.ker", None),
+          "earth_latest_high_prec.bpc": ("pck/earth_latest_high_prec.bpc", 7),
+          "de440s.bsp": ("spk/planets/de440s.bsp", None)}
 
 
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
+class Zeit:
+    """Zeitpunkt(e) als ET (TDB-Sekunden ab J2000), skalar oder als numpy-Feld."""
+
+    def __init__(self, et):
+        self.et = np.asarray(et, dtype=float) if np.ndim(et) else float(et)
+
+    @property
+    def tt(self):
+        """Julianisches Datum (TDB; von TT hoechstens 2 ms verschieden)."""
+        return J2000_JD + self.et / 86400.0
+
+    def __len__(self):
+        return len(self.et)
+
+    def __getitem__(self, i):
+        return Zeit(self.et[i])
+
+    def utc_datetime(self) -> dt.datetime:
+        """UTC auf die Sekunde gerundet."""
+        return dt.datetime.strptime(sp.et2utc(self.et, "ISOC", 0), "%Y-%m-%dT%H:%M:%S").replace(
+            tzinfo=dt.timezone.utc)
+
+    def utc_strftime(self, fmt: str) -> str:
+        """Wie bisher: ohne %S im Format auf die volle Minute gerundet."""
+        if "%S" in fmt:
+            return self.utc_datetime().strftime(fmt)
+        d = dt.datetime.strptime(sp.et2utc(self.et + 30.0, "ISOC", 3), "%Y-%m-%dT%H:%M:%S.%f")
+        return d.replace(second=0, microsecond=0).strftime(fmt)
+
+
+def zeit_jd(jd: float) -> Zeit:
+    return Zeit((jd - J2000_JD) * 86400.0)
+
+
+def zeit_iso(text: str) -> Zeit:
+    return Zeit(sp.str2et(text.replace("Z", "").replace("+00:00", "")))
+
+
 def iso(t) -> str:
     """UTC auf die Sekunde gerundet."""
     return t.utc_strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def lade_kernel(ordner: Path, offline: bool = False):
+    """SPICE-Kernels bei NAIF holen (fehlend oder zu alt) und laden; bei Netzfehler den alten Stand nehmen."""
+    ordner.mkdir(parents=True, exist_ok=True)
+    for datei, (pfad, tage) in KERNEL.items():
+        z = ordner / datei
+        alt = z.exists() and tage is not None and time.time() - z.stat().st_mtime > tage * 86400
+        if not offline and (not z.exists() or alt):
+            try:
+                req = urllib.request.Request(NAIF + pfad, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    inhalt = r.read()
+                tmp = z.with_name(z.name + ".neu")
+                tmp.write_bytes(inhalt)
+                tmp.replace(z)
+                log(f"Kernel {datei} geholt ({len(inhalt) // 1024} kB)")
+            except Exception as e:  # noqa: BLE001
+                log(f"WARNUNG Kernel {datei}: {e}" + ("; nehme den alten Stand" if z.exists() else ""))
+        if not z.exists():
+            raise FileNotFoundError(f"Kernel fehlt: {z}")
+        sp.furnsh(str(z))
+
+
+def pos(ziel, et, rahmen: str, korrektur: str = "NONE", von: str = "EARTH"):
+    """Ort von ziel (NAIF-Name oder -Code) relativ zu von in km; skalar (3,), Feld (3,N)."""
+    if np.ndim(et):
+        p, _ = sp.spkpos(str(ziel), list(np.asarray(et, dtype=float)), rahmen, korrektur, von)
+        return np.asarray(p, dtype=float).reshape(-1, 3).T
+    p, _ = sp.spkpos(str(ziel), float(et), rahmen, korrektur, von)
+    return np.asarray(p, dtype=float)
+
+
+def drehung(et):
+    """Drehmatrizen J2000 -> ITRF93, Form (N,3,3)."""
+    return np.array([sp.pxform("J2000", "ITRF93", float(e)) for e in np.atleast_1d(et)])
+
+
+def im_licht(r, sonne):
+    """Satellit (geozentrisch, (3,N)) in der Sonne? Schatten der Erdkugel, Sonne als Punkt."""
+    d = einheit(sonne - r)
+    t = -np.sum(r * d, axis=0)
+    naechst = r + t * d
+    return ~((t > 0) & (np.linalg.norm(naechst, axis=0) < R_SCHATTEN))
 
 
 # ---------------------------------------------------------------- Bahndaten
@@ -78,12 +171,29 @@ def hole(abfrage: dict, daten: Path, max_alter_s: float = 7200.0, offline: bool 
     return werte
 
 
-def satellit(rec: dict, ts, name: str) -> EarthSatellite:
-    s = Satrec()
-    omm.initialize(s, rec)
-    sat = EarthSatellite.from_satrec(s, ts)
-    sat.name = name
-    return sat
+class Satellit:
+    """Bahnelemente eines Satelliten; gerechnet wird ueber ein SPK-Segment Typ 10 mit dem NAIF-Code `code`."""
+    _naechster = -100000001
+
+    def __init__(self, rec: dict, name: str):
+        self.name = name
+        s = Satrec()
+        omm.initialize(s, rec)
+        self.inclo = s.inclo
+        l1, l2 = export_tle(s)
+        # sechsstellige NORAD-Nummern passen nicht ins TLE-Feld; fuer SGP4 spielt die Nummer keine Rolle
+        l1, l2 = l1[:2] + "99999" + l1[7:], l2[:2] + "99999" + l2[7:]
+        self.tle = (l1[:68] + pruefsumme(l1), l2[:68] + pruefsumme(l2))
+        self.code = Satellit._naechster
+        Satellit._naechster -= 1
+
+
+def pruefsumme(zeile: str) -> str:
+    return str(sum(int(c) if c.isdigit() else (1 if c == "-" else 0) for c in zeile[:68]) % 10)
+
+
+def satellit(rec: dict, name: str) -> Satellit:
+    return Satellit(rec, name)
 
 
 def schoener_name(objekt: str) -> str:
@@ -184,16 +294,32 @@ def helligkeit(std_mag, entf_km, phase_rad):
 class Umgebung:
     """Ephemeride, Zeitskala und Vergleichsziele; einmal geladen, fuer alle Orte."""
 
-    def __init__(self, konfig: dict, eph_ordner: Path):
-        lade = Loader(str(eph_ordner), verbose=False)
-        self.eph = lade("de440s.bsp")
-        self.ts = lade.timescale(builtin=True)
-        self.erde, self.sonne, self.mond = self.eph["earth"], self.eph["sun"], self.eph["moon"]
-        self.ziele = [("mond", "Mond", "Moon", self.mond)]
+    def __init__(self, konfig: dict, eph_ordner: Path, offline: bool = False):
+        lade_kernel(eph_ordner, offline)
+        self.geophs = [float(sp.bodvcd(399, n, 1)[1][0]) for n in ("J2", "J3", "J4", "KE", "QO", "SO", "ER", "AE")]
+        self.spk = eph_ordner / f"satelliten_lauf_{os.getpid()}.bsp"
+        # Ziele: NAIF-Name (Mond, Planeten) oder feste Richtung J2000 (Sterne)
+        self.ziele = [("mond", "Mond", "Moon", "MOON")]
         for key, de, en in konfig["planeten"]:
-            self.ziele.append((de.lower(), de, en, self.eph[key]))
+            self.ziele.append((de.lower(), de, en, key.upper()))
         for de, en, ra, dec, _v in konfig["sterne"]:
-            self.ziele.append((de.lower(), de, en, Star(ra_hours=ra / 15.0, dec_degrees=dec)))
+            self.ziele.append((de.lower(), de, en, np.array(sp.radrec(1.0, math.radians(ra), math.radians(dec)))))
+
+    def bahnen(self, sats: list, et_a: float, et_b: float):
+        """Alle Satelliten als SPK Typ 10 (SGP4) in eine Lauf-Datei schreiben und laden."""
+        self.weg()
+        h = sp.spkopn(str(self.spk), "sat", 0)
+        for s in sats:
+            ep, el = sp.getelm(1957, list(s.tle))
+            sp.spkw10(h, s.code, 399, "J2000", min(et_a, ep) - 3600.0, et_b + 3600.0, "SGP4",
+                      self.geophs, 1, list(el), [ep])
+        sp.spkcls(h)
+        sp.furnsh(str(self.spk))
+
+    def weg(self):
+        if self.spk.exists():
+            sp.unload(str(self.spk))
+            self.spk.unlink()
 
 
 class Rechnung:
@@ -203,14 +329,12 @@ class Rechnung:
         self.k = konfig
         self.s = konfig["schwellen"]
         self.o = ort
-        self.eph, self.ts = umg.eph, umg.ts
-        self.erde, self.sonne, self.mond = umg.erde, umg.sonne, umg.mond
         self.ziele = umg.ziele
-        self.ort = wgs84.latlon(ort["lat"], ort["lon"], elevation_m=ort["hoehe"])
-        self.beob = self.erde + self.ort
+        self.st = geo_zu_ecef(ort["lat"], ort["lon"], ort["hoehe"] / 1000.0)      # Beobachter im ITRF93, km
+        self.ost, self.nord, self.oben = enu(ort["lat"], ort["lon"])
         self.t_lauf = t_lauf
-        self.t0 = self.ts.tt_jd(self.t_lauf.tt - 2.0 / 24)
-        self.t1 = self.ts.tt_jd(self.t_lauf.tt + (tage or self.s["tage"]))
+        self.t0 = zeit_jd(self.t_lauf.tt - 2.0 / 24)
+        self.t1 = zeit_jd(self.t_lauf.tt + (tage or self.s["tage"]))
         self.ereignisse: list[dict] = []
         self.transit_features: list[dict] = []
         self.spuren: dict[str, dict] = {}     # Bahnspur am Himmel je Ueberflug (spuren.json)
@@ -218,32 +342,71 @@ class Rechnung:
 
     def gitter(self, ta: float, tb: float, schritt_s: float):
         n = max(2, int(math.ceil((tb - ta) * 86400.0 / schritt_s)) + 1)
-        return self.ts.tt_jd(np.linspace(ta, tb, n))
+        return zeit_jd(np.linspace(ta, tb, n))
+
+    # ---- Geometrie am Ort (Richtungen im J2000, Hoehe/Azimut ueber das ITRF93)
+    def st_j2000(self, R):
+        """Beobachter geozentrisch im J2000, (3,N)."""
+        return np.einsum("nji,j->in", R, self.st)
+
+    def altaz(self, v, R):
+        """Topozentrische Vektoren im J2000 (3,N) -> Hoehe, Azimut (Grad, geometrisch), Entfernung (km)."""
+        w = np.einsum("nij,jn->in", R, v)
+        e, n, u = self.ost @ w, self.nord @ w, self.oben @ w
+        return (np.degrees(np.arctan2(u, np.hypot(e, n))), np.degrees(np.arctan2(e, n)) % 360.0,
+                np.linalg.norm(w, axis=0))
+
+    def topo(self, sat, et):
+        """Satellit vom Beobachter aus (J2000, ohne Lichtlaufzeit), geozentrischer Ort, Drehmatrizen."""
+        R = drehung(et)
+        r = pos(sat.code, et, "J2000")
+        return r - self.st_j2000(R), r, R
+
+    def richtung(self, ziel, et: float):
+        """Scheinbare Richtung eines Ziels vom Beobachter aus, J2000 (3,)."""
+        if not isinstance(ziel, str):
+            return ziel
+        z, _ = sp.spkcpo(ziel, et, "J2000", "OBSERVER", "LT+S", list(self.st), "EARTH", "ITRF93")
+        return np.asarray(z[:3], dtype=float)
+
+    def hoehe_itrf(self, sat, et):
+        v = pos(sat.code, et, "ITRF93") - (self.st[:, None] if np.ndim(et) else self.st)
+        return np.degrees(np.arcsin(np.clip((self.oben @ v) / np.linalg.norm(v, axis=0), -1, 1)))
 
     # ---- Ueberfluege
     def durchgaenge(self, sat, schritt_s=SCHRITT_S):
         """Alle Durchgaenge ueber den Horizont mit Bahn-, Sonnen- und Helligkeitsgroessen auf einem Gitter."""
-        t, ev = sat.find_events(self.ort, self.t0, self.t1, altitude_degrees=0.0)
+        et = np.append(np.arange(self.t0.et, self.t1.et, SUCH_S), self.t1.et)
+        oben = self.hoehe_itrf(sat, et) > 0.0
         start = None
-        for ti, e in zip(t, ev):
-            if e == 0:
-                start = ti
-            elif e == 2 and start is not None:
-                yield self.durchgang(sat, start.tt, ti.tt, schritt_s)
+        for i in np.nonzero(oben[1:] != oben[:-1])[0]:
+            t = self.horizont(sat, et[i], et[i + 1], oben[i])
+            if not oben[i]:
+                start = t
+            elif start is not None:
+                yield self.durchgang(sat, Zeit(start).tt, Zeit(t).tt, schritt_s)
                 start = None
+
+    def horizont(self, sat, a: float, b: float, oben_a: bool) -> float:
+        """Auf- oder Untergang zwischen a und b (ET) auf 0,01 s genau; geliefert wird die Seite ueber dem Horizont."""
+        while b - a > 0.01:
+            m = 0.5 * (a + b)
+            if (self.hoehe_itrf(sat, m) > 0.0) == oben_a:
+                a = m
+            else:
+                b = m
+        return a if oben_a else b
 
     def durchgang(self, sat, ta, tb, schritt_s):
         tg = self.gitter(ta, tb, schritt_s)
-        topo = (sat - self.ort).at(tg)
-        alt, az, entf = topo.altaz()
-        geo = sat.at(tg)
-        sonne_geo = self.erde.at(tg).observe(self.sonne).position.km
-        beob_geo = self.ort.at(tg).position.km
-        s = geo.position.km
-        phase = np.radians(winkel_grad(sonne_geo - s, beob_geo - s))
-        sonne_alt = self.beob.at(tg).observe(self.sonne).apparent().altaz()[0].degrees
-        return {"t": tg, "alt": alt.degrees, "az": az.degrees, "entf": entf.km, "topo": topo.position.km,
-                "licht": geo.is_sunlit(self.eph), "sonne_alt": sonne_alt, "phase": phase}
+        topo, s, R = self.topo(sat, tg.et)
+        alt, az, entf = self.altaz(topo, R)
+        st = self.st_j2000(R)
+        sonne = pos("SUN", tg.et, "J2000", "LT+S")
+        phase = np.radians(winkel_grad(sonne - s, st - s))
+        sonne_alt = self.altaz(sonne - st, R)[0]
+        return {"t": tg, "alt": alt, "az": az, "entf": entf, "topo": topo, "R": R,
+                "licht": im_licht(s, sonne), "sonne_alt": sonne_alt, "phase": phase}
 
     def sichtbar(self, d, std_mag):
         maske = d["licht"] & (d["sonne_alt"] < self.s["sonne_max"]) & (d["alt"] >= self.s["min_hoehe"])
@@ -293,7 +456,7 @@ class Rechnung:
             b += 1
         tage = d["t"].tt
         t0 = iso(d["t"][a])                       # auf volle Sekunden gerundet; Punktzeiten relativ dazu
-        t0_tt = self.ts.from_datetime(dt.datetime.fromisoformat(t0.replace("Z", "+00:00"))).tt
+        t0_tt = zeit_iso(t0).tt
         sek = (tage - t0_tt) * 86400.0
         schritt_i = max(1, int(round(schritt / ((tage[1] - tage[0]) * 86400.0)))) if n > 1 else 1
         idx = sorted(set(range(a, b + 1, schritt_i)) | {a, b, v["i0"], v["im"], v["i1"]})
@@ -323,32 +486,30 @@ class Rechnung:
     def begegnungen(self, sat, info, d, v, std_mag):
         i0, i1 = v["i0"], v["i1"]
         t_mitte = d["t"][v["im"]]
+        R_mitte = d["R"][v["im"]:v["im"] + 1]
         richt = d["topo"][:, i0:i1 + 1]
         for key, de, en, koerper in self.ziele:
-            ziel = self.beob.at(t_mitte).observe(koerper).apparent()
-            z_alt = ziel.altaz()[0].degrees
-            if z_alt < 0:
+            zv = self.richtung(koerper, t_mitte.et)[:, None]
+            if self.altaz(zv, R_mitte)[0][0] < 0:
                 continue
-            zv = ziel.position.km[:, None]
             grob = winkel_grad(richt, zv)
             j = int(np.argmin(grob))
             if grob[j] > self.s["begegnung_grad"] + 3.0:
                 continue
             tj = d["t"][i0 + j].tt
             tf = self.gitter(tj - 4.0 / 86400, tj + 4.0 / 86400, 0.05)
-            topo = (sat - self.ort).at(tf)
-            fein = winkel_grad(topo.position.km, zv)
+            topo, s, R = self.topo(sat, tf.et)
+            fein = winkel_grad(topo, zv)
             m = int(np.argmin(fein))
             if fein[m] > self.s["begegnung_grad"]:
                 continue
             if key == "mond" and fein[m] < 0.3:
                 continue  # Durchgang vor dem Mond: steht als Transit in der Liste
-            alt, az, entf = topo.altaz()
-            g = sat.at(tf[m])
-            phase = math.radians(float(winkel_grad(
-                self.erde.at(tf[m]).observe(self.sonne).position.km - g.position.km,
-                self.ort.at(tf[m]).position.km - g.position.km)))
-            mag = float(helligkeit(std_mag, entf.km[m], phase))
+            alt, az, entf = self.altaz(topo, R)
+            sonne = pos("SUN", float(tf.et[m]), "J2000", "LT+S")
+            st = self.st_j2000(R[m:m + 1])[:, 0]
+            phase = math.radians(float(winkel_grad(sonne - s[:, m], st - s[:, m])))
+            mag = float(helligkeit(std_mag, entf[m], phase))
             if not math.isfinite(mag) or mag > self.s["mag_liste"]:
                 continue
             self.ereignisse.append({
@@ -357,7 +518,7 @@ class Rechnung:
                 "sat": {"norad": info["norad"], "name": sat.name},
                 "ziel": {"id": key, "de": de, "en": en},
                 "zeiten": {"max": iso(tf[m])},
-                "max": {"hoehe": round(float(alt.degrees[m]), 1), "azimut": round(float(az.degrees[m]), 1)},
+                "max": {"hoehe": round(float(alt[m]), 1), "azimut": round(float(az[m]), 1)},
                 "abstand_grad": round(float(fein[m]), 2),
                 "mag": round(mag, 1) if math.isfinite(mag) else None, "mag_spanne": info["spanne"],
                 "sicherheit": self.sicherheit(tf[m]),
@@ -367,14 +528,15 @@ class Rechnung:
     def transits(self, sat, info, d):
         rad = self.s["transit_radius_km"]
         o = self.o
-        for key, koerper in (("mond", self.mond), ("sonne", self.sonne)):
-            t_mitte = d["t"][len(d["t"]) // 2]
+        for key, koerper in (("mond", "MOON"), ("sonne", "SUN")):
+            mitte = len(d["t"]) // 2
+            t_mitte = d["t"][mitte]
             if t_mitte.tt - self.t_lauf.tt > self.s["transit_max_tage"]:
                 continue
-            ziel = self.beob.at(t_mitte).observe(koerper).apparent()
-            if ziel.altaz()[0].degrees < 0:
+            zv = self.richtung(koerper, t_mitte.et)[:, None]
+            if self.altaz(zv, d["R"][mitte:mitte + 1])[0][0] < 0:
                 continue
-            grob = winkel_grad(d["topo"], ziel.position.km[:, None])
+            grob = winkel_grad(d["topo"], zv)
             # 100 km Versatz des Beobachters verschiebt den Satelliten um bis zu ~rad/Entfernung
             grenze = np.degrees(np.arctan((rad + 30.0) / d["entf"])) + 1.0
             kand = np.nonzero(grob < grenze)[0]
@@ -382,8 +544,8 @@ class Rechnung:
                 continue
             tj = d["t"][int(kand[np.argmin(grob[kand])])].tt
             tf = self.gitter(tj - 60.0 / 86400, tj + 60.0 / 86400, FEIN_S)
-            s = sat.at(tf).frame_xyz(itrs).km
-            k = self.erde.at(tf).observe(koerper).apparent().frame_xyz(itrs).km
+            s = pos(sat.code, tf.et, "ITRF93")
+            k = pos(koerper, tf.et, "ITRF93", "LT+S")
             g, treffer = strahl_boden(s, k)
             lat, lon = ecef_zu_geo(*g)
             ost, nord, oben = enu(lat, lon)
@@ -489,7 +651,7 @@ class Rechnung:
                 spreizung = (h[-1][0] - h[0][0]) * 1440.0
                 mitte = h[len(h) // 2]
                 d, v = mitte[2], mitte[3]
-                t_b = self.ts.tt_jd(h[0][0]); t_e = self.ts.tt_jd(max(x[1] for x in h))
+                t_b = zeit_jd(h[0][0]); t_e = zeit_jd(max(x[1] for x in h))
                 self.ereignisse.append({
                     "id": f"sat-kette-{start}-{t_b.utc_strftime('%Y%m%dt%H%M')}",
                     "typ": "sat", "art": "kette",
@@ -503,7 +665,7 @@ class Rechnung:
                 })
             self.ketten_stand.append({
                 "start": start, "name": praefix, "anzahl": len(sats),
-                "neigung_grad": round(float(np.degrees(np.median([x.model.inclo for x in sats]))), 1),
+                "neigung_grad": round(float(np.degrees(np.median([x.inclo for x in sats]))), 1),
                 "sichtbar": len(sicht), "ketten": sum(1 for e in self.ereignisse[n_ev:] if e["art"] == "kette")})
 
     # ---- Ablauf
@@ -536,7 +698,7 @@ class Rechnung:
             "v": 1,
             "stand": iso(self.t_lauf),
             "quelle": {"bahndaten": "CelesTrak (celestrak.org), OMM/GP", "ephemeride": "JPL DE440s",
-                       "rechnung": "SGP4 mit Skyfield"},
+                       "rechnung": "SGP4 (SPK Typ 10) mit NASA/NAIF SPICE"},
             "ort": self.ort_kurz(),
             "zeitraum": {"beginn": iso(self.t0), "ende": iso(self.t1)},
             "schwellen": self.s,
@@ -560,7 +722,7 @@ class Rechnung:
                 "schatten": e.get("schatten"), "beginn_grund": e.get("beginn_grund"),
                 "ende_grund": e.get("ende_grund"), "sicherheit": e["sicherheit"],
             })
-        gueltig = self.ts.tt_jd(min(self.t1.tt, self.t_lauf.tt + gueltig_tage))
+        gueltig = zeit_jd(min(self.t1.tt, self.t_lauf.tt + gueltig_tage))
         return {"v": 1, "erzeugt": iso(self.t_lauf), "gueltig_bis": iso(gueltig),
                 "ort": {"id": self.o["id"], "name_de": self.o["name_de"], "name_en": self.o["name_en"]},
                 "ueberfluege": liste}
@@ -594,7 +756,7 @@ def haufen_bilden(sicht: list, fenster_min: float, min_anzahl: int, max_spreizun
             if len(h) >= min_anzahl and (h[-1][0] - h[0][0]) * 1440.0 <= max_spreizung_min]
 
 
-def lade_satelliten(konfig: dict, daten: Path, ts, t_lauf, offline: bool):
+def lade_satelliten(konfig: dict, daten: Path, t_lauf, offline: bool):
     """Kernsatelliten und Kettengruppen einmal fuer alle Orte; dazu die ortsunabhaengige Bahnliste."""
     satelliten, bahnen = [], []
     for eintrag in konfig["satelliten"]:
@@ -618,7 +780,7 @@ def lade_satelliten(konfig: dict, daten: Path, ts, t_lauf, offline: bool):
             bahnen.append(b)
             if alter > 14:
                 log(f"WARNUNG {name}: Bahndaten {alter:.1f} Tage alt, uebersprungen")
-            satelliten.append({"eintrag": b, "omm": r, "sat": satellit(r, ts, name),
+            satelliten.append({"eintrag": b, "omm": r, "sat": satellit(r, name),
                                "info": {"norad": b["norad"], "spanne": eintrag["spanne"]}})
     kk = konfig["ketten"]
     praefixe = tuple(kk["name_beginnt"])
@@ -631,7 +793,7 @@ def lade_satelliten(konfig: dict, daten: Path, ts, t_lauf, offline: bool):
     for start, gruppe in sorted(starts.items()):
         if len(gruppe) >= kk["min_anzahl"]:
             praefix = gruppe[0]["OBJECT_NAME"].split()[0].split("-")[0].title()
-            gruppen.append((start, praefix, [satellit(r, ts, r["OBJECT_NAME"]) for r in gruppe]))
+            gruppen.append((start, praefix, [satellit(r, r["OBJECT_NAME"]) for r in gruppe]))
     return satelliten, gruppen, bahnen
 
 
@@ -681,7 +843,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--aus", required=True, type=Path)
     ap.add_argument("--daten", type=Path, default=HIER / "daten")
-    ap.add_argument("--eph", type=Path, help="Ordner mit de440s.bsp (Standard: <daten>/eph)")
+    ap.add_argument("--eph", type=Path, help="Ordner der SPICE-Kernels (Standard: <daten>/eph; fehlende werden bei NAIF geholt)")
     ap.add_argument("--konfig", type=Path, default=HIER / "konfig.json")
     ap.add_argument("--orte", type=Path, help="Ortsliste (Format data/orte.json); sonst orte_url bzw. letzter Stand")
     ap.add_argument("--tage", type=float)
@@ -693,12 +855,15 @@ def main(argv=None) -> int:
     a.daten.mkdir(parents=True, exist_ok=True)
     a.aus.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
-    umg = Umgebung(konfig, a.eph or a.daten / "eph")
-    t_lauf = umg.ts.from_datetime(jetzt or dt.datetime.now(dt.timezone.utc))
-    satelliten, gruppen, bahnen = lade_satelliten(konfig, a.daten, umg.ts, t_lauf, a.offline)
+    umg = Umgebung(konfig, a.eph or a.daten / "eph", a.offline)
+    t_lauf = zeit_iso((jetzt or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S.%f"))
+    satelliten, gruppen, bahnen = lade_satelliten(konfig, a.daten, t_lauf, a.offline)
     if not satelliten:
         log("FEHLER: keine Bahndaten, nichts geschrieben")
         return 2
+    tage = a.tage or konfig["schwellen"]["tage"]
+    umg.bahnen([b["sat"] for b in satelliten] + [x for _s, _p, g in gruppen for x in g],
+               t_lauf.et - 86400.0, t_lauf.et + (tage + 1) * 86400.0)
     orte = lade_orte(konfig, a.daten, a.orte, a.offline)
     schreibe(a.aus / "bahnen.json", {
         "v": 1, "erzeugt": iso(t_lauf), "quelle": "CelesTrak (celestrak.org), OMM/GP",
@@ -722,6 +887,7 @@ def main(argv=None) -> int:
         index.append({"id": o["id"], "name_de": o["name_de"], "name_en": o["name_en"], "standard": o["standard"],
                       "ereignisse": len(r.ereignisse)})
     schreibe(a.aus / "orte.json", {"v": 1, "erzeugt": iso(t_lauf), "orte": index})
+    umg.weg()
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     log(f"fertig in {time.time() - t_start:.0f} s fuer {len(orte)} Ort(e), Speicher hoechstens {rss:.0f} MB")
     return 0

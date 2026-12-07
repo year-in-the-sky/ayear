@@ -1286,13 +1286,15 @@ def mondseite(j, lang, M, K, tz):
     h.append(f'<section aria-labelledby="h-hinweise" id="hinweise"><h2 id="h-hinweise">{S_T(lang, "Hinweise", "Notes")}</h2>'
              '<p class="leise">' + S_T(
                  lang, "Größte Elongation: Der Mond steht so weit östlich oder westlich vom Planeten wie auf seiner "
-                       "ganzen Bahn und ist dann am leichtesten zu finden. mag: Helligkeit in Größenklassen; je kleiner "
-                       "die Zahl, desto heller (1 mag Unterschied ist etwa der Faktor 2,5). Das bloße Auge reicht unter "
-                       "dunklem Himmel bis etwa 6 mag, ein Fernglas bis 9 mag, ein kleines Teleskop bis 11 bis 12 mag.",
+                       "ganzen Bahn und ist dann am leichtesten vom hellen Planeten zu trennen. mag: Helligkeit in Größenklassen; je kleiner "
+                       "die Zahl, desto heller (1 mag Unterschied ist etwa der Faktor 2,5). Grobe Richtwerte, je nach "
+                       "Öffnung und Himmel: bloßes Auge unter dunklem Himmel bis etwa 6 mag, Fernglas bis etwa 9 mag, "
+                       "kleines Teleskop bis etwa 11 bis 12 mag.",
                  "Greatest elongation: the moon stands as far east or west of the planet as anywhere in its orbit and is "
-                 "easiest to find then. mag: brightness in magnitudes; the smaller the number, the brighter (1 mag is "
-                 "a factor of about 2.5). Under a dark sky the naked eye reaches about 6 mag, binoculars 9 mag, a small "
-                 "telescope 11 to 12 mag.") + '</p><ul class="ms-hinweise">')
+                 "easiest to separate from the bright planet then. mag: brightness in magnitudes; the smaller the number, "
+                 "the brighter (a difference of 1 mag is a brightness factor of about 2.5). Rough guide, depending on "
+                 "aperture and sky: naked eye under a dark sky about 6 mag, binoculars about 9 mag, a small telescope "
+                 "about 11 to 12 mag.") + '</p><ul class="ms-hinweise">')
     for e in ev:
         h.append(f'<li><b>{e_(nacht_text(e, lang) or tag_text(dt.datetime.fromisoformat(e["ortszeit"]), lang))}: '
                  f'{e_(e["titel_" + lang])}</b> {e_(sicht_text(e, lang))}<br><small>{e_(e["text_" + lang])}</small></li>')

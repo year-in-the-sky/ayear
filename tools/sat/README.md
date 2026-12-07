@@ -14,6 +14,8 @@ unter `/sat/<ort>/`. Entscheidungen und Begründung stehen in
 | `tests/` | `python3 -m unittest discover -s tests` (braucht spiceypy und `SAT_EPH` mit den SPICE-Kernels). Feste Bahndaten vom 6.12.2026 |
 | `konfig.json` | Ersatzort, URL der Ortsliste (`orte_url`), Schwellen, Satellitenliste mit Standardhelligkeiten, helle Sterne, Planeten |
 | `wetter.py` | Beobachtungsnächte: holt DWD ICON (Wolken in drei Schichten, Wind und Temperatur auf 850–200 hPa), Sichtweite (Open-Meteo-Modellmix) und CAMS-Aerosol über Open-Meteo, schätzt Seeing 1–5 (Jetstream, Richardson-Zahl zwischen den Druckflächen, Bodenwind) und Transparenz 1–5 (AOD, Feuchte, Sicht), rechnet Dunkelheit und Mond mit SPICE und je Nacht (16–8 Uhr) eine Ampel mit Satz. Schreibt `<ort>/wetter.json`. `--roh-speichern`/`--roh` legen die Antworten ab bzw. lesen sie wieder (Tests ohne Netz) |
+| `polarlicht.py` | Polarlicht-Schätzung: Kp-Vorhersage (NOAA SWPC), Ovalmodell je Kp mit Dipolpol aus IGRF-14, OVATION-Raster bei erhöhtem Kp, Umrechnung in Richtung und Höhe über dem Horizont (Abschnitt „Polarlicht“). Wird von `wetter.py` genutzt; allein aufgerufen erneuert es nur den Kurzfristteil der `polarlicht.json` |
+| `pruefung/polarlicht_testfall.py` | Künstlicher Testfall: hebt Kp in gespeicherten Rohdaten an, nimmt in den ersten beiden Nächten die Wolken weg und legt ein OVATION-Ersatzraster dazu |
 | `laufen.py` | Taktgeber im Container: täglich 04:15 Europe/Berlin, Wetter alle 3 h um hh:40 UTC (1, 4, …, 22 Uhr UTC), Nachholen nach Neustart, Veröffentlichen per Force-Push. `--wetter` rechnet und veröffentlicht nur das Wetter |
 | `web/` | Die Seite `/sat/` (DE und `en/`), `sat.js`, `wetter.js` (Block „Beobachtungsnächte“), `sat.css` |
 | `Dockerfile`, `compose.yaml` | Container `sat` (Projekt `sat`, keine Ports, 1 GB, 2 CPUs) |
@@ -62,6 +64,91 @@ Die BlueBirds heißen bei CelesTrak `SPACEMOBILE-0nn`.
 - **Transits**: Drei Fälle wurden unabhängig mit Skyfield nachgerechnet (topozentrischer Abstand
   Satellit–Körper am angegebenen Ort). Das Ergebnis lag bei 0,001–0,019°, der Sonnenradius beträgt 0,27°.
 
+## Polarlicht (seit 7.12.2026)
+
+Je Nacht gibt es in `wetter.json` eine Zeile `polarlicht` (Ampel, Satz DE/EN), je Ort zusätzlich `polarlicht.json` mit
+der Kp-Reihe, dem Leuchtband jeder Nacht (`naechte[].geometrie.band`, für die Himmelsansicht) und dem Kurzfristteil
+`jetzt` (nur bei erhöhtem Kp). Alles ist eine Schätzung; auf der Seite steht deshalb immer „etwa“ bzw. „Schätzung“.
+
+**Daten** (alle frei):
+
+| Quelle | Adresse | Lizenz |
+|---|---|---|
+| Kp-Vorhersage, 3-h-Werte, gemessen/geschätzt/vorhergesagt für 3 Tage | `services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json` | NOAA, gemeinfrei |
+| OVATION (Wahrscheinlichkeit je 1 × 1°, für die nächste halbe bis ganze Stunde) | `services.swpc.noaa.gov/json/ovation_aurora_latest.json` (0,9 MB) | NOAA, gemeinfrei |
+| Sonnenwind Bz und Geschwindigkeit (Kurzfassung, je 60 Byte) | `services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json`, `…/solar-wind-speed.json` | NOAA, gemeinfrei |
+| Kp gemessen (nur für die Eichung) | `kp.gfz.de/app/json/?start=…&end=…&index=Kp` (früher kp.gfz-potsdam.de, leitet um) | GFZ, CC BY 4.0 (steht im JSON unter `meta.license`) |
+
+`products/solar-wind/mag-2-hour.json` gibt es nicht mehr (404). Die vollen Reihen liegen unter `json/rtsw/rtsw_mag_1m.json`
+und `rtsw_wind_1m.json`, sind aber je 1,5–2 MB groß; für einen Wert reichen die Kurzfassungen. Der 3-Tage-Text
+(`text/3-day-forecast.txt`) enthält dieselben Kp-Werte wie die JSON-Vorhersage und wird nicht gebraucht.
+
+**Geometrie.** Leuchthöhe: Unterkante 110 km (grün, 557,7 nm), Oberkante 250 km (rot, 630 nm). Jeder Fußpunkt
+(Breite, Länge) wird für beide Höhen vom Ort aus in Azimut und Höhe über dem Horizont umgerechnet (Erde als Kugel, ohne
+Refraktion). Ergebnis: Richtung von–bis und Mitte (Azimut des höchsten Punkts), größte Höhe der Unter- und der
+Oberkante, Breite am Horizont und das Band je 5° Azimut (`[az, unten, oben]`). Ein Punkt 110 km hoch steht am
+Horizont, wenn sein Fußpunkt 1175 km (10,6°) entfernt ist, 250 km hoch bei 1757 km (15,8°).
+
+**Kurzfristig (OVATION).** Alle Felder ab 10 % (etwa NOAAs „view line“) gehen in die Geometrie. Geholt wird das Raster
+nur, wenn Kp von 3 h vor bis 6 h nach jetzt mindestens 5 erreicht und es an einem Ort dunkel ist (Sonne unter −6°).
+`laufen.py` prüft das alle 30 min (hh:25, hh:55 UTC) und veröffentlicht nur dann, dazu einmal beim Abklingen, um
+`jetzt` zu leeren. In ruhigen Zeiten gibt es also keinen zusätzlichen Push. Gültig bis Vorhersagezeit + 75 min.
+
+**3 Tage (Ovalmodell).** Die äquatorseitige Grenze des sichtbaren Polarlichts liegt um magnetische Mitternacht bei
+der Dipol-Breite `KP_TABELLE` (Kp dazwischen linear) und rückt zu anderen magnetischen Ortszeiten polwärts:
++5° · (1 − cos(2π · MLT/24)), also 5° um 6 und 18 Uhr MLT, 10° mittags. Das Band reicht 6° weiter polwärts. Pol:
+Dipol aus IGRF-14 (2025.0 plus säkulare Änderung; Ende 2026 80,87° N, 72,84° W). MLT aus der magnetischen Länge des
+Sonnenunterpunkts. Je dunkle Stunde (Sonne unter −12°) gilt der Kp des 3-h-Stücks; die Nacht bekommt die beste Stunde.
+
+**Ampel je Nacht.** Gelb „möglich“, wenn die Oberkante mindestens 5° hoch steht (meist nur auf Fotos); grün „lohnt
+sich“, wenn auch die Unterkante mindestens 5° erreicht. Nur in Stunden mit freiem Himmel: tiefe und mittlere Wolken
+zusammen (1 − (1 − tief)(1 − mittel)) höchstens 50 %. Sonst rot „möglich, aber Nordhimmel bewölkt“; ohne sichtbares
+Band „nicht zu erwarten (Kp bis n)“ (grau, auf der Startseite nicht gezeigt). Für Kiel heißt das: gelb ab Kp 6− (5,67,
+bei NOAA schon G2), grün ab Kp 7. Hohe Wolken zählen nicht, weil Polarlicht durch dünne Schleier meist durchscheint.
+
+### Eichung
+
+Die Tabelle ist so gewählt, dass für Kiel (Dipol-Breite 54,4°) die Faustwerte für 54° N herauskommen: Kp 6 knapp über
+dem Nordhorizont, meist nur auf Fotos; Kp 7 etwa 10–20°; Kp 8 hoch im Norden; Kp 9 bis über den Zenit. Unter Kp 5 ist
+sie grob nach Feldstein/Starkov fortgesetzt und für Norddeutschland ohne Belang. Kiel um magnetische Mitternacht
+(`python3 polarlicht.py --eichung`):
+
+| Kp | Grenze (Dipol-Breite) | Richtung | Unterkante max | Oberkante max | Breite am Horizont | Stufe |
+|---|---|---|---|---|---|---|
+| 4 | 68,0° | NNW (NW–N) | −3° | 2° | 45° | 0 |
+| 5 | 67,3° | NNW (NW–N) | −2° | 3° | 55° | 0 |
+| 6 | 64,8° | NNW (NW–NNO) | 0° | 7° | 75° | 1 |
+| 6,67 | 61,3° | NNW (WNW–NO) | 5° | 14° | 105° | 1 |
+| 7 | 59,6° | NNW (WNW–NO) | 8° | 20° | 120° | 2 |
+| 7,67 | 57,1° | NNW (W–NO) | 19° | 39° | 140° | 2 |
+| 8 | 55,8° | NNW (W–ONO) | 35° | 57° | 155° | 2 |
+| 8,67 | 53,1° | ringsum | 77° | 84° | 340° | 2 |
+| 9 | 51,8° | ringsum | 80° | 86° | 350° | 2 |
+
+Gegenprobe mit gemessenen Kp (GFZ, endgültig) in den beiden großen Sturmnächten, Kiel, dunkle Stunden (Ortszeit):
+
+| Nacht | Ortszeit | Kp (GFZ) | Modell | Beobachtet in Norddeutschland |
+|---|---|---|---|---|
+| 10./11.5.2024 | 00:00 | 8,67 | ringsum, Unterkante 77°, Oberkante 84° | Polarlicht über den ganzen Himmel, Korona im Zenit |
+| | 01:30 | 8,67 | durch den Zenit | |
+| | 03:00 | 9,00 | durch den Zenit | |
+| 10./11.10.2024 | 21:00 | 8,33 | NNW (W–ONO), Unterkante 28°, Oberkante 51° | hoch im Norden, rote Bögen bis weit hinauf |
+| | 22:30 | 8,33 | N (W–ONO), 60° / 75° | |
+| | 00:00 | 8,67 | ringsum, 77° / 84° | stellenweise Korona im Zenit |
+| | 03:00 | 8,33 | NNW (W–NO), 38° / 60° | |
+| | 06:00 | 7,67 | NNW (WNW–NNO), 4° / 13° (gelb) | Morgendämmerung |
+
+Das Modell trifft beide Nächte in der Größenordnung. Es kennt aber keine Sturmstärke über Kp 9 hinaus. Im Mai 2024 lag
+Dst bei −412 nT, im Oktober bei etwa −335 nT, Kp war fast gleich. Jeder Kp-9-Sturm erscheint deshalb gleich stark.
+
+**Unsicherheit**, wie auf der Seite angegeben: Richtung etwa ±10°, Höhe ±5–10°. Größere Fehler kommen aus der
+Kp-Vorhersage selbst (mehr als einen Tag voraus oft um 1–2 Stufen daneben) und aus der Zeit: Substürme dauern
+15–60 min, das Modell rechnet mit 3-h-Mitteln. Dipol statt korrigierter geomagnetischer Koordinaten (CGM) verschiebt
+das Oval in Europa um 1–3°; das ist für Kiel in der Eichung enthalten, für Orte in anderen Längen nicht.
+
+**Prüfen:** `python3 -m unittest discover -s tests -p "test_polarlicht.py"` (ohne Netz und SPICE). Testfall auf der
+Seite: `wetter.py --roh-speichern R`, dann `pruefung/polarlicht_testfall.py R` und `wetter.py --roh R --jetzt <Abend>`.
+
 ## Dateien der Seite
 
 | Datei | Inhalt |
@@ -71,6 +158,8 @@ Die BlueBirds heißen bei CelesTrak `SPACEMOBILE-0nn`.
 | `transits.geojson` | Streifen und Mittellinien der Transits eines Ortes |
 | `bahnen.json` | Ortsunabhängig: OMM-Datensätze der Kernsatelliten mit Standardhelligkeit, dazu die Kettengruppen (für Stufe 2) |
 | `orte.json` | Index der gerechneten Orte |
+| `wetter.json` | Beobachtungsnächte je Ort, je Nacht auch `polarlicht` (ohne Band) |
+| `polarlicht.json` | Polarlicht je Ort: `kp` ([t, kp, art]), `naechte[]` mit `geometrie.band`, `jetzt` (OVATION oder null) |
 
 ## Orte
 

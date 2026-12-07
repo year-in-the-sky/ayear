@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import spiceypy as sp
 
+import polarlicht
 import sat
 
 UA = sat.UA
@@ -329,7 +330,7 @@ def bewerte(stunden: list[dict], zone: ZoneInfo):
     return "rot", satz("rot", "zu", None, None, False, False, False), None, None
 
 
-def rechne_ort(o: dict, antworten: dict, jetzt: dt.datetime, naechte: int) -> dict:
+def rechne_ort(o: dict, antworten: dict, jetzt: dt.datetime, naechte: int, kp: list | None = None) -> dict:
     zone = ZoneInfo(o.get("tz", "Europe/Berlin"))
     icon = antworten["icon"]
     r = {f: reihe(icon, f) for f in icon.get("hourly", {}) if f != "time"}
@@ -408,6 +409,7 @@ def rechne_ort(o: dict, antworten: dict, jetzt: dt.datetime, naechte: int) -> di
             "mond": {"auf": erstes(mond, True), "unter": erstes(mond, False), "licht": round(licht, 3),
                      "zunehmend": zunehmend},
             "unsicher": (stunden_t[0] - jetzt).total_seconds() / 3600.0 > UNSICHER_AB_H,
+            "polarlicht": polarlicht.nacht(o, stunden, kp, zone) if kp else None,
             "stunden": stunden,
         })
         tag += dt.timedelta(days=1)
@@ -417,6 +419,21 @@ def rechne_ort(o: dict, antworten: dict, jetzt: dt.datetime, naechte: int) -> di
             "quellen": {"wolken": "DWD ICON über Open-Meteo", "aerosol": "Copernicus CAMS über Open-Meteo",
                         "sicht": "Open-Meteo (Modellmix)"},
             "naechte": ergebnis}
+
+
+def polarlicht_datei(w: dict, kp: list, jetzt_teil, jetzt: dt.datetime) -> dict:
+    """<ort>/polarlicht.json: Kp-Reihe, je Nacht das Leuchtband des Ovalmodells, dazu der Kurzfristteil (OVATION)."""
+    naechte = []
+    for n in w["naechte"]:
+        p = n.get("polarlicht")
+        if p:
+            naechte.append(dict(p, datum=n["datum"], beginn=n["beginn"], ende=n["ende"]))
+        if p and p.get("geometrie"):              # wetter.json bleibt schlank: das Band steht nur hier
+            n["polarlicht"] = dict(p, geometrie={k: v for k, v in p["geometrie"].items() if k != "band"})
+    return {"v": 1, "erzeugt": w["erzeugt"], "gueltig_bis": w["gueltig_bis"], "ort": w["ort"],
+            "hoehen_km": [polarlicht.H_UNTEN, polarlicht.H_OBEN], "kp": polarlicht.kp_kurz(kp, jetzt) if kp else [],
+            "naechte": naechte, "jetzt": jetzt_teil, "jetzt_erzeugt": iso(jetzt),
+            "quellen": {"kp": "NOAA SWPC", "oval": "NOAA SWPC OVATION", "modell": "eigene Schätzung"}}
 
 
 def main(argv=None) -> int:
@@ -438,6 +455,22 @@ def main(argv=None) -> int:
     a.daten.mkdir(parents=True, exist_ok=True)
     sat.lade_kernel(a.eph or a.daten / "eph", a.offline)
     orte = sat.lade_orte(konfig, a.daten, a.orte, a.offline or bool(a.roh))
+    kp, jetzt_teile = [], {}
+    try:                                                  # Polarlicht: Kp-Vorhersage, bei erhoehtem Kp auch OVATION
+        kp_roh = (json.loads((a.roh / "kp.json").read_text(encoding="utf-8")) if a.roh
+                  else polarlicht.hole(polarlicht.KP_URL))
+        if a.roh_speichern:
+            a.roh_speichern.mkdir(parents=True, exist_ok=True)
+            (a.roh_speichern / "kp.json").write_text(json.dumps(kp_roh), encoding="utf-8", newline="\n")
+        kp = polarlicht.kp_reihe(kp_roh)
+        if not a.roh:
+            jetzt_teile = polarlicht.jetzt_teil(orte, kp, jetzt)
+        elif (a.roh / "ovation.json").exists():         # Testfall: OVATION-Raster und Sonnenwind aus Dateien
+            jetzt_teile = polarlicht.jetzt_teil(
+                orte, kp, jetzt, ov=json.loads((a.roh / "ovation.json").read_text(encoding="utf-8")),
+                wind=json.loads((a.roh / "sonnenwind.json").read_text(encoding="utf-8")))
+    except Exception as e:  # noqa: BLE001
+        log(f"WARNUNG Polarlicht: {e}")
     fehler = 0
     for o in orte:
         try:
@@ -447,13 +480,16 @@ def main(argv=None) -> int:
                 for n, d in antworten.items():
                     if d:
                         (a.roh_speichern / f"{o['id']}_{n}.json").write_text(json.dumps(d), encoding="utf-8", newline="\n")
-            w = rechne_ort(o, antworten, jetzt, a.naechte)
+            w = rechne_ort(o, antworten, jetzt, a.naechte, kp)
+            pl = polarlicht_datei(w, kp, jetzt_teile.get(o["id"]), jetzt)
         except Exception as e:  # noqa: BLE001
             log(f"FEHLER Wetter {o['id']}: {e}")
             fehler += 1
             continue
         sat.schreibe(a.aus / o["id"] / "wetter.json", w)
+        sat.schreibe(a.aus / o["id"] / "polarlicht.json", pl)
         log(f"Wetter {o['id']}: " + "; ".join(f"{n['datum']} {n['ampel']} {n['satz_de']}" for n in w["naechte"]))
+        log(f"Polarlicht {o['id']}: " + "; ".join(f"{n['datum']} {n['ampel']} {n['satz_de']}" for n in pl["naechte"]))
     sp.kclear()
     return 0 if fehler < len(orte) else 2
 

@@ -4,6 +4,10 @@
 - Das Beobachtungswetter (wetter.py) wird alle 3 Stunden neu gerechnet, jeweils um hh:40 UTC zu den Stunden
   1, 4, 7, ..., 22, also gut eineinhalb Stunden nach den ICON-D2-Laeufen; danach wird ebenfalls veroeffentlicht.
 
+- Polarlicht (polarlicht.py) alle 30 Minuten um hh:25 und hh:55 UTC: holt nur die kleine Kp-Vorhersage von NOAA. Erst wenn
+  Kp (3 h zurueck bis 6 h voraus) mindestens 5 erreicht und es an einem Ort dunkel ist, kommt das OVATION-Raster dazu
+  und es wird veroeffentlicht; einmal noch, wenn die Lage wieder ruhig ist (Kurzfristteil leeren). Sonst kein Push.
+
 - Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
 - Nach einem Fehler neuer Versuch nach einer Stunde.
 - Veroeffentlicht wird nur, wenn SAT_REPO gesetzt ist und /schluessel/id_ed25519 existiert: ein einzelner
@@ -13,6 +17,7 @@ Aufruf: python3 laufen.py            (Dauerbetrieb)
         python3 laufen.py --einmal   (einmal rechnen und veroeffentlichen)
         python3 laufen.py --einmal --ohne-push
         python3 laufen.py --wetter [--ohne-push]  (nur das Beobachtungswetter rechnen und veroeffentlichen)
+        python3 laufen.py --polarlicht [--ohne-push]  (nur den Polarlicht-Kurzfristteil, Push nur bei Bedarf)
         python3 laufen.py --baum <ordner>   (nur Seitenbaum aus dem letzten Ergebnis bauen, zum Ansehen)
 """
 from __future__ import annotations
@@ -36,6 +41,7 @@ REPO = os.environ.get("SAT_REPO", "").strip()
 ZONE = ZoneInfo("Europe/Berlin")
 UHRZEIT = (4, 15)
 WETTER_UTC = (1, 40)          # erste Stunde und Minute in UTC, dann alle 3 Stunden
+POLAR_MIN = (25, 55)          # Minuten jeder Stunde (UTC) fuer den Polarlicht-Check
 KNOWN_HOSTS = HIER / "known_hosts"
 
 
@@ -64,6 +70,22 @@ def rechnen() -> bool:
 def wetter_rechnen() -> bool:
     r = subprocess.run([sys.executable, str(HIER / "wetter.py"), "--aus", str(AUS), "--daten", str(DATEN)])
     return r.returncode == 0
+
+
+def polarlicht_rechnen() -> bool:
+    r = subprocess.run([sys.executable, str(HIER / "polarlicht.py"), "--aus", str(AUS)])
+    return r.returncode == 0
+
+
+def polarlicht_aktiv() -> bool:
+    """Hat irgendein Ort einen Kurzfristteil (OVATION) in polarlicht.json?"""
+    for p in AUS.glob("*/polarlicht.json"):
+        try:
+            if json.loads(p.read_text(encoding="utf-8")).get("jetzt"):
+                return True
+        except (OSError, ValueError):
+            pass
+    return False
 
 
 def git(*args, cwd: Path):
@@ -100,8 +122,9 @@ def baue_baum(baum: Path) -> str:
         ziel.mkdir(parents=True, exist_ok=True)
         for name in ("satelliten.json", "transits.geojson", "ueberfluege.json", "spuren.json"):
             shutil.copy2(AUS / o["id"] / name, ziel / name)
-        if (AUS / o["id"] / "wetter.json").exists():
-            shutil.copy2(AUS / o["id"] / "wetter.json", ziel / "wetter.json")
+        for name in ("wetter.json", "polarlicht.json"):
+            if (AUS / o["id"] / name).exists():
+                shutil.copy2(AUS / o["id"] / name, ziel / name)
         o = dict(o, pfad="sat/" + rel)
         tiefe = 0 if o["standard"] else 1
         seite(HIER / "web" / "index.html", ziel / "index.html", o, tiefe)
@@ -160,6 +183,28 @@ def wetter_lauf(push: bool = True) -> bool:
     return True
 
 
+def polar_lauf(push: bool = True) -> bool:
+    """Kurzfristteil neu; veroeffentlicht nur, wenn er etwas zeigt oder gerade geleert wurde."""
+    vorher = bool(zustand().get("polar_aktiv"))
+    if not polarlicht_rechnen():
+        log("FEHLER im Polarlicht-Check")
+        return False
+    jetzt_aktiv = polarlicht_aktiv()
+    if (jetzt_aktiv or vorher) and push and not veroeffentlichen("Polarlicht"):
+        return False
+    merke(polar_aktiv=jetzt_aktiv, polar_erfolg=dt.datetime.now(dt.timezone.utc).isoformat())
+    return True
+
+
+def naechster_polartermin(jetzt: dt.datetime) -> dt.datetime:
+    u = jetzt.astimezone(dt.timezone.utc).replace(second=0, microsecond=0)
+    for k in range(0, 121):
+        t = u + dt.timedelta(minutes=k)
+        if t.minute in POLAR_MIN and t > jetzt:
+            return t
+    return u + dt.timedelta(minutes=30)
+
+
 def naechster_wettertermin(jetzt: dt.datetime) -> dt.datetime:
     u = jetzt.astimezone(dt.timezone.utc)
     t = u.replace(hour=WETTER_UTC[0], minute=WETTER_UTC[1], second=0, microsecond=0) - dt.timedelta(days=1)
@@ -185,10 +230,11 @@ def dauerbetrieb():
     w_faellig = jetzt
     if z.get("wetter_erfolg") and jetzt - dt.datetime.fromisoformat(z["wetter_erfolg"]) < dt.timedelta(hours=3):
         w_faellig = naechster_wettertermin(jetzt)
+    p_faellig = naechster_polartermin(jetzt)
     while True:
         log("naechster Lauf:", faellig.astimezone(ZONE).strftime("%Y-%m-%d %H:%M"),
             "| Wetter:", w_faellig.astimezone(ZONE).strftime("%Y-%m-%d %H:%M"))
-        naechst = min(faellig, w_faellig)
+        naechst = min(faellig, w_faellig, p_faellig)
         # in kurzen Stuecken schlafen, damit Uhrsprung oder Ruhezustand nicht den Termin verschieben
         while dt.datetime.now(dt.timezone.utc) < naechst:
             time.sleep(min(600.0, max(1.0, (naechst - dt.datetime.now(dt.timezone.utc)).total_seconds())))
@@ -205,6 +251,10 @@ def dauerbetrieb():
             else:
                 w_faellig = min(dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=45),
                                 naechster_wettertermin(dt.datetime.now(dt.timezone.utc)))
+        elif jetzt >= p_faellig:
+            polar_lauf()                     # Fehler: einfach zum naechsten Termin wieder
+        if jetzt >= p_faellig:
+            p_faellig = naechster_polartermin(dt.datetime.now(dt.timezone.utc))
 
 
 if __name__ == "__main__":
@@ -214,6 +264,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if "--wetter" in sys.argv:
         sys.exit(0 if wetter_lauf(push="--ohne-push" not in sys.argv) else 1)
+    if "--polarlicht" in sys.argv:
+        sys.exit(0 if polar_lauf(push="--ohne-push" not in sys.argv) else 1)
     if "--einmal" in sys.argv:
         sys.exit(0 if ein_lauf(push="--ohne-push" not in sys.argv) else 1)
     dauerbetrieb()

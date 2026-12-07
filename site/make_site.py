@@ -173,6 +173,13 @@ QUELLEN = [
     ("CelesTrak", "https://celestrak.org/",
      "Bahndaten (OMM) der Satelliten für die Überflüge", "orbital data (OMM) of satellites for the passes",
      "frei mit Quellenangabe", "free with attribution"),
+    ("NOAA Space Weather Prediction Center", "https://www.swpc.noaa.gov/",
+     "Polarlicht: Kp-Vorhersage für drei Tage, Kurzfristvorhersage OVATION, Sonnenwind (nur /sat/)",
+     "aurora: three-day Kp forecast, OVATION short-term forecast, solar wind (/sat/ only)",
+     "NOAA, US-Regierungswerk (gemeinfrei)", "NOAA, US government work (public domain)"),
+    ("GFZ Potsdam, Kp-Index", "https://kp.gfz.de/",
+     "gemessene Kp-Werte zur Eichung der Polarlicht-Schätzung", "measured Kp values for calibrating the aurora estimate",
+     "Matzka et al. (2021), CC BY 4.0", "Matzka et al. (2021), CC BY 4.0"),
     ("Open-Meteo.com", "https://open-meteo.com/",
      "Wettervorhersagen für die Beobachtungsnächte (Abruf auf eigenem Rechner, nicht im Browser)",
      "weather forecasts for the observing nights (fetched on our own machine, not in the browser)",
@@ -1415,9 +1422,11 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
               f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
               f'<p class="leise" id="himmel-hinweis">' + S_T(
                   lang, "Daten: Hipparcos, Tycho-2, IAU (Sternbilder, Sternnamen), d3-celestial (Figuren, Milchstraße); "
-                        "Meteorströme IMO; Sonne, Mond, Planeten NAIF SPICE DE442; Orte und Zeitzonen GeoNames.",
+                        "Meteorströme IMO; Sonne, Mond, Planeten NAIF SPICE DE442; Orte und Zeitzonen GeoNames; "
+                        "Polarlicht-Schätzung nach Kp und OVATION von NOAA SWPC.",
                   "Data: Hipparcos, Tycho-2, IAU (constellations, star names), d3-celestial (figures, Milky Way); "
-                  "meteor showers IMO; Sun, Moon, planets NAIF SPICE DE442; places and time zones GeoNames.") + '</p></main>' + fusszeile(t, lang, tiefe))
+                  "meteor showers IMO; Sun, Moon, planets NAIF SPICE DE442; places and time zones GeoNames; "
+                  "aurora estimate from Kp and OVATION by NOAA SWPC.") + '</p></main>' + fusszeile(t, lang, tiefe))
     hw = HIER.parent / "tools" / "himmel" / "web"
     hv = {n: hashlib.md5((hw / n).read_bytes()).hexdigest()[:8] if (hw / n).exists() else "0"
           for n in ("himmel.js", "himmel.css")}
@@ -1451,6 +1460,20 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
   let merkT = null;
   h.beiAenderung = () => {{ clearTimeout(merkT); merkT = setTimeout(merke, 250); }};
   ['pointerup', 'change', 'keyup'].forEach(t => addEventListener(t, () => setTimeout(merke)));
+  // Polarlicht-Schätzung aus dem Satelliten-Container (/sat/<ort>/polarlicht.json); Schalter erscheint nur mit Daten
+  const so = await hol(W + 'sat/orte.json');
+  const pl = [];
+  for (const o of (so && so.orte) || []) {{
+    const p = await hol(W + 'sat/' + (o.standard ? '' : o.id + '/') + 'polarlicht.json');
+    if (!p || !p.ort || Date.parse(p.erzeugt) < Date.now() - 2 * 86400e3) continue;
+    const b = (p.naechte || []).filter(n => n.geometrie && n.geometrie.band)
+      .map(n => ({{von: Date.parse(n.beginn), bis: Date.parse(n.ende), band: n.geometrie.band, art: 'modell'}}));
+    const j = p.jetzt;
+    if (j && j.geometrie && j.geometrie.band)
+      b.push({{von: Date.parse(j.beobachtung), bis: Date.parse(j.gueltig_bis), band: j.geometrie.band, art: 'jetzt'}});
+    pl.push({{lat: p.ort.lat, lon: p.ort.lon, baender: b}});
+  }}
+  h.setzePolarlicht(pl);
 }})();
 </script>"""
     kz = f'<link rel="stylesheet" href="{w(tiefe)}himmel/himmelansicht.css?v={hv["himmel.css"]}">\n'

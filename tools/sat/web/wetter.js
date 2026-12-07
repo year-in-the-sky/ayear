@@ -25,7 +25,15 @@
       "Clouds (☁): bar height = share of the sky covered in that layer, not the height of the clouds. High clouds are often thin veils.",
       "Sky clear?: clouds only. Green ✓ clear, yellow ~ broken clouds, red ✕ cloudy; dashed = still too bright to observe.",
       "Seeing (steadiness of the air, for Moon and planets) and transparency (clarity, for faint objects): 5 very good … 1 poor. They only help where the sky is clear. Hours that are still too bright have a neutral background without colour."],
-    ampel: {gruen: "good", gelb: "fair", rot: "poor"}, uhr: "en-GB", heute: "Tonight", nacht2: "Night"
+    ampel: {gruen: "good", gelb: "fair", rot: "poor"}, uhr: "en-GB", heute: "Tonight", nacht2: "Night",
+    pl: "Aurora", plAmpel: {gruen: "worth a look", gelb: "possible", rot: "clouded out", keins: "not expected"},
+    plKp: "Kp {k} ({a})", kpArt: {gemessen: "measured", geschaetzt: "estimated", vorhergesagt: "forecast"},
+    plHimmel: "show in the sky view", plJetzt: "Aurora right now (estimate)",
+    plJetztSt: ["not above the horizon at the moment", "possible, mostly in photos", "worth a look"],
+    plQuelle: "NOAA short-term forecast (OVATION) for {z}, valid for about an hour.",
+    plWind: "Solar wind: magnetic field Bz {b} nT ({r}), speed {v} km/s.", plSued: "points south, favours aurora", plNord: "points north, rather unfavourable",
+    plWolken: "Low or mid-level clouds are forecast for this hour.", plFehler: "Direction about ±10°, height ±5–⁠10°.",
+    plErkl: "What do Kp and the aurora line mean?", plSchaetz: "estimate", plWolkenArt: "For aurora only low and mid-level clouds count; thin high veils usually let it through."
   } : {
     titel: "Beobachtungsnächte in {o}", stand: "Vorhersage vom {z}, alle 3 Stunden neu", laden: "Vorhersage wird geladen …",
     fehler: "Die Vorhersage konnte nicht geladen werden.", alt: "Die Vorhersage ist veraltet und wird nicht angezeigt.",
@@ -49,7 +57,15 @@
       "Wolken (☁): Balkenhöhe = bedeckter Anteil des Himmels in dieser Schicht, nicht die Höhe der Wolken. Hohe Wolken sind oft dünne Schleier.",
       "Himmel frei?: nur die Wolken. Grün ✓ klar, gelb ~ Lücken, rot ✕ bewölkt; gestrichelt = noch zu hell zum Beobachten.",
       "Seeing (Ruhe der Luft, für Mond und Planeten) und Transparenz (Klarheit, für lichtschwache Objekte): 5 sehr gut … 1 schlecht. Sie helfen nur, wo der Himmel frei ist. Stunden, die noch zu hell sind, haben einen neutralen Hintergrund ohne Farbe."],
-    ampel: {gruen: "gut", gelb: "mäßig", rot: "schlecht"}, uhr: "de-DE", heute: "Heute Nacht", nacht2: "Nacht"
+    ampel: {gruen: "gut", gelb: "mäßig", rot: "schlecht"}, uhr: "de-DE", heute: "Heute Nacht", nacht2: "Nacht",
+    pl: "Polarlicht", plAmpel: {gruen: "lohnt sich", gelb: "möglich", rot: "verdeckt", keins: "nicht zu erwarten"},
+    plKp: "Kp {k} ({a})", kpArt: {gemessen: "gemessen", geschaetzt: "geschätzt", vorhergesagt: "Vorhersage"},
+    plHimmel: "in der Himmelsansicht zeigen", plJetzt: "Polarlicht jetzt (Schätzung)",
+    plJetztSt: ["zurzeit nicht über dem Horizont", "möglich, eher auf Fotos", "lohnt sich"],
+    plQuelle: "Kurzfristvorhersage von NOAA (OVATION) für {z}, gilt etwa eine Stunde.",
+    plWind: "Sonnenwind: Magnetfeld Bz {b} nT ({r}), Geschwindigkeit {v} km/s.", plSued: "zeigt nach Süden, begünstigt Polarlicht", plNord: "zeigt nach Norden, eher ungünstig",
+    plWolken: "Für diese Stunde sind tiefe oder mittlere Wolken vorhergesagt.", plFehler: "Richtung etwa ±10°, Höhe ±5–⁠10°.",
+    plErkl: "Was bedeuten Kp und die Polarlicht-Zeile?", plSchaetz: "Schätzung", plWolkenArt: "Für Polarlicht zählen nur tiefe und mittlere Wolken; dünne hohe Schleier lassen es meist durch."
   };
   var NBSP = " ";
   var fUhr, fTag, fStand, fStunde;
@@ -140,6 +156,62 @@
     t.appendChild(body);
     return t;
   }
+  // Polarlicht: Link in die Himmelsansicht (Horizont, Blick zur Mitte des Bandes, Zeit der besten Stunde)
+  var ORT_ID = "kiel";
+  function himmelLink(zeit, g) {
+    var q = "?ort=" + encodeURIComponent(ORT_ID) + "&t=" + encodeURIComponent(zeit) + "&ansicht=horizont&az=" +
+      Math.round(g.zenit || g.breite >= 300 ? 0 : g.az_mitte) + "&alt=15&polarlicht=1";
+    return el("a", {href: (EN ? "/en/himmel/" : "/himmel/") + q}, [T.plHimmel]);
+  }
+  function kpText(k, art) {
+    return ersetze(T.plKp, {k: (Math.round(k * 3) / 3).toFixed(1).replace(".0", "").replace(".", EN ? "." : ","), a: T.kpArt[art] || art});
+  }
+  function plZeile(p, wetterAmpel) {
+    if (!p) return null;
+    var zeichen = {gruen: "✓", gelb: "~", rot: "✕", keins: "–"}[p.ampel] || "";
+    var satz = EN ? p.satz_en : p.satz_de;
+    var kinder = [el("span", {"class": "w-pl-titel"}, [T.pl + " (", el("a", {href: "#polarlicht"}, [T.plSchaetz]), "): "])];
+    if (p.ampel === "keins") {
+      kinder.push(satz);
+      return el("p", {"class": "w-info w-pl w-pl-keins"}, kinder);
+    }
+    kinder.push(el("span", {"class": "w-ampel w-klein w-" + p.ampel, title: T.plAmpel[p.ampel]},
+      [el("span", {"class": "w-punkt", "aria-hidden": "true"}, [zeichen]), el("span", {"class": "w-sr"}, [T.plAmpel[p.ampel] + ": "]), satz]));
+    var rest = [];
+    if (p.kp != null) rest.push(kpText(p.kp, p.kp_art));
+    // Kp und Link als eigener Block: bricht als Ganzes um, ohne Trennpunkt am Zeilenanfang
+    var zusatz = el("span", {"class": "w-pl-zusatz"}, [rest.join(" · ")]);
+    if (p.geometrie && p.zeit && p.ampel !== "rot") {
+      if (rest.length) zusatz.appendChild(document.createTextNode(" · "));
+      zusatz.appendChild(himmelLink(p.zeit, p.geometrie));
+    }
+    kinder.push(zusatz);
+    // Wetter-Ampel schlechter als die Polarlicht-Ampel: liegt fast immer an hohen Schleiern
+    if (wetterAmpel !== "gruen" && (p.ampel === "gruen" || p.ampel === "gelb"))
+      kinder.push(el("span", {"class": "w-pl-zusatz w-pl-hinweis"}, [T.plWolkenArt]));
+    return el("p", {"class": "w-info w-pl"}, kinder);
+  }
+  function plJetzt(j, w) {
+    var st = j.stufe || 0, kl = ["keins", "gelb", "gruen"][st];
+    var kopf = el("h3", {"class": "w-kopf"}, [el("span", {"class": "w-tag"}, [T.plJetzt]), " ",
+      el("span", {"class": "w-ampel w-" + kl}, [el("span", {"class": "w-punkt", "aria-hidden": "true"}, [["–", "~", "✓"][st]]),
+        T.plJetztSt[st] + (j.geometrie && st ? ": " + (EN ? j.text_en : j.text_de) : "")])]);
+    var zeilen = [ersetze(T.plQuelle, {z: uhr(j.vorhersage)})];
+    if (j.kp != null) zeilen.push(kpText(j.kp, j.kp_art) + ".");
+    var sw = j.sonnenwind || {};
+    if (sw.bz != null && sw.v != null)
+      zeilen.push(ersetze(T.plWind, {b: String(Math.round(sw.bz)).replace("-", "−"), r: sw.bz < 0 ? T.plSued : T.plNord, v: Math.round(sw.v)}));
+    // tiefe/mittlere Wolken der laufenden Stunde aus wetter.json
+    var jetzt = Date.now(), bew = false;
+    (w.naechte || []).forEach(function (n) { (n.stunden || []).forEach(function (s) {
+      var t = Date.parse(s.t);
+      if (t <= jetzt && jetzt < t + 3600e3 && s.w && (1 - s.w[0] / 100) * (1 - s.w[1] / 100) < 0.5) bew = true; }); });
+    if (bew) zeilen.push(T.plWolken);
+    if (st) zeilen.push(T.plFehler);
+    var info = el("p", {"class": "w-info"}, [zeilen.join(" ") + " "]);
+    if (j.geometrie && st) info.appendChild(himmelLink(new Date().toISOString().slice(0, 16) + "Z", j.geometrie));
+    return el("div", {"class": "w-pl-jetzt"}, [kopf, info]);
+  }
   function nachtKarte(n, i, offen) {
     var beginn = new Date(n.beginn), ende = new Date(new Date(n.ende) - 3600e3);
     var tag = fTag.format(beginn) + " → " + fTag.format(ende);
@@ -157,33 +229,40 @@
     var info2 = werte.length ? el("p", {"class": "w-info"}, [(n.beste ? ersetze(T.mittelIn, {a: uhr(n.beste.von), b: uhr(n.beste.bis)})
       : T.mittelNacht) + werte.join(", ")]) : null;
     var det = el("details", offen ? {open: ""} : {}, [el("summary", {}, [T.stunden]), el("div", {"class": "w-rollen"}, [tabelle(n)])]);
-    return el("li", {"class": "w-nacht"}, [kopf, info, info2, det]);
+    return el("li", {"class": "w-nacht"}, [kopf, info, info2, plZeile(n.polarlicht, n.ampel), det]);
   }
-  function zeige(ziel, d) {
+  function zeige(ziel, d, pl) {
     ziel.textContent = "";
     var o = d.ort || {};
     try { setzeZone(o.tz || "Europe/Berlin"); } catch (f) { setzeZone("Europe/Berlin"); }
+    if (o.id) ORT_ID = o.id;
     ziel.appendChild(el("h2", {}, [ersetze(T.titel, {o: EN ? o.name_en : o.name_de})]));
     if (!d.gueltig_bis || Date.parse(d.gueltig_bis) < Date.now()) { ziel.appendChild(el("p", {}, [T.alt])); return; }
     ziel.appendChild(el("p", {"class": "sat-stand"}, [ersetze(T.stand, {z: fStand.format(new Date(d.erzeugt))})]));
     var jetzt = Date.now();
     var naechte = (d.naechte || []).filter(function (n) { return Date.parse(n.ende) > jetzt; });
     if (!naechte.length) { ziel.appendChild(el("p", {}, [T.keine])); return; }
+    if (pl && pl.jetzt && Date.parse(pl.jetzt.gueltig_bis) > jetzt) ziel.appendChild(plJetzt(pl.jetzt, d));
     var liste = el("ol", {"class": "w-naechte"});
     naechte.forEach(function (n, i) { liste.appendChild(nachtKarte(n, i, i === 0)); });
     ziel.appendChild(liste);
     // eine gemeinsame Legende fuer alle Stundentabellen
     ziel.appendChild(el("h3", {"class": "w-legtitel"}, [T.legendeTitel]));
     ziel.appendChild(el("ul", {"class": "sat-legende w-legende"}, T.legende.map(function (z) { return el("li", {}, [z]); })));
+    if (naechte.some(function (n) { return n.polarlicht; }))
+      ziel.appendChild(el("p", {"class": "sat-legende"}, [el("a", {href: "#polarlicht"}, [T.plErkl])]));
   }
   function start() {
     var ziel = document.getElementById("sat-wetter");
     if (!ziel) return;
     var quelle = new URL(ziel.getAttribute("data-quelle") || "wetter.json", document.baseURI).href;
     ziel.textContent = T.laden;
+    // Polarlicht (Band und Kurzfristteil) liegt daneben; fehlt die Datei, bleibt es bei der Zeile aus wetter.json
+    var plQuelle = quelle.replace(/wetter\.json(\?.*)?$/, "polarlicht.json");
+    var pl = fetch(plQuelle, {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
     fetch(quelle, {cache: "no-cache"})
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (d) { zeige(ziel, d); })
+      .then(function (d) { return pl.then(function (p) { zeige(ziel, d, p); }); })
       .catch(function () { ziel.textContent = T.fehler; });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

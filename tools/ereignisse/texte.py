@@ -397,11 +397,6 @@ MONDNAME = {"de": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymed", "CALLI
             "en": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymede", "CALLISTO": "Callisto", "TITAN": "Titan",
                    "IAPETUS": "Iapetus", "PHOBOS": "Phobos", "DEIMOS": "Deimos", "RHEA": "Rhea", "TETHYS": "Tethys",
                    "DIONE": "Dione"}}
-# Erklaerung der Helligkeitsangabe am Ende der Mondtexte
-MAG_DE = ("Die Angabe mag ist die Helligkeit in Größenklassen: je kleiner die Zahl, desto heller; das bloße Auge reicht unter "
-          "dunklem Himmel bis etwa 6 mag, ein kleines Teleskop bis 11 bis 12 mag.")
-MAG_EN = ("The unit mag is brightness in magnitudes: the smaller the number, the brighter; the naked eye reaches about 6 mag "
-          "under a dark sky, a small telescope 11 to 12 mag.")
 # Rangfolge fuer den Titel: das Auffaelligste zuerst
 TRAB_VORRANG = ["dsh_i", "mut_ecl", "mut_occ", "sha_i", "sha_e", "tra_i", "tra_e", "ecl_d", "ecl_r", "occ_d", "occ_r"]
 
@@ -521,7 +516,7 @@ def trabant_text(e, lang):
                    "Elongation ist er fünfmal schwächer. Teleskop ab etwa 80 mm." if west else
                    "Jetzt zeigt er der Erde seine dunkle Seite und ist mit knapp 12 mag am schwächsten, fünfmal "
                    "schwächer als an der westlichen Elongation. Teleskop ab etwa 150 mm.") +
-                  " Iapetus ist auf einer Hälfte hell wie Schnee und auf der anderen dunkel wie Kohle. " + MAG_DE)
+                  " Iapetus ist auf einer Hälfte hell wie Schnee und auf der anderen dunkel wie Kohle.")
             if e["sicht"] == "nein":
                 tx += f" In {o_} steht Saturn in diesen Nächten nicht hoch genug am dunklen Himmel."
         else:
@@ -532,7 +527,7 @@ def trabant_text(e, lang):
                    "elongation it is five times fainter. Telescope from about 80 mm." if west else
                    "It now turns its dark side to Earth and is at its faintest, almost 12 mag, five times fainter "
                    "than at western elongation. Telescope from about 150 mm.") +
-                  " One half of Iapetus is bright as snow, the other dark as coal. " + MAG_EN)
+                  " One half of Iapetus is bright as snow, the other dark as coal.")
             if e["sicht"] == "nein":
                 tx += f" From {o_}, Saturn is not high enough in a dark sky on these nights."
         return titel, tx
@@ -545,8 +540,7 @@ def trabant_text(e, lang):
                   f"{zahl(pw - r, 0)}″ vom Rand der Marsscheibe; Deimos ({zahl(dm, 1)} mag) bis {zahl(dw, 0)}″. "
                   f"Mars ist rund {_gross(f, lang)}-mal heller als Phobos und überstrahlt beide. Ehrlich gesagt: "
                   "sehr schwierig. Nötig sind ein Teleskop ab etwa 20 cm Öffnung, ruhige Luft und am besten eine "
-                  "Blende im Okular, die Mars abdeckt; am ehesten gelingt Deimos zur Zeit seines größten Abstands. "
-                  + MAG_DE)
+                  "Blende im Okular, die Mars abdeckt; am ehesten gelingt Deimos zur Zeit seines größten Abstands.")
         else:
             titel = "Martian moons Phobos and Deimos at opposition"
             tx = (f"Phobos ({zahl(pm, 1, lang)} mag) gets at most {zahl(pw, 0, lang)}″ from the centre of Mars, "
@@ -554,6 +548,6 @@ def trabant_text(e, lang):
                   f"{zahl(dw, 0, lang)}″. Mars is about {_gross(f, lang)} times brighter than Phobos and drowns both "
                   "in its glare. To be honest: very difficult. You need a telescope of about 20 cm aperture or more, "
                   "steady air and ideally an occulting bar in the eyepiece that hides Mars; Deimos is the better "
-                  "target, at its greatest distance from Mars. " + MAG_EN)
+                  "target, at its greatest distance from Mars.")
         return titel, tx
     raise KeyError(a)

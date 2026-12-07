@@ -214,6 +214,7 @@ class Rechnung:
         self.ereignisse: list[dict] = []
         self.transit_features: list[dict] = []
         self.spuren: dict[str, dict] = {}     # Bahnspur am Himmel je Ueberflug (spuren.json)
+        self.ketten_stand: list[dict] = []    # je Starlink-Start: Anzahl, Bahnneigung, sichtbare Ketten
 
     def gitter(self, ta: float, tb: float, schritt_s: float):
         n = max(2, int(math.ceil((tb - ta) * 86400.0 / schritt_s)) + 1)
@@ -483,6 +484,7 @@ class Rechnung:
                     if v:
                         sicht.append((d["t"][v["i0"]].tt, d["t"][v["i1"]].tt, d, v))
             log(f"  Kette {start}: {len(sats)} Objekte, {len(sicht)} sichtbare Einzelueberfluege")
+            n_ev = len(self.ereignisse)
             for h in haufen_bilden(sicht, 30.0, kk["min_sichtbar"], kk["max_spreizung_min"]):
                 spreizung = (h[-1][0] - h[0][0]) * 1440.0
                 mitte = h[len(h) // 2]
@@ -499,6 +501,10 @@ class Rechnung:
                     "mag": round(min(x[3]["mag"] for x in h), 1), "mag_spanne": kk["spanne"],
                     "sicherheit": "vorlaeufig",
                 })
+            self.ketten_stand.append({
+                "start": start, "name": praefix, "anzahl": len(sats),
+                "neigung_grad": round(float(np.degrees(np.median([x.model.inclo for x in sats]))), 1),
+                "sichtbar": len(sicht), "ketten": sum(1 for e in self.ereignisse[n_ev:] if e["art"] == "kette")})
 
     # ---- Ablauf
     def rechne(self, satelliten: list, gruppen: list):
@@ -536,6 +542,7 @@ class Rechnung:
             "schwellen": self.s,
             "bahnen": bahnen,
             "ereignisse": self.ereignisse,
+            "ketten_stand": self.ketten_stand,
         }
 
     def ueberfluege(self, gueltig_tage: float) -> dict:

@@ -23,7 +23,7 @@
     karteHinweis: "The map loads Leaflet and tiles from OpenStreetMap.", karteFehler: "The map could not be loaded.", legende: "Orange band: the transit is visible only inside it. Red line: centre line, where it lasts longest. Blue ring: {o}.",
     kastenInfo: "Passes until tomorrow morning brighter than 1.5 mag (smaller number = brighter); times are start–end of the visible part.", nochmal: "Retry",
     transits24: "Transits in the next 24 hours", osm: "show on OpenStreetMap",
-    an: "passes {a}° from {z}", kette1: "train of {n} satellites, {m} min long", hoehe: "altitude", keine: "No events.",
+    an: "passes {a}° from {z}", kette1: "train of {n} satellites, {m} min long", kettenKeine: "Starlink trains: none visible from {o} at the moment.", kettenNie: "There was no Starlink launch in the last 30 days.", kettenStarts: "Launches of the last 30 days:", kettenStart: "{s} ({n} satellites, inclination {i}°, {g})", kettenSued: "stays too far south", kettenDunkel: "no passes in darkness", hoehe: "altitude", keine: "No events.",
     tage: "Upcoming days", quelle: "Orbital data: CelesTrak · computed with SGP4 (Skyfield) and JPL DE440s",
     himmel: "Sky chart", himmelLaden: "Loading sky chart …", himmelFehler: "The sky chart could not be loaded.",
     himLauf: "{s} moves from the {a} to the {b}. Visible from {v} (○) to {z}, highest at {h} ({m}).",
@@ -47,7 +47,7 @@
     karteLaden: "Karte laden", karteWird: "Karte wird geladen …", karteHinweis: "Die Karte lädt Leaflet und Kartenkacheln von OpenStreetMap.",
     karteFehler: "Die Karte konnte nicht geladen werden.", legende: "Oranger Streifen: nur darin ist der Durchgang zu sehen. Rote Linie: Mittellinie, dort dauert er am längsten. Blauer Ring: {o}.",
     kastenInfo: "Überflüge bis morgen früh, heller als 1,5 mag (kleinere Zahl = heller); Zeiten sind Anfang–Ende des sichtbaren Teils.", nochmal: "Nochmal", transits24: "Durchgänge in den nächsten 24 Stunden",
-    osm: "auf OpenStreetMap zeigen", an: "zieht {a}° an {z} vorbei", kette1: "Kette aus {n} Satelliten, {m} min lang",
+    osm: "auf OpenStreetMap zeigen", an: "zieht {a}° an {z} vorbei", kette1: "Kette aus {n} Satelliten, {m} min lang", kettenKeine: "Starlink-Ketten: zurzeit keine über {o} zu sehen.", kettenNie: "In den letzten 30 Tagen gab es keinen Starlink-Start.", kettenStarts: "Starts der letzten 30 Tage:", kettenStart: "{s} ({n} Satelliten, Bahnneigung {i}°, {g})", kettenSued: "bleibt zu weit südlich", kettenDunkel: "keine Überflüge im Dunkeln",
     hoehe: "Höhe", keine: "Keine Ereignisse.", tage: "Die kommenden Tage",
     quelle: "Bahndaten: CelesTrak · gerechnet mit SGP4 (Skyfield) und JPL DE440s",
     himmel: "Himmelskarte", himmelLaden: "Himmelskarte wird geladen …", himmelFehler: "Die Himmelskarte konnte nicht geladen werden.",
@@ -453,6 +453,20 @@
     return s;
   }
 
+  // Warum keine Starlink-Kette in der Liste steht (zu weit südlich oder nur am Tag)
+  function kettenHinweis(daten, ereignisse) {
+    var stand = daten.ketten_stand;
+    if (!stand || ereignisse.some(function (e) { return e.art === "kette"; })) return null;
+    var t = ersetze(T.kettenKeine, {o: ortName()}) + " ";
+    if (!stand.length) t += T.kettenNie;
+    else t += T.kettenStarts + " " + stand.map(function (k) {
+      // ab etwa 12° Breitenabstand steht ein frisch gestarteter Satellit (300–400 km) nie 10° über dem Horizont
+      var sued = k.neigung_grad + 12 < Math.abs(ORT.lat);
+      return ersetze(T.kettenStart, {s: k.start, n: k.anzahl, i: zahl(k.neigung_grad, 0), g: sued ? T.kettenSued : T.kettenDunkel});
+    }).join("; ") + ".";
+    return el("p", {"class": "sat-legende", text: t});
+  }
+
   function vollListe(ziel, daten, ereignisse, jetzt) {
     var namen = {};
     ereignisse.forEach(function (e) { namen[satName(e).replace(/ \d+$/, "") === "BlueBird" ? "BlueBird" : satName(e)] = 1; });
@@ -469,6 +483,8 @@
     ziel.textContent = "";
     ziel.appendChild(el("h2", {text: T.tage}));
     ziel.appendChild(leiste);
+    var hinweis = kettenHinweis(daten, ereignisse);
+    if (hinweis) ziel.appendChild(hinweis);
     ziel.appendChild(inhalt);
     function zeichne() {
       inhalt.textContent = "";

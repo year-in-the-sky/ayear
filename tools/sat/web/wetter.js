@@ -24,7 +24,7 @@
       "Moon: bar height = altitude above the horizon; empty = the Moon is below the horizon.",
       "Clouds (☁): bar height = share of the sky covered in that layer, not the height of the clouds. High clouds are often thin veils.",
       "Sky clear?: clouds only. Green ✓ clear, yellow ~ broken clouds, red ✕ cloudy; dashed = still too bright to observe.",
-      "Seeing (steadiness of the air, for Moon and planets) and transparency (clarity, for faint objects): 5 very good … 1 poor. They only help where the sky is clear. Hours that are still too bright have a white background."],
+      "Seeing (steadiness of the air, for Moon and planets) and transparency (clarity, for faint objects): 5 very good … 1 poor. They only help where the sky is clear. Hours that are still too bright have a neutral background without colour."],
     ampel: {gruen: "good", gelb: "fair", rot: "poor"}, uhr: "en-GB", heute: "Tonight", nacht2: "Night"
   } : {
     titel: "Beobachtungsnächte in {o}", stand: "Vorhersage vom {z}, alle 3 Stunden neu", laden: "Vorhersage wird geladen …",
@@ -48,7 +48,7 @@
       "Mond: Balkenhöhe = Höhe über dem Horizont; leer = der Mond steht unter dem Horizont.",
       "Wolken (☁): Balkenhöhe = bedeckter Anteil des Himmels in dieser Schicht, nicht die Höhe der Wolken. Hohe Wolken sind oft dünne Schleier.",
       "Himmel frei?: nur die Wolken. Grün ✓ klar, gelb ~ Lücken, rot ✕ bewölkt; gestrichelt = noch zu hell zum Beobachten.",
-      "Seeing (Ruhe der Luft, für Mond und Planeten) und Transparenz (Klarheit, für lichtschwache Objekte): 5 sehr gut … 1 schlecht. Sie helfen nur, wo der Himmel frei ist. Stunden, die noch zu hell sind, haben weißen Grund."],
+      "Seeing (Ruhe der Luft, für Mond und Planeten) und Transparenz (Klarheit, für lichtschwache Objekte): 5 sehr gut … 1 schlecht. Sie helfen nur, wo der Himmel frei ist. Stunden, die noch zu hell sind, haben einen neutralen Hintergrund ohne Farbe."],
     ampel: {gruen: "gut", gelb: "mäßig", rot: "schlecht"}, uhr: "de-DE", heute: "Heute Nacht", nacht2: "Nacht"
   };
   var NBSP = " ";

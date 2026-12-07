@@ -30,7 +30,7 @@
     pl: "Aurora", plAmpel: {gruen: "worth a look", gelb: "possible", rot: "clouded out", keins: "not expected"},
     plKp: "Kp {k} ({a})", kpArt: {gemessen: "measured", geschaetzt: "estimated", vorhergesagt: "forecast"},
     plHimmel: "show in the sky view", plJetzt: "Aurora right now (estimate)",
-    plJetztSt: ["not above the horizon at the moment", "possible, mostly in photos", "worth a look"],
+    plJetztSt: ["not above the horizon at the moment", "possible, mostly in photos", "worth a look"], plJetztBew: "possible, but cloudy",
     plQuelle: "NOAA short-term forecast (OVATION) for {z}, valid for about an hour.",
     plWind: "Solar wind: magnetic field Bz {b} nT ({r}), speed {v} km/s.", plSued: "points south, favours aurora", plNord: "points north, rather unfavourable",
     plWolken: "Low or mid-level clouds are forecast for this hour.", plFehler: "Direction about ±10°, height ±5–⁠10°.",
@@ -62,7 +62,7 @@
     pl: "Polarlicht", plAmpel: {gruen: "lohnt sich", gelb: "möglich", rot: "verdeckt", keins: "nicht zu erwarten"},
     plKp: "Kp {k} ({a})", kpArt: {gemessen: "gemessen", geschaetzt: "geschätzt", vorhergesagt: "Vorhersage"},
     plHimmel: "in der Himmelsansicht zeigen", plJetzt: "Polarlicht jetzt (Schätzung)",
-    plJetztSt: ["zurzeit nicht über dem Horizont", "möglich, eher auf Fotos", "lohnt sich"],
+    plJetztSt: ["zurzeit nicht über dem Horizont", "möglich, eher auf Fotos", "lohnt sich"], plJetztBew: "möglich, aber bewölkt",
     plQuelle: "Kurzfristvorhersage von NOAA (OVATION) für {z}, gilt etwa eine Stunde.",
     plWind: "Sonnenwind: Magnetfeld Bz {b} nT ({r}), Geschwindigkeit {v} km/s.", plSued: "zeigt nach Süden, begünstigt Polarlicht", plNord: "zeigt nach Norden, eher ungünstig",
     plWolken: "Für diese Stunde sind tiefe oder mittlere Wolken vorhergesagt.", plFehler: "Richtung etwa ±10°, Höhe ±5–⁠10°.",
@@ -195,17 +195,18 @@
   }
   function plJetzt(j, w) {
     var st = j.stufe || 0, kl = ["keins", "gelb", "gruen"][st];
-    var kopf = el("h3", {"class": "w-kopf"}, [el("span", {"class": "w-tag"}, [T.plJetzt]), " ",
-      el("span", {"class": "w-ampel w-" + kl}, [el("span", {"class": "w-punkt", "aria-hidden": "true"}, [["–", "~", "✓"][st]]),
-        T.plJetztSt[st] + (j.geometrie && st ? ": " + (EN ? j.text_en : j.text_de) : "")])]);
-    var zeilen = [ersetze(T.plQuelle, {z: uhr(j.vorhersage)})];
-    if (j.kp != null) zeilen.push(kpText(j.kp, j.kp_art) + ".");
-    // Sonnenwind steht live im Kasten darunter
-    // tiefe/mittlere Wolken der laufenden Stunde aus wetter.json
+    // tiefe/mittlere Wolken der laufenden Stunde aus wetter.json: dann rot wie in der Nachtzeile, nicht gruen
     var jetzt = Date.now(), bew = false;
     (w.naechte || []).forEach(function (n) { (n.stunden || []).forEach(function (s) {
       var t = Date.parse(s.t);
       if (t <= jetzt && jetzt < t + 3600e3 && s.w && (1 - s.w[0] / 100) * (1 - s.w[1] / 100) < 0.5) bew = true; }); });
+    var rot = bew && st > 0;
+    var kopf = el("h3", {"class": "w-kopf"}, [el("span", {"class": "w-tag"}, [T.plJetzt]), " ",
+      el("span", {"class": "w-ampel w-" + (rot ? "rot" : kl)}, [el("span", {"class": "w-punkt", "aria-hidden": "true"}, [rot ? "✕" : ["–", "~", "✓"][st]]),
+        (rot ? T.plJetztBew : T.plJetztSt[st]) + (j.geometrie && st ? ": " + (EN ? j.text_en : j.text_de) : "")])]);
+    var zeilen = [ersetze(T.plQuelle, {z: uhr(j.vorhersage)})];
+    if (j.kp != null) zeilen.push(kpText(j.kp, j.kp_art) + ".");
+    // Sonnenwind steht live im Kasten darunter
     if (bew) zeilen.push(T.plWolken);
     if (st) zeilen.push(T.plFehler);
     var info = el("p", {"class": "w-info"}, [zeilen.join(" ") + " "]);

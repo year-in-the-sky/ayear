@@ -14,17 +14,19 @@
 <link rel="apple-touch-icon" href="{{WURZEL}}apple-touch-icon.png">
 <link rel="stylesheet" href="{{WURZEL}}sat.css">
 <script src="{{WURZEL}}sat.js" defer></script>
+<script src="{{WURZEL}}wetter.js" defer></script>
 </head>
 <body>
 <header>
 <nav class="kopfnav" aria-label="Main navigation"><a href="/en/">Home</a> <a href="/en/#jahre">Years</a> <a href="/en/himmel/">Sky</a> <a href="/sat/en/" aria-current="page">Satellites</a> <a href="../" lang="de" hreflang="de">Deutsch</a></nav>
 <h1><a class="logo" href="/en/" aria-label="Home page"><img src="{{WURZEL}}logo.svg" alt="" width="40" height="40"></a>Satellites over {{ORT_EN}}</h1>
-<p>Bright satellites for today and the next ten days, recomputed every morning. Local times for {{ORT_EN}}.</p>
+<p>Bright satellites for today and the next ten days, recomputed every morning. Local times for {{ORT_EN}}. Also: <a href="#sat-wetter">Is it worth observing over the next nights?</a></p>
 </header>
 <main>
 <div id="sat-orte"></div>
-<p class="sat-stand"><a href="#erklaerung">What do pass, transit, mag and the times mean? Explanation below ↓</a></p>
+<p class="sat-stand"><a href="#erklaerung">What do pass, transit, mag, seeing and the rating mean? Explanation below ↓</a></p>
 <div id="sat-heute" data-quelle="../satelliten.json"></div>
+<section id="sat-wetter" class="sat-wetter" data-quelle="../wetter.json" aria-live="polite"></section>
 <div id="sat-liste"></div>
 <section class="sat-erklaerung" id="erklaerung">
 <h2>How to read the list</h2>
@@ -38,11 +40,16 @@
 <dt>Brightness</dt><dd>In magnitudes (mag): the smaller the number, the brighter. The brightest stars are about 0 to 1 mag, Venus about −4 mag; in a city you can see down to about 3 mag. The values are estimates; “approx.” means they may be off by more than one magnitude.</dd>
 <dt>The satellites</dt><dd>ISS: the International Space Station, often the brightest object after the Moon and Venus. Tiangong: the Chinese space station. Hubble: the space telescope. BlueWalker 3 and the BlueBirds: satellites of the company AST SpaceMobile, meant to connect ordinary mobile phones directly from space. Their huge flat antennas (over 200 m² on the newer ones) make them very bright, though how bright depends on their attitude. Because there are many BlueBirds, their passes are summarised in the list; a checkbox shows them individually.</dd>
 <dt>“Tonight”</dt><dd>The box at the top shows passes visible until next morning that are brighter than 1.5 mag (at most eight, at most two of them BlueBirds), all close approaches and trains, and the transits of the next 24 hours. The list below contains everything down to 3.5 mag for the next ten days.</dd>
+<dt>Observing nights</dt><dd>An assessment of the next nights (4 pm to 8 am) from weather forecasts, recomputed every three hours. Only the hours with the Sun more than 12° below the horizon count. The rating is green (✓) when it stays clear for at least three hours in a row and the transparency is at least 3. Yellow (~) means shorter clear spells, changeable cloud or haze. Red (✕) means overcast or foggy. An hour counts as clear when at most a quarter of the sky is covered; high veil clouds count only at 70 %. Nights more than about two days ahead are marked “uncertain”.</dd>
+<dt>Clouds in three layers</dt><dd>Low clouds (up to about 2 km) and mid-level clouds (2 to 6 km) usually hide the sky completely. High clouds (above 6 km) are often thin veils of ice crystals: the Moon and bright planets shine through, faint stars and the Milky Way do not.</dd>
+<dt>Seeing</dt><dd>How steady the air is. This matters for the Moon, planets and double stars in a telescope; in poor seeing the stars twinkle strongly. Seeing cannot be forecast directly. The number is our own rough estimate from the jet stream (wind at 9 to 12 km), from air layers in which wind shear outweighs the stable temperature layering (Richardson number between the 850 and 200 hPa pressure levels), and from the surface wind. 5 = very steady, 1 = very turbulent.</dd>
+<dt>Transparency</dt><dd>How clear the air is. This matters for faint objects such as galaxies, nebulae and the Milky Way. It is based on the aerosol optical depth (dust, soot, salt and haze in the air) from Copernicus data; high humidity and poor visibility lower the value. 5 = very clear, 1 = very hazy.</dd>
+<dt>Moon and darkness</dt><dd>It is astronomically dark when the Sun is more than 18° below the horizon. A bright Moon lightens the sky and outshines faint objects. Shown are how much of the Moon's disc is lit and when the Moon is above the horizon.</dd>
 </dl>
 </section>
 </main>
 <footer>
-<p>Orbital data: <a href="https://celestrak.org/">CelesTrak</a> (GP/OMM). Computed daily on our own machine with SGP4 in <a href="https://naif.jpl.nasa.gov/naif/toolkit.html">SPICE</a> (NASA/NAIF, SPK type 10, Earth orientation ITRF93); Sun, Moon and planets from JPL DE440s (the other pages use DE442; for satellites the difference is imperceptible). Map background © OpenStreetMap contributors. No warranty. Data under CC BY 4.0, code under the MIT licence.<br>
+<p>Orbital data: <a href="https://celestrak.org/">CelesTrak</a> (GP/OMM). Computed daily on our own machine with SGP4 in <a href="https://naif.jpl.nasa.gov/naif/toolkit.html">SPICE</a> (NASA/NAIF, SPK type 10, Earth orientation ITRF93); Sun, Moon and planets from JPL DE440s (the other pages use DE442; for satellites the difference is imperceptible). Map background © OpenStreetMap contributors. Observing weather: weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), clouds, wind and temperature from the ICON model of the <a href="https://www.dwd.de/">Deutscher Wetterdienst</a>, aerosol from the <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service</a> (contains modified Copernicus information); seeing is our own estimate. No warranty. Data under CC BY 4.0, code under the MIT licence.<br>
 <a href="/en/impressum/">Legal notice and licences</a> · <a href="https://github.com/year-in-the-sky/ayear">Source code</a></p>
 </footer>
 </body>

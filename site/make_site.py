@@ -162,6 +162,18 @@ QUELLEN = [
     ("CelesTrak", "https://celestrak.org/",
      "Bahndaten (OMM) der Satelliten für die Überflüge", "orbital data (OMM) of satellites for the passes",
      "frei mit Quellenangabe", "free with attribution"),
+    ("Open-Meteo.com", "https://open-meteo.com/",
+     "Wettervorhersagen für die Beobachtungsnächte (Abruf auf eigenem Rechner, nicht im Browser)",
+     "weather forecasts for the observing nights (fetched on our own machine, not in the browser)",
+     "CC BY 4.0, nicht-kommerzielle Nutzung frei", "CC BY 4.0, free for non-commercial use"),
+    ("Deutscher Wetterdienst (DWD), Modell ICON", "https://www.dwd.de/",
+     "Wolken in drei Schichten, Feuchte, Wind und Temperatur auf den Druckflächen (über Open-Meteo)",
+     "clouds in three layers, humidity, wind and temperature on the pressure levels (via Open-Meteo)",
+     "Datenbasis: Deutscher Wetterdienst, CC BY 4.0", "Source: Deutscher Wetterdienst, CC BY 4.0"),
+    ("Copernicus Atmosphere Monitoring Service (CAMS)", "https://atmosphere.copernicus.eu/",
+     "Aerosol-Dicke für die Transparenz (über Open-Meteo)", "aerosol optical depth for the transparency (via Open-Meteo)",
+     "enthält modifizierte Copernicus-Informationen; CC BY 4.0",
+     "contains modified Copernicus information; CC BY 4.0"),
     ("GCC / MSYS2", "https://www.msys2.org/",
      "Übersetzen der C-Programme", "compiling the C programs", "GPL (nur Werkzeug, nicht im Ergebnis)",
      "GPL (build tool only, not part of the results)"),
@@ -1115,7 +1127,10 @@ def startseite(repo, lang, gebaut):
     titel = f'Year in the Sky – {t["titel"]}'
     sat = w(tiefe) + ("sat/ueberfluege.json" if not OP else f"sat/{ORT['id']}/ueberfluege.json")
     cfg = {"wurzel": pre, "ort": ORT["id"], "ortname": ORT["name_" + lang], "tz": ORT["tz"],
-           "jahre": [int(y) for y in jahre], "sat": sat, "satseite": w(tiefe) + "sat/" + ("en/" if lang == "en" else "")}
+           "jahre": [int(y) for y in jahre], "sat": sat, "satseite": w(tiefe) + "sat/" + ("en/" if lang == "en" else ""),
+           # Beobachtungswetter vom Wyse (gleicher Ordner wie die Ueberfluege), Link auf den Block in /sat/
+           "wetter": sat.replace("ueberfluege.json", "wetter.json"),
+           "wetterseite": sat.replace("ueberfluege.json", "") + ("en/" if lang == "en" else "") + "#sat-wetter"}
     return seite(titel, lang, inhalt, t, tiefe, kopf_meta(f'{t["titel"]}. {t["start_text"][:1].upper()}{t["start_text"][1:]}', OP, f"{OP}en/", lang),
                  f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>")
 

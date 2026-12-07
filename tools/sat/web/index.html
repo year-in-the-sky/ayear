@@ -14,17 +14,19 @@
 <link rel="apple-touch-icon" href="{{WURZEL}}apple-touch-icon.png">
 <link rel="stylesheet" href="{{WURZEL}}sat.css">
 <script src="{{WURZEL}}sat.js" defer></script>
+<script src="{{WURZEL}}wetter.js" defer></script>
 </head>
 <body>
 <header>
 <nav class="kopfnav" aria-label="Hauptnavigation"><a href="/">Start</a> <a href="/#jahre">Jahre</a> <a href="/himmel/">Himmel</a> <a href="/sat/" aria-current="page">Satelliten</a> <a href="en/" lang="en" hreflang="en">English</a></nav>
 <h1><a class="logo" href="/" aria-label="Startseite"><img src="{{WURZEL}}logo.svg" alt="" width="40" height="40"></a>Satelliten über {{ORT_DE}}</h1>
-<p>Helle Satelliten für heute und die kommenden zehn Tage, jeden Morgen neu gerechnet. Zeiten für {{ORT_DE}}.</p>
+<p>Helle Satelliten für heute und die kommenden zehn Tage, jeden Morgen neu gerechnet. Zeiten für {{ORT_DE}}. Dazu: <a href="#sat-wetter">Lohnt sich die Beobachtung in den nächsten Nächten?</a></p>
 </header>
 <main>
 <div id="sat-orte"></div>
-<p class="sat-stand"><a href="#erklaerung">Was bedeuten Überflug, Durchgang, mag und die Zeiten? Erklärung unten ↓</a></p>
+<p class="sat-stand"><a href="#erklaerung">Was bedeuten Überflug, Durchgang, mag, Seeing und die Ampel? Erklärung unten ↓</a></p>
 <div id="sat-heute"></div>
+<section id="sat-wetter" class="sat-wetter" data-quelle="wetter.json" aria-live="polite"></section>
 <div id="sat-liste"></div>
 <section class="sat-erklaerung" id="erklaerung">
 <h2>So liest man die Liste</h2>
@@ -38,11 +40,16 @@
 <dt>Helligkeit</dt><dd>In Größenklassen (mag): je kleiner die Zahl, desto heller. Die hellsten Sterne haben etwa 0 bis 1 mag, Venus etwa −4 mag; in der Stadt sieht man bis etwa 3 mag. Die Werte sind Schätzungen; „ca.“ heißt, dass sie um mehr als eine Größenklasse daneben liegen können.</dd>
 <dt>Die Satelliten</dt><dd>ISS: die Internationale Raumstation, oft das hellste Objekt nach Mond und Venus. Tiangong: die chinesische Raumstation. Hubble: das Weltraumteleskop. BlueWalker 3 und die BlueBirds: Satelliten der Firma AST SpaceMobile, die Handys direkt aus dem All versorgen sollen. Ihre riesigen, flachen Antennen (bis über 200 m²) machen sie sehr hell, je nach Lage aber unterschiedlich stark. Weil es viele BlueBirds gibt, sind ihre Überflüge in der Liste zusammengefasst; ein Häkchen zeigt sie einzeln.</dd>
 <dt>„Heute Nacht“</dt><dd>Der Kasten oben zeigt die bis zum nächsten Morgen sichtbaren Überflüge, die heller als 1,5 mag sind (höchstens acht, davon höchstens zwei BlueBirds), alle Begegnungen und Ketten sowie die Durchgänge der nächsten 24 Stunden. Die Liste darunter enthält alles bis 3,5 mag für die kommenden zehn Tage.</dd>
+<dt>Beobachtungsnächte</dt><dd>Für die nächsten Nächte (16 bis 8 Uhr) eine Einschätzung aus Wettervorhersagen, alle drei Stunden neu gerechnet. Gewertet werden die Stunden, in denen die Sonne mehr als 12° unter dem Horizont steht. Die Ampel ist grün (✓), wenn es mindestens drei Stunden am Stück klar ist und die Transparenz mindestens 3 beträgt. Gelb (~) heißt: kürzere Lücken, wechselnde Bewölkung oder Dunst. Rot (✕) heißt: bedeckt oder neblig. Als klar gilt eine Stunde, wenn höchstens ein Viertel des Himmels bedeckt ist; hohe Schleierwolken zählen dabei nur zu 70 %. Nächte, die mehr als gut zwei Tage voraus liegen, sind als „unsicher“ markiert.</dd>
+<dt>Wolken in drei Schichten</dt><dd>Tiefe Wolken (bis etwa 2 km) und mittelhohe (2 bis 6 km) verdecken den Himmel meist ganz. Hohe Wolken (über 6 km) sind oft dünne Schleier aus Eiskristallen: Mond und helle Planeten scheinen hindurch, schwache Sterne und die Milchstraße nicht.</dd>
+<dt>Seeing</dt><dd>Wie ruhig die Luft ist. Das ist wichtig für Mond, Planeten und Doppelsterne im Teleskop; bei schlechtem Seeing flimmern die Sterne stark. Seeing lässt sich nicht direkt vorhersagen. Die Zahl ist eine eigene, grobe Schätzung aus dem Jetstream (Wind in 9 bis 12 km Höhe), aus Luftschichten, in denen die Windscherung die stabile Temperaturschichtung übertrifft (Richardson-Zahl zwischen den Druckflächen 850 und 200 hPa), und aus dem Bodenwind. 5 = sehr ruhig, 1 = sehr unruhig.</dd>
+<dt>Transparenz</dt><dd>Wie klar die Luft ist. Das ist wichtig für lichtschwache Objekte wie Galaxien, Nebel und die Milchstraße. Grundlage ist die Aerosol-Dicke (Staub, Ruß, Salz und Dunst in der Luft) aus den Copernicus-Daten; hohe Luftfeuchte und geringe Sichtweite setzen den Wert herab. 5 = sehr klar, 1 = sehr dunstig.</dd>
+<dt>Mond und Dunkelheit</dt><dd>Astronomisch dunkel ist es, wenn die Sonne mehr als 18° unter dem Horizont steht. Ein heller Mond hellt den Himmel auf und überstrahlt schwache Objekte. Angegeben ist, wie viel der Mondscheibe beleuchtet ist und wann der Mond über dem Horizont steht.</dd>
 </dl>
 </section>
 </main>
 <footer>
-<p>Bahndaten: <a href="https://celestrak.org/">CelesTrak</a> (GP/OMM). Gerechnet täglich auf eigenem Rechner mit SGP4 in <a href="https://naif.jpl.nasa.gov/naif/toolkit.html">SPICE</a> (NASA/NAIF, SPK Typ 10, Erdorientierung ITRF93); Sonne, Mond und Planeten aus JPL DE440s (die übrigen Seiten nutzen DE442, für Satelliten ist der Unterschied unmerklich). Kartenhintergrund © OpenStreetMap-Mitwirkende. Alle Angaben ohne Gewähr. Daten unter CC BY 4.0, Code unter MIT-Lizenz.<br>
+<p>Bahndaten: <a href="https://celestrak.org/">CelesTrak</a> (GP/OMM). Gerechnet täglich auf eigenem Rechner mit SGP4 in <a href="https://naif.jpl.nasa.gov/naif/toolkit.html">SPICE</a> (NASA/NAIF, SPK Typ 10, Erdorientierung ITRF93); Sonne, Mond und Planeten aus JPL DE440s (die übrigen Seiten nutzen DE442, für Satelliten ist der Unterschied unmerklich). Kartenhintergrund © OpenStreetMap-Mitwirkende. Beobachtungswetter: Wetterdaten von <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0), Wolken, Wind und Temperatur aus dem Modell ICON des <a href="https://www.dwd.de/">Deutschen Wetterdienstes</a>, Aerosol aus dem <a href="https://atmosphere.copernicus.eu/">Copernicus Atmosphere Monitoring Service</a> (enthält modifizierte Copernicus-Informationen); Seeing ist eine eigene Schätzung. Alle Angaben ohne Gewähr. Daten unter CC BY 4.0, Code unter MIT-Lizenz.<br>
 <a href="/impressum/">Impressum und Lizenzen</a> · <a href="https://github.com/year-in-the-sky/ayear">Quellcode</a></p>
 </footer>
 </body>

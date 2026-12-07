@@ -73,3 +73,53 @@ h3{margin:1.4rem 0 .3rem;font-size:1.05rem}
 .sat-zeitmarke{fill:#fff;font:600 13px system-ui,sans-serif}
 .sat-zeitgrund{fill:#0b1020;fill-opacity:.85;stroke:#ffd23f;stroke-width:1}
 .sat-ring{fill:#c8d0e4;font:12px system-ui,sans-serif;paint-order:stroke;stroke:#0b1020;stroke-width:3px}
+/* Beobachtungsnächte (wetter.js) */
+.sat-wetter{background:var(--flaeche);border:1px solid var(--rand);border-radius:6px;padding:.2rem 1rem .6rem;margin-top:1.2rem}
+.sat-wetter>h2{margin-top:.6rem;border:none}
+.w-naechte{list-style:none;padding:0;margin:.3rem 0}
+.w-nacht{border-top:1px solid var(--rand);padding:.6rem 0 .5rem}
+.w-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem;margin:0 0 .2rem;font-size:1rem}
+.w-tag{font-weight:600}
+.w-ampel{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;border-radius:999px;padding:.15rem .7rem .15rem .25rem;
+  border:1px solid}
+.w-punkt{display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;color:#fff;font-size:.85rem;line-height:1}
+.w-gruen{background:#e3f4e6;border-color:#7cc08a;color:#14532d}.w-gruen .w-punkt{background:#1f8a3b}
+.w-gelb{background:#fff3cf;border-color:#e0bf55;color:#5c4100}.w-gelb .w-punkt{background:#b98500}
+.w-rot{background:#fde5e3;border-color:#e3a19a;color:#7a1d14}.w-rot .w-punkt{background:#c0392b}
+.w-info{margin:.1rem 0 .3rem;font-size:.92rem;color:var(--leise)}
+.w-nacht details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--link);width:max-content;max-width:100%}
+.w-nacht details summary:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
+.w-rollen{max-width:100%}
+.w-tabelle{border-collapse:separate;border-spacing:2px 2px;table-layout:fixed;width:100%;max-width:760px;font-size:.8rem}
+.w-tabelle th{font-weight:400;color:var(--leise);text-align:center;padding:0}
+.w-tabelle th[scope=row]{text-align:right;padding-right:.4rem;white-space:nowrap;width:7.6rem}
+.w-tabelle thead th[scope=col]:first-child{width:7.6rem}
+.w-tabelle td{height:1.5rem;padding:0;position:relative;text-align:center;vertical-align:bottom;background:var(--grund);border-radius:2px;overflow:hidden}
+.w-tabelle tr.w-z-hoch td,.w-tabelle tr.w-z-mittel td,.w-tabelle tr.w-z-tief td,.w-tabelle tr.w-z-mond td{height:1.9rem}
+.w-balken{position:absolute;left:0;right:0;bottom:0;display:block}
+.w-wolke{background:#7d8698}
+.w-mond{background:#d9c76a}
+.w-hell{background:#f2c46d!important}.w-daemm{background:#6f86c4!important}.w-fast{background:#34477d!important}.w-astro{background:#0d1530!important}
+.w-tabelle td.w-klar{background:#1f8a3b;color:#fff}.w-tabelle td.w-teils{background:#e0b53a;color:#2b1f00}.w-tabelle td.w-zu{background:#8a90a0;color:#fff}
+.w-tabelle td.w-leer{background:transparent;border:1px dashed var(--rand)}
+.w-tabelle td.w-klar,.w-tabelle td.w-teils,.w-tabelle td.w-zu,.w-note{vertical-align:middle;font-weight:600}
+.w-n5{background:#1f8a3b!important;color:#fff}.w-n4{background:#7cbf6b!important;color:#0d2a0d}
+.w-n3{background:#e0c54a!important;color:#2b2200}.w-n2{background:#e59a52!important;color:#2b1300}.w-n1{background:#c8513f!important;color:#fff}
+.w-note.w-hellzeit{opacity:.4}
+.w-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.w-kurz{display:none}
+@media(prefers-color-scheme:dark){
+  .w-gruen{background:#123a20;border-color:#2f7a45;color:#c9f0d3}
+  .w-gelb{background:#3a2f0e;border-color:#8a6d1c;color:#ffe7a6}
+  .w-rot{background:#3d1612;border-color:#8a3a30;color:#ffd2cc}
+  .w-wolke{background:#a4adbf}.w-mond{background:#e8d784}
+  .w-tabelle td.w-zu{background:#5c6375}
+  .w-astro{background:#05091a!important}
+}
+@media(max-width:640px){
+  .sat-wetter{padding:.2rem .6rem .6rem}
+  .w-tabelle{border-spacing:1px 2px;font-size:.72rem}
+  .w-tabelle th[scope=row],.w-tabelle thead th[scope=col]:first-child{width:3.6rem;padding-right:.25rem}
+  .w-lang{display:none}.w-kurz{display:inline}
+  .w-tabelle thead th.w-ungerade{color:transparent}
+}

@@ -5,7 +5,7 @@
 #   ORT      id oder kuerzel aus data/orte.json; ohne Angabe alle Orte (der Standardort zuerst)
 #   --holen  vorher frische Eingangsdaten aus dem Netz holen (MPC CometEls.txt ~160 KB,
 #            JPL Horizons: SPK der ~300 groessten Kleinplaneten fuer Dez. Vorjahr bis Jan. Folgejahr, ~30 MB)
-#   --nur    nur diese Teile. Je Jahr einmal (ortsunabhaengig): himmel sofi
+#   --nur    nur diese Teile. Je Jahr einmal (ortsunabhaengig): himmel monde sofi
 #            je Ort (run_ort.sh): sicht dunkel mond finsternis bedeckung kometen kleinplaneten web ereignisse
 #            (sofi liest die Finsternis-CSV des ersten Orts; web braucht sicht und mond; ereignisse alle Ortsteile)
 #
@@ -22,7 +22,10 @@
 #   CHARTS       Wurzel der Ergebnisse                                 ($AYEAR/charts)
 #   KM           Umkreis fuer Kleinplaneten-Bedeckungen in km          (300)
 #
-# Ergebnis: ortsunabhaengig in CHARTS/<JAHR>/ (SOFI_*.kml, HIMMEL_<J>.json, bahnen_<J>.json, auch in ergebnis/), je Ort in
+# monde: Jupiter-, Saturn- und Marsmonde (tools/monde, NAIF-Mondkernel jup365/sat441/mar099s in spice/kernels/spk/monde)
+#        -> MONDE_<J>.csv (Ereignisse, liest ereignisse.py), monde_<J>.json (Lage, fuer /himmel/ und das Monatsschema)
+# Ergebnis: ortsunabhaengig in CHARTS/<JAHR>/ (SOFI_*.kml, HIMMEL_<J>.json, bahnen_<J>.json, MONDE_<J>.csv,
+# monde_<J>.json, auch in ergebnis/), je Ort in
 # CHARTS/<JAHR>/<KUERZEL>/ (siehe run_ort.sh). Protokolle in log/, Zusammenfassung am Ende.
 # Ein fehlgeschlagener Teil haelt die anderen nicht auf.
 set -uo pipefail
@@ -92,6 +95,9 @@ himmel() {   # Himmelsansicht der Webseite: grosse Datei (Diagramme) und kompakt
     MK="$mk" python3 "$T/himmel/export.py" "HIMMEL_$YEAR.json" --jahr "$YEAR" --vmax 6.0 --ohne-grenzen || return 1
     MK="$mk" python3 "$T/himmel/bahnen.py" "bahnen_$YEAR.json" --jahr "$YEAR"
 }
+monde() {
+    bash "$T/monde/run_monde.sh" "$SPICE_ROOT" "$MK" "$YEAR"
+}
 sofi() {
     local csv="$OUT/$ERSTER/ECLIPSE_${ERSTER}_$YEAR.csv"
     [ -f "$csv" ] || { echo "Finsternis-CSV fehlt: $csv (Teil finsternis fuer $ERSTER)"; return 1; }
@@ -99,9 +105,15 @@ sofi() {
 }
 
 [ $HOLEN = 1 ] && teil holen holen
-# ereignisse (in run_ort.sh) liest bahnen_<J>.json aus himmel: run_ort wartet auf diese Statusdatei
+# SPICE-Rahmen und Ortsvektoren einmal vorab: run_ort.sh schriebe orte.bsp sonst neu, waehrend himmel/monde im
+# Hintergrund sie geoeffnet haben (unter Windows gesperrt, der Ort scheiterte dann sofort)
+python3 "$here/spice/orte_kernel.py" --orte "$AYEAR_ORTE" --kernels "$(dirname "$MK")" --spice-root "$SPICE_ROOT"     > /dev/null || { echo "orte_kernel.py fehlgeschlagen" >&2; exit 1; }
+export AYEAR_ORTE_KERNEL_FERTIG=1
+# ereignisse (in run_ort.sh) liest bahnen_<J>.json aus himmel und MONDE_<J>.csv aus monde: run_ort wartet auf
+# diese Statusdateien
 waehlt himmel && export AYEAR_HIMMEL_STATUS="$OUT/log/himmel.status"
-teil himmel himmel &
+waehlt monde && export AYEAR_MONDE_STATUS="$OUT/log/monde.status"
+{ teil himmel himmel; teil monde monde; } &
 
 # Ortsteile: --nur ohne Ortsteil -> keinen Ort rechnen
 ortsteile=sicht,dunkel,mond,finsternis,bedeckung,kometen,kleinplaneten,web,ereignisse
@@ -125,10 +137,10 @@ fi
 wait
 teil sofi sofi
 
-cp -f ./SOFI_*.kml ./HIMMEL_"$YEAR".json ./bahnen_"$YEAR".json ergebnis/ 2>/dev/null
+cp -f ./SOFI_*.kml ./HIMMEL_"$YEAR".json ./bahnen_"$YEAR".json ./MONDE_"$YEAR".csv ./monde_"$YEAR".json ergebnis/ 2>/dev/null
 echo
 echo "Zusammenfassung ayear $YEAR ($(date))"
-for f in log/holen.status log/himmel.status log/ort_*.status log/sofi.status; do
+for f in log/holen.status log/himmel.status log/monde.status log/ort_*.status log/sofi.status; do
     [ -f "$f" ] && sed 's/^/  /' "$f"
 done
 echo "Ergebnis: $OUT/ergebnis (ortsunabhaengig) und $OUT/<KUERZEL>/ergebnis je Ort"

@@ -310,6 +310,8 @@ def titel_text(e, lang):
         tx = ("Um Neumond sind die Nächte mondlos, gut für Astrofotografie." if de else
               "Around New Moon the nights are moonless, good for astrophotography.") if b == "neumond" else ""
         return tt, tx
+    if t == "trab":
+        return trabant_text(e, lang)
     if t == "kom":
         o, m = e["objekt"], e["mag"]
         if e.get("von"):
@@ -386,3 +388,161 @@ def titel_text(e, lang):
                 (f"{n}: maximum", bz + f"Zenithal hourly rate {e['zhr']:.0f}; under a dark sky then at most about "
                  f"{e['rate_ort']} per hour. Moon {mo} % illuminated."))
     raise KeyError(f"kein Textbaustein fuer {t}/{a}")
+
+
+# ---------------------------------------------------------------- Planetenmonde (typ trab)
+MONDNAME = {"de": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymed", "CALLISTO": "Kallisto", "TITAN": "Titan",
+                   "IAPETUS": "Iapetus", "PHOBOS": "Phobos", "DEIMOS": "Deimos", "RHEA": "Rhea", "TETHYS": "Tethys",
+                   "DIONE": "Dione"},
+            "en": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymede", "CALLISTO": "Callisto", "TITAN": "Titan",
+                   "IAPETUS": "Iapetus", "PHOBOS": "Phobos", "DEIMOS": "Deimos", "RHEA": "Rhea", "TETHYS": "Tethys",
+                   "DIONE": "Dione"}}
+# Rangfolge fuer den Titel: das Auffaelligste zuerst
+TRAB_VORRANG = ["dsh_i", "mut_ecl", "mut_occ", "sha_i", "sha_e", "tra_i", "tra_e", "ecl_d", "ecl_r", "occ_d", "occ_r"]
+
+
+def _lokal(u):
+    """UTC-Text -> Ortszeit (datetime)"""
+    return ortszeit(dt.datetime.strptime(u, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc))
+
+
+def _mn(m, lang):
+    return MONDNAME[lang].get(m, m.title())
+
+
+def _gross(x, lang):
+    """grosse Zahl auf zwei Stellen gerundet, mit Tausenderpunkt (de) bzw. -komma (en)"""
+    n = int(float(f"{x:.2g}"))
+    s = f"{n:,}"
+    return s.replace(",", ".") if lang == "de" else s
+
+
+def trab_kurz(x, P, lang):
+    c, m = x[1], _mn(x[2], lang)
+    de = lang == "de"
+    if c == "dsh_i":
+        return f"zwei Schatten auf {P}" if de else f"two shadows on {P}"
+    if c.startswith("mut"):
+        a = _mn(x[3], lang)
+        return ((f"{a} bedeckt {m}" if c == "mut_occ" else f"{a} verfinstert {m}") if de else
+                (f"{a} occults {m}" if c == "mut_occ" else f"{a} eclipses {m}"))
+    return {"sha": (f"Schatten von {m} auf {P}", f"{m}'s shadow on {P}"),
+            "tra": (f"{m} vor {P}", f"{m} in front of {P}"),
+            "ecl": (f"{m} im {P}schatten", f"{m} in {P}'s shadow"),
+            "occ": (f"{m} hinter {P}", f"{m} behind {P}")}[c[:3]][0 if de else 1]
+
+
+def trab_lang(x, P, lang):
+    c, m = x[1], _mn(x[2], lang)
+    de = lang == "de"
+    if c == "dsh_i":
+        m2 = _mn(x[3], lang)
+        return (f"Schatten von {m} und {m2} gleichzeitig auf der Scheibe, bis {hm(x[4])}" if de else
+                f"shadows of {m} and {m2} on the disk together until {hm(x[4])}")
+    if c.startswith("mut"):
+        a, v, d = _mn(x[3], lang), prozent(x[4], lang), x[5]
+        if de:
+            return (f"Mitte: {a} {'bedeckt' if c == 'mut_occ' else 'verfinstert mit seinem Schatten'} {m}, "
+                    f"{m} wird um {v} dunkler, Dauer {d} min")
+        return (f"mid-event: {a} {'occults' if c == 'mut_occ' else 'eclipses'} {m}, {m} dims by {v}, "
+                f"lasting {d} min")
+    return {"tra_i": (f"{m} tritt vor die Scheibe", f"{m} begins its transit across the disk"),
+            "tra_e": (f"{m} verlässt die Scheibe", f"{m} leaves the disk"),
+            "sha_i": (f"Schatten von {m} erscheint auf der Scheibe", f"{m}'s shadow appears on the disk"),
+            "sha_e": (f"Schatten von {m} verlässt die Scheibe", f"{m}'s shadow leaves the disk"),
+            "occ_d": (f"{m} verschwindet hinter {P}", f"{m} disappears behind {P}"),
+            "occ_r": (f"{m} taucht hinter {P} wieder auf", f"{m} reappears from behind {P}"),
+            "ecl_d": (f"{m} verschwindet im {P}schatten", f"{m} vanishes into {P}'s shadow"),
+            "ecl_r": (f"{m} leuchtet aus dem {P}schatten wieder auf", f"{m} reappears out of {P}'s shadow")
+            }[c][0 if de else 1]
+
+
+def trabant_text(e, lang):
+    de = lang == "de"
+    a, o_ = e["art"], ORT[lang]
+    if a in ("jupiter", "titan"):
+        P = pl(e["objekt"], lang)
+        xs = e["liste"]
+        top = min(xs, key=lambda x: TRAB_VORRANG.index(x[1]))
+        n = len(xs) - 1
+        kopf = ("Jupitermonde" if de else "Jupiter's moons") if a == "jupiter" else ("Saturnmond Titan" if de else
+                                                                                  "Saturn's moon Titan")
+        mehr = ((f" und 1 weiteres Ereignis" if n == 1 else f" und {n} weitere Ereignisse") if de else
+                (" + 1 more event" if n == 1 else f" + {n} more events"))
+        titel = f"{kopf}: {trab_kurz(top, P, lang)}" + (mehr if n else "")
+        # Zeiten nach Mitternacht mit Datum, damit klar ist, dass sie schon zum naechsten Tag gehoeren
+        tag0 = _lokal(xs[0][0]).date()
+
+        def zeit(u):
+            t = _lokal(u)
+            if t.date() == tag0:
+                return hm(u)
+            return (f"{t.day}.{t.month}. {hm(u)}" if de else f"{t:%b} {t.day}, {hm(u)}")
+        tx = "; ".join(f"{zeit(x[0])} {trab_lang(x, P, lang)}" for x in xs) + ". "
+        if de:
+            tx += ("Zeiten für die Mitte des Mondes am Rand der Scheibe bzw. des Schattens. Schatten auf der Scheibe "
+                   "sieht man schon im kleinen Teleskop (ab etwa 80 mm) als schwarzen Punkt; einen Mond vor der "
+                   "Scheibe zu erkennen ist schwerer.")
+            if any(x[1].startswith("mut") for x in xs):
+                tx += (" Gegenseitige Bedeckungen und Verfinsterungen der Monde gibt es nur alle sechs Jahre, wenn "
+                       "Erde und Sonne in der Bahnebene der Monde stehen; den Helligkeitsabfall erkennt man am "
+                       "besten im Vergleich mit den anderen Monden.")
+            if a == "titan":
+                tx = tx.replace("ab etwa 80 mm", "ab etwa 100 mm") + (
+                    " Titan zieht nur um die Zeit der Kantenstellung der Saturnringe vor der Scheibe vorbei.")
+        else:
+            tx += ("Times refer to the centre of the moon at the edge of the disk or of the shadow. A shadow on the "
+                   "disk shows as a black dot even in a small telescope (from about 80 mm); a moon in front of the "
+                   "disk is harder to make out.")
+            if any(x[1].startswith("mut") for x in xs):
+                tx += (" Mutual occultations and eclipses of the moons only happen every six years, when Earth and "
+                       "Sun lie in the moons' orbital plane; the dimming is best judged against the other moons.")
+            if a == "titan":
+                tx = tx.replace("from about 80 mm", "from about 100 mm") + (
+                    " Titan only crosses the disk around the time Saturn's rings are seen edge-on.")
+        return titel, tx
+    if a.startswith("iapetus"):
+        west = a == "iapetus_w"
+        w = zahl(e["abstand_bogensek"] / 60, 1, lang)
+        mg = zahl(e["mag"], 1, lang)
+        if de:
+            titel = f"Iapetus in größter {'westlicher' if west else 'östlicher'} Elongation ({mg} mag)"
+            tx = (f"Saturns Mond Iapetus steht {w}′ {'westlich' if west else 'östlich'} von Saturn. " +
+                  ("Jetzt zeigt er der Erde seine helle Seite und ist mit etwa 10 mag am hellsten; an der östlichen "
+                   "Elongation ist er fünfmal schwächer. Teleskop ab etwa 80 mm." if west else
+                   "Jetzt zeigt er der Erde seine dunkle Seite und ist mit knapp 12 mag am schwächsten, fünfmal "
+                   "schwächer als an der westlichen Elongation. Teleskop ab etwa 150 mm.") +
+                  " Iapetus ist auf einer Hälfte hell wie Schnee und auf der anderen dunkel wie Kohle.")
+            if e["sicht"] == "nein":
+                tx += f" In {o_} steht Saturn in diesen Nächten nicht hoch genug am dunklen Himmel."
+        else:
+            titel = f"Iapetus at greatest {'western' if west else 'eastern'} elongation ({mg} mag)"
+            tx = (f"Saturn's moon Iapetus is {w}′ {'west' if west else 'east'} of Saturn. " +
+                  ("It now turns its bright side to Earth and is at its brightest, about 10 mag; at eastern "
+                   "elongation it is five times fainter. Telescope from about 80 mm." if west else
+                   "It now turns its dark side to Earth and is at its faintest, almost 12 mag, five times fainter "
+                   "than at western elongation. Telescope from about 150 mm.") +
+                  " One half of Iapetus is bright as snow, the other dark as coal.")
+            if e["sicht"] == "nein":
+                tx += f" From {o_}, Saturn is not high enough in a dark sky on these nights."
+        return titel, tx
+    if a == "mars":
+        (pw, pm), (dw, dm), r, mm = e["phobos"], e["deimos"], e["mars_radius"], e["mag_mars"]
+        f = 10 ** (0.4 * (pm - mm))
+        if de:
+            titel = "Marsmonde Phobos und Deimos zur Opposition"
+            tx = (f"Phobos ({zahl(pm, 1)} mag) entfernt sich höchstens {zahl(pw, 0)}″ vom Marsmittelpunkt, also nur "
+                  f"{zahl(pw - r, 0)}″ vom Rand der Marsscheibe; Deimos ({zahl(dm, 1)} mag) bis {zahl(dw, 0)}″. "
+                  f"Mars ist rund {_gross(f, lang)}-mal heller als Phobos und überstrahlt beide. Ehrlich gesagt: "
+                  "sehr schwierig. Nötig sind ein Teleskop ab etwa 20 cm Öffnung, ruhige Luft und am besten eine "
+                  "Blende im Okular, die Mars abdeckt; am ehesten gelingt Deimos zur Zeit seines größten Abstands.")
+        else:
+            titel = "Martian moons Phobos and Deimos at opposition"
+            tx = (f"Phobos ({zahl(pm, 1, lang)} mag) gets at most {zahl(pw, 0, lang)}″ from the centre of Mars, "
+                  f"only {zahl(pw - r, 0, lang)}″ from the edge of its disk; Deimos ({zahl(dm, 1, lang)} mag) up to "
+                  f"{zahl(dw, 0, lang)}″. Mars is about {_gross(f, lang)} times brighter than Phobos and drowns both "
+                  "in its glare. To be honest: very difficult. You need a telescope of about 20 cm aperture or more, "
+                  "steady air and ideally an occulting bar in the eyepiece that hides Mars; Deimos is the better "
+                  "target, at its greatest distance from Mars.")
+        return titel, tx
+    raise KeyError(a)

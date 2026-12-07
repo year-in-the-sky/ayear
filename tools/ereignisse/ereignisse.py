@@ -194,13 +194,19 @@ REGEL_DE = ("Ein Ereignis gilt als sichtbar, wenn das Objekt zu dieser Zeit (bei
             "genug unter dem Horizont ist: für Objekte bis 1 mag 3°, bis 4 mag 6°, bis 6 mag 9°, für schwächere "
             "12°. Die Ausrüstung richtet sich nach der Helligkeit: bis 4,5 mag bloßes Auge, bis 8 mag Fernglas, "
             "sonst Teleskop, dicht neben dem Mond bis 2 mag Auge und bis 6 mag Fernglas (Sterne schwächer als "
-            "4 mag nur am dunklen Mondrand), Sonnenfinsternisse nur mit Sonnenfilter.")
+            "4 mag nur am dunklen Mondrand), Sonnenfinsternisse nur mit Sonnenfilter. Ereignisse der Planetenmonde "
+            "zählen nur, wenn der Planet zusätzlich mindestens 10° hoch steht und die Sonne für die Monde tief genug "
+            "ist: Jupitermonde ab 6°, Titan ab 9°, Iapetus und die Marsmonde ab 12° unter dem Horizont; sie brauchen "
+            "ein Teleskop.")
 REGEL_EN = ("An event counts as visible if the object is at least 5° high at that time (for occultations at "
             "disappearance or reappearance), very bright objects up to 0 mag at least 3°, and the Sun is far "
             "enough below the horizon: 3° for objects up to 1 mag, 6° up to 4 mag, 9° up to 6 mag, 12° for "
             "fainter ones. The equipment follows from the brightness: naked eye up to 4.5 mag, binoculars up to "
             "8 mag, otherwise a telescope, and right next to the Moon naked eye up to 2 mag and binoculars up to "
-            "6 mag (stars fainter than 4 mag only at the dark limb), solar eclipses only with a solar filter.")
+            "6 mag (stars fainter than 4 mag only at the dark limb), solar eclipses only with a solar filter. Events of "
+            "planetary moons count only if the planet is also at least 10° high and the Sun is low enough for the "
+            "moons: Jupiter's moons from 6°, Titan from 9°, Iapetus and the Martian moons from 12° below the horizon; "
+            "they need a telescope.")
 
 
 def ausruestung(m, mond_nah=False):
@@ -653,6 +659,224 @@ def mond(web, jahr):
         fehler(f"Mond: {vm} Vollmonde, erwartet 12 oder 13")
 
 
+# ---------------------------------------------------------------- Planetenmonde (tools/monde: MONDE_<J>.csv, monde_<J>.json)
+# Sichtbarkeit: die zentrale Regel (regel) fuer den Planeten, dazu Planet mindestens 10 Grad hoch (die Monde stehen
+# dicht am hellen Planeten, tief am Horizont verschwimmt alles) und die Sonne tief genug fuer die Monde selbst:
+# Galileische Monde (5-6 mag) ab Sonne -6 Grad, Titan (8 mag) ab -9 Grad, Iapetus und Marsmonde (10-13 mag) ab -12 Grad.
+MOND_HOEHE = 10.0
+MOND_SONNE = {"JUPITER": -6.0, "TITAN": -9.0, "IAPETUS": -12.0, "MARS": -12.0}
+MOND_MAG = {"IO": 5.0, "EUROPA": 5.3, "GANYMEDE": 4.6, "CALLISTO": 5.7, "TITAN": 8.4}
+
+
+
+def mondsicht(web, planet, t, sonne_max):
+    """(sichtbar, Hoehe, Azimut) des Planeten fuer ein Mondereignis zur Zeit t"""
+    h, az = web.hoehe_az(planet, t)
+    s = sonne_h(web, t)
+    sicht, _ = regel(h, s, planet_mag(web, planet, t))
+    return sicht == "ja" and h >= MOND_HOEHE and s <= sonne_max, h, az
+
+
+def beste_nachtzeit(web, planet, abend, sonne_max, schritt=10):
+    """Zeit der groessten Hoehe des Planeten in der Nacht nach dem Abend 'abend' (Datum), in der er nach mondsicht
+    sichtbar ist, und Dauer des sichtbaren Fensters (min): (t, h, az, dauer) oder None"""
+    t0 = dt.datetime(abend.year, abend.month, abend.day, 12, tzinfo=dt.timezone.utc)
+    best, n = None, 0
+    for i in range(0, 24 * 60, schritt):
+        t = t0 + dt.timedelta(minutes=i)
+        ok, h, az = mondsicht(web, planet, t, sonne_max)
+        if ok:
+            n += schritt
+            if best is None or h > best[1]:
+                best = (t, h, az)
+    return best + (n,) if best else None
+
+
+class MondLage:
+    """monde_<J>.json: Lage der Monde (Aequatorradien, x Ost, y Nord, z zur Erde), kubisch wie himmel.js"""
+
+    def __init__(self, pfad, jahr):
+        self.d = json.loads(pfad.read_text(encoding="utf-8"))
+        self.t0 = dt.datetime(jahr, 1, 1, tzinfo=dt.timezone.utc)
+
+    def xyz(self, planet, t):
+        p, d = self.d["planeten"][planet], self.d
+        x = ((t - self.t0).total_seconds() / 60 - d["t0"]) / d["dt"]
+        i = max(1, min(d["n"] - 3, math.floor(x)))
+        f = x - i
+        out = []
+        for a in p["xyz"]:
+            out.append(tuple(lagrange4(*(a[3 * j + k] for j in (i - 1, i, i + 1, i + 2)), f) / (100 if k < 2 else 10)
+                             for k in range(3)))
+        return out
+
+    def tag(self, planet, t, k):
+        g = self.d["planeten"][planet]["tag"]
+        x = ((t - self.t0).total_seconds() / 60 - self.d["tag_t0"]) / 1440
+        i = max(0, min(len(g["r"]) - 2, math.floor(x)))
+        f = x - i
+        if k == "s":
+            return tuple(g["s"][3 * i + j] * (1 - f) + g["s"][3 * i + 3 + j] * f for j in range(3))
+        return g[k][i] * (1 - f) + g[k][i + 1] * f
+
+
+ABPLATTUNG = {"JUPITER": 0.0649, "SATURN": 0.0980}
+
+
+def mond_zustand(lage, planet, t):
+    """Lage der Monde fuer das Schema: je Mond [u, v, Zustand] mit u entlang des Aequators (nach Osten), v zum Nordpol
+    (Aequatorradien), Zustand '' (frei), 'vor' (vor der Scheibe), 'hinter' (verdeckt), 'finster' (im Planetenschatten);
+    dazu die Schatten auf der Scheibe [[u, v], ...]. Kugel/Ellipse genuegt fuer das Bild, die Zeiten kommen aus monde.c."""
+    pa = math.radians(lage.tag(planet, t, "pa"))
+    B = math.radians(lage.tag(planet, t, "b"))
+    s = lage.tag(planet, t, "s")
+    ca, sa = math.cos(pa), math.sin(pa)
+    rot = lambda x, y: (x * ca - y * sa, x * sa + y * ca)
+    bp = math.sqrt((1 - ABPLATTUNG[planet]) ** 2 * math.cos(B) ** 2 + math.sin(B) ** 2)   # scheinbarer Polradius
+    monde, schatten = [], []
+    for x, y, z in lage.xyz(planet, t):
+        u, v = rot(x, y)
+        auf = (u * u + (v / bp) ** 2) < 1
+        ms = x * s[0] + y * s[1] + z * s[2]
+        senk = math.sqrt(max(0.0, x * x + y * y + z * z - ms * ms))
+        zust = "vor" if auf and z > 0 else "hinter" if auf else "finster" if ms < 0 and senk < 1 else ""
+        monde.append([round(u, 2), round(v, 2), zust])
+        disk = ms * ms - (x * x + y * y + z * z) + 1
+        if ms > 0 and disk >= 0:
+            tt = ms - math.sqrt(disk)
+            px, py, pz = x - tt * s[0], y - tt * s[1], z - tt * s[2]
+            if tt > 0 and pz > 0:
+                schatten.append([round(c, 2) for c in rot(px, py)])
+    return monde, schatten
+
+
+def lies_monde(q, jahr):
+    """MONDE_<J>.csv und monde_<J>.json neben dem Ortsordner (wie bahnen_<J>.json) -> (Zeilen, MondLage) oder Nones"""
+    for o in (q.resolve().parent, q.resolve().parent / "ergebnis", q):
+        c, j = o / f"MONDE_{jahr}.csv", o / f"monde_{jahr}.json"
+        if c.exists() and j.exists():
+            return lies_csv(c, "planet,mond,art,utc"), MondLage(j, jahr), c
+    WARN.append(f"MONDE_{jahr}.csv/monde_{jahr}.json fehlen: keine Planetenmonde")
+    return None, None, None
+
+
+def trabanten(z, web, jahr):
+    """Ereignisse der Monde von Jupiter (Phaenomene, gegenseitige Ereignisse), Saturn (Titan, Iapetus) und Mars
+    (Hinweis zur Opposition). Je Planet und Nacht ein Eintrag mit allen sichtbaren Phaenomenen."""
+    naechte = collections.defaultdict(list)       # (planet, abend) -> [(t, code, mond, mond2, wert)]
+    # Durchgaenge und Schatten als Intervalle (fuer doppelte Schattendurchgaenge)
+    iv = collections.defaultdict(list)
+    offen = {}
+    # Monde hinter dem Planeten oder in seinem Schatten (alle Phaenomene, sichtbar oder nicht): dort sieht man
+    # keine gegenseitige Bedeckung oder Verfinsterung, und ein verfinsterter Mond wirft keinen Schatten
+    weg, weg_auf = collections.defaultdict(list), {}
+    for r in sorted(z, key=lambda r: r[3]):
+        if r[2] in ("occ_d", "ecl_d"):
+            weg_auf[(r[0], r[1], r[2][:3])] = utc_aus_text(r[3])
+        elif r[2] in ("occ_r", "ecl_r") and (r[0], r[1], r[2][:3]) in weg_auf:
+            weg[(r[0], r[1])].append((weg_auf.pop((r[0], r[1], r[2][:3])), utc_aus_text(r[3])))
+
+    def versteckt(planet, mond_, t):
+        return any(a <= t <= b for a, b in weg[(planet, mond_)])
+    for r in sorted(z, key=lambda r: r[3]):
+        planet, mond_, art, t = r[0], r[1], r[2], utc_aus_text(r[3])
+        if art in ("sha_i", "sha_e") and planet == "JUPITER":
+            if art == "sha_i":
+                offen[mond_] = t
+            elif mond_ in offen:
+                iv[mond_].append((offen.pop(mond_), t))
+        if art[:3] in ("tra", "sha", "occ", "ecl") and r[4] == "1":
+            smax = MOND_SONNE["JUPITER" if planet == "JUPITER" else mond_]
+            ok, h, az = mondsicht(web, planet, t, smax)
+            if ok:
+                naechte[(planet, abenddatum(t))].append((t, art, mond_, None, None, h, az))
+        elif art in ("mut_occ", "mut_ecl"):
+            verlust = float(r[7])
+            if verlust < 0.1:                 # schwaecher als 10 % sieht man nicht
+                continue
+            if versteckt(planet, mond_, t) or versteckt(planet, r[4], t):
+                continue
+            ok, h, az = mondsicht(web, planet, t, MOND_SONNE["JUPITER"])
+            if ok:
+                dauer = (utc_aus_text(r[6]) - utc_aus_text(r[5])).total_seconds() / 60
+                naechte[(planet, abenddatum(t))].append((t, art, mond_, r[4], (verlust, dauer), h, az))
+    # doppelte Schattendurchgaenge: Ueberlappung zweier Schattenintervalle, sichtbar ab der ersten sichtbaren Minute
+    ms = sorted(iv)
+    for a in range(len(ms)):
+        for b in range(a + 1, len(ms)):
+            for x0, x1 in iv[ms[a]]:
+                for y0, y1 in iv[ms[b]]:
+                    s0, s1 = max(x0, y0), min(x1, y1)
+                    if s1 <= s0:
+                        continue
+                    t = s0
+                    while t <= s1:
+                        ok, h, az = mondsicht(web, "JUPITER", t, MOND_SONNE["JUPITER"])
+                        if ok:
+                            naechte[("JUPITER", abenddatum(t))].append((t, "dsh_i", ms[a], ms[b], s1, h, az))
+                            break
+                        t += dt.timedelta(minutes=5)
+    for (planet, abend), xs in sorted(naechte.items()):
+        xs.sort(key=lambda x: x[0])
+        codes = {x[1] for x in xs}
+        mond_ = "TITAN" if planet == "SATURN" else None
+        rang = (0.5 if "dsh_i" in codes else
+                0.45 if any(x[1].startswith("mut") and x[4][0] >= 0.3 for x in xs) else
+                0.3 if codes & {"sha_i", "sha_e", "mut_occ", "mut_ecl"} else 0.2)
+        if planet == "SATURN":
+            rang = 0.45 if codes & {"sha_i", "tra_i"} else 0.3
+        h, az = max((x[5], x[6]) for x in xs)
+        liste = [[iso(x[0]), x[1], x[2]] + ([x[3], round(x[4][0], 2), round(x[4][1])] if x[1].startswith("mut") else
+                                          [x[3], iso(x[4])] if x[1] == "dsh_i" else []) for x in xs]
+        kurz = "jupiter" if planet == "JUPITER" else "titan"
+        neu(f"trab-{kurz}-{abend:%Y%m%d}", "trab", kurz, xs[0][0], objekt=planet, mond=mond_, liste=liste,
+            beginn=iso(xs[0][0]), ende=iso(xs[-1][0]), mag=MOND_MAG["TITAN" if planet == "SATURN" else "IO"],
+            sicht="ja", ausr="teleskop", hoehe=round(h, 1), azimut=round(az), rang=rang)
+    # Iapetus: groesste Elongationen; sichtbar, wenn Saturn in der Nacht dunkel genug hoch steht
+    for r in z:
+        if r[1] != "IAPETUS":
+            continue
+        t = utc_aus_text(r[3])
+        b = beste_nachtzeit(web, "SATURN", abenddatum(t), MOND_SONNE["IAPETUS"])
+        west = r[2] == "gel_w"
+        neu(f"trab-iapetus-{t:%Y%m%d}", "trab", "iapetus_w" if west else "iapetus_o", t, objekt="SATURN",
+            mond="IAPETUS", abstand_bogensek=float(r[4]), nacht=abenddatum(t).isoformat(), mag=10.2 if west else 11.9,
+            sicht="ja" if b and b[3] >= 60 else "nein", ausr="teleskop", beste_zeit=iso(b[0]) if b else None,
+            hoehe=round(b[1], 1) if b else None, azimut=round(b[2]) if b else None, rang=0.25 if west else 0.15)
+    # Mars: Phobos und Deimos zur Opposition
+    opp = next((e for e in E if e["id"] == "pla-mars-opp"), None)
+    if opp:
+        t = dt.datetime.strptime(opp["utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        tag = t.strftime("%Y-%m-%d")
+        w = {r[1]: r for r in z if r[0] == "MARS" and r[3][:10] == tag}
+        if "PHOBOS" in w and "DEIMOS" in w:
+            b = beste_nachtzeit(web, "MARS", dt.date.fromisoformat(opp["nacht"]), MOND_SONNE["MARS"])
+            neu(f"trab-mars-{t:%Y%m%d}", "trab", "mars", t, objekt="MARS", nacht=opp["nacht"],
+                phobos=[float(w["PHOBOS"][4]), float(w["PHOBOS"][5])], deimos=[float(w["DEIMOS"][4]),
+                                                                              float(w["DEIMOS"][5])],
+                mars_radius=float(w["PHOBOS"][6]), mag_mars=opp["mag"], mag=float(w["PHOBOS"][5]),
+                sicht="ja" if b and b[3] >= 60 else "nein", ausr="teleskop", beste_zeit=iso(b[0]) if b else None,
+                hoehe=round(b[1], 1) if b else None, azimut=round(b[2]) if b else None, rang=0.3)
+
+
+def schema_monde(lage, web, jahr):
+    """Lage der Monde je Abend fuer das Monatsschema (make_site): zur Zeit der groessten Hoehe in der dunklen Nacht"""
+    out = {}
+    for planet, smax in (("JUPITER", MOND_SONNE["JUPITER"]), ("SATURN", MOND_SONNE["TITAN"])):
+        reihen = []
+        tag = dt.date(jahr, 1, 1)
+        while tag.year == jahr:
+            b = beste_nachtzeit(web, planet, tag, smax, schritt=15)
+            if b and b[3] >= 30:
+                t = b[0]
+                monde, schatten = mond_zustand(lage, planet, t)
+                reihen.append(dict(d=tag.isoformat(), t=iso(t), h=round(b[1]), m=monde, s=schatten,
+                                   **({"b": round(lage.tag(planet, t, "b"), 1)} if planet == "SATURN" else {})))
+            tag += dt.timedelta(days=1)
+        out[planet] = dict(monde=lage.d["planeten"][planet]["monde"], naechte=reihen)
+    return out
+
+
 def zeit_aus_laenge(L, jahr):
     """Zeitpunkt (UTC) im Jahr, an dem die Sonnenlaenge L erreicht ist (Bisektion), sonst None"""
     t0 = dt.datetime(jahr, 1, 1, tzinfo=dt.timezone.utc)
@@ -956,6 +1180,9 @@ def main():
     kometen(com, web)
     planeten(web, j)
     mond(web, j)
+    mz, lage, mpfad = lies_monde(q, j)
+    if mz is not None:
+        trabanten(mz, web, j)
     nae = naechte(drk, web, j)
     meteore(web, j, nae)
 
@@ -1004,15 +1231,23 @@ def main():
         sys.exit(1)
 
     def stand(name):
+        if not name:
+            return None
         p = q / name
         return dt.date.fromtimestamp(p.stat().st_mtime).isoformat() if p.exists() else None
     teile = {"fin": f"ECLIPSE_{S}_{j}.csv", "bed": f"OCCULT_{S}_{j}.csv", "klp": f"ASTEROIDS_{S}_{j}.csv",
-             "kom": f"COMETS_{S}_{j}.csv", "pla": f"WEB_{S}_{j}.json", "mond": f"WEB_{S}_{j}.json"}
+             "kom": f"COMETS_{S}_{j}.csv", "pla": f"WEB_{S}_{j}.json", "mond": f"WEB_{S}_{j}.json",
+             "trab": str(mpfad) if mpfad else None}
     kopf = dict(v=1, jahr=j, ort=dict(web.d["ort"], **ort), erzeugt=dt.date.today().isoformat(),
                 stand={k: stand(v) for k, v in teile.items()}, hoehepunkte=hp,
                 anzahl=dict(collections.Counter(e["typ"] for e in E)))
     alt.write_text(json.dumps(dict(kopf, ereignisse=E), ensure_ascii=False, separators=(",", ":")),
                    encoding="utf-8", newline="\n")
+    if lage is not None:                 # Lage der Monde je Abend (Monatsschema in make_site)
+        (aus / f"monde_{oid}_{j}.json").write_text(json.dumps(dict(jahr=j, ort=oid, tz=ort["tz"],
+                                                                   planeten=schema_monde(lage, web, j)),
+                                                              ensure_ascii=False, separators=(",", ":")),
+                                                   encoding="utf-8", newline="\n")
     for lang in ("de", "en"):
         (aus / f"ereignisse_{oid}_{j}_{lang}.ics").write_text(ics(lang, j, set(hp), ort, url), encoding="utf-8",
                                                               newline="")

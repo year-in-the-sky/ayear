@@ -64,9 +64,12 @@ for k, v in (("SITE", o["kuerzel"]), ("ORT_ID", o["id"]), ("AYEAR_TZ", o["tz"]),
 EOF
 )" || exit 1
 
-# SPICE-Rahmen und Ortsvektoren aus der Ortsliste (schnell; noetig, wenn der Ort neu ist)
-python3 "$here/spice/orte_kernel.py" --orte "$AYEAR_ORTE" --kernels "$(dirname "$MK")" --spice-root "$SPICE_ROOT" \
-    > /dev/null || { echo "orte_kernel.py fehlgeschlagen" >&2; exit 1; }
+# SPICE-Rahmen und Ortsvektoren aus der Ortsliste (schnell; noetig, wenn der Ort neu ist); aus run_year.sh schon
+# erledigt (AYEAR_ORTE_KERNEL_FERTIG), dort laufen himmel/monde parallel und halten orte.bsp offen
+if [ -z "${AYEAR_ORTE_KERNEL_FERTIG:-}" ]; then
+    python3 "$here/spice/orte_kernel.py" --orte "$AYEAR_ORTE" --kernels "$(dirname "$MK")" --spice-root "$SPICE_ROOT" \
+        > /dev/null || { echo "orte_kernel.py fehlgeschlagen" >&2; exit 1; }
+fi
 
 teil() {   # teil <name> <befehl...>: laeuft, wenn gewaehlt; Protokoll in log/<name>.log, Ergebnis in log/<name>.status
     local n=$1; shift
@@ -101,6 +104,10 @@ ereignisse() {
         local i=0
         while [ ! -f "$AYEAR_HIMMEL_STATUS" ] && [ $i -lt 1080 ]; do sleep 10; i=$((i + 1)); done
         grep -q '^ok' "$AYEAR_HIMMEL_STATUS" 2>/dev/null || { echo "himmel (bahnen_$YEAR.json) nicht ok: $AYEAR_HIMMEL_STATUS"; return 1; }
+    fi
+    if [ -n "${AYEAR_MONDE_STATUS:-}" ]; then    # ebenso MONDE_<J>.csv (Planetenmonde); fehlt es, fehlen nur die Monde
+        local i=0
+        while [ ! -f "$AYEAR_MONDE_STATUS" ] && [ $i -lt 360 ]; do sleep 10; i=$((i + 1)); done
     fi
     python3 "$T/ereignisse/ereignisse.py" . "$YEAR" ereignisse --ort "$ORT_ID" --orte "$AYEAR_ORTE"
 }

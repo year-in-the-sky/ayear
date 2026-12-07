@@ -41,7 +41,9 @@ import xml.etree.ElementTree as ET
 
 HIER = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER.parent / "tools" / "ereignisse"))
-from zeit import zonen_text  # noqa: E402
+from zeit import zonen_text, setze_zone, ortszeit  # noqa: E402
+import collections  # noqa: E402
+import math  # noqa: E402
 NS = {"k": "http://www.opengis.net/kml/2.2"}
 LEAFLET_LOKAL = HIER / "leaflet"          # leaflet.js, leaflet.css, images/, LICENSE (Leaflet 1.9.4, BSD-2-Clause,
                                           # von unpkg.com/leaflet@1.9.4, SRI-geprueft am 6.12.2026)
@@ -72,7 +74,8 @@ PLANETEN = [("MERCURY", "Merkur", "Mercury"), ("VENUS", "Venus", "Venus"), ("MAR
             ("NEPTUNE", "Neptun", "Neptune"), ("PLUTO", "Pluto", "Pluto")]
 TYPEN = [("fin", "Finsternisse", "Eclipses"), ("bed", "Bedeckungen", "Occultations"),
          ("beg", "Begegnungen", "Conjunctions"), ("pla", "Planeten", "Planets"), ("mond", "Mond", "Moon"),
-         ("met", "Meteore", "Meteors"), ("kom", "Kometen", "Comets"), ("klp", "Kleinplaneten", "Asteroids")]
+         ("met", "Meteore", "Meteors"), ("kom", "Kometen", "Comets"), ("klp", "Kleinplaneten", "Asteroids"),
+         ("trab", "Planetenmonde", "Planet moons")]
 AUSR = {"auge": ("bloßes Auge", "naked eye"), "fernglas": ("Fernglas", "binoculars"),
         "teleskop": ("Teleskop", "telescope"), "filter": ("Sonnenfilter", "solar filter")}
 MON = {"de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
@@ -530,6 +533,7 @@ def fassung(d, lang, dateien):
 
 
 ZIEL = None
+MONDSEITE = False                         # /<J>/monde/ gebaut (main setzt es vor den Jahresseiten)
 
 
 def version(name, ordner="karten"):
@@ -653,6 +657,10 @@ def ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe):
         links.append(f'<li><a href="{himmel_link(e, tiefe, lang)}">{S_T(lang, "Himmelsansicht", "Sky view")}</a></li>')
     if e["typ"] in ("pla", "mond"):
         links.append(f'<li><a href="interaktiv/?t={e["utc"]}">{S_T(lang, "Interaktiv", "Interactive")}</a></li>')
+    if e["typ"] == "trab" and e.get("objekt") in ("JUPITER", "SATURN") and MONDSEITE:
+        m = int(e["ortszeit"][5:7])
+        links.append(f'<li><a href="monde/#{e["objekt"].lower()}-m{m:02d}">'
+                     f'{S_T(lang, "Lage der Monde", "Positions of the moons")}</a></li>')
     if e["sicht"] == "ja":
         links.append(f'<li><button type="button" data-ics>{S_T(lang, "In den Kalender", "Add to calendar")}</button></li>')
     links.append(f'<li><a href="#e-{e["id"]}">{S_T(lang, "Link auf diesen Eintrag", "Link to this entry")}</a></li>')
@@ -934,7 +942,9 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
     h.append('<p class="leise">' + " · ".join(
         f'<a href="#{a}">{n}</a>' for a, n in (("ereignisse", t["liste"]), ("themen", t["ergebnisse"]),
                                                ("karten", t["karten"])) if a != "karten" or karten)
-             + f' · <a href="interaktiv/">{S_T(lang, "Planeten und Mond interaktiv", "Planets and Moon, interactive")}</a></p>')
+             + f' · <a href="interaktiv/">{S_T(lang, "Planeten und Mond interaktiv", "Planets and Moon, interactive")}</a>'
+             + (f' · <a href="monde/">{S_T(lang, "Jupiter- und Saturnmonde", "Moons of Jupiter and Saturn")}</a>'
+                if MONDSEITE else "") + '</p>')
     if K:
         E = {e["id"]: e for e in K["ereignisse"]}
         karten_ids = [k[2].replace(".geojson", "").replace("_EN", "") for k in karten]
@@ -1000,6 +1010,10 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
         h.append(f'<li>{t["planeten"]}: ' + ", ".join(
             f'<a href="{pfad}{fassung(d, lang, dateien)}">{e_(a if de else b)}</a>' for d, a, b in pl)
                  + f' <small>PDF</small> · <a href="interaktiv/">{S_T(lang, "interaktiv", "interactive")}</a></li>')
+    if MONDSEITE:
+        h.append(f'<li><a href="monde/">{S_T(lang, "Jupiter- und Saturnmonde", "Moons of Jupiter and Saturn")}</a> <small>'
+                 + S_T(lang, "Lage in jeder Nacht, Iapetus, Marsmonde", "positions every night, Iapetus, moons of Mars")
+                 + '</small></li>')
     if K and K["anzahl"].get("met"):
         h.append(f'<li><a href="#ereignisse">{S_T(lang, "Meteorströme", "Meteor showers")}</a> <small>'
                  + S_T(lang, "in der Ereignisliste (Art „Meteore“)", "in the event list (type “Meteors”)") + '</small></li>')
@@ -1025,7 +1039,8 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
     if K:
         namen = {"fin": S_T(lang, "Finsternisse", "eclipses"), "bed": S_T(lang, "Bedeckungen", "occultations"),
                  "pla": S_T(lang, "Planeten", "planets"), "mond": S_T(lang, "Mond", "Moon"),
-                 "kom": S_T(lang, "Kometen", "comets"), "klp": S_T(lang, "Kleinplaneten", "asteroids")}
+                 "kom": S_T(lang, "Kometen", "comets"), "klp": S_T(lang, "Kleinplaneten", "asteroids"),
+                 "trab": S_T(lang, "Planetenmonde", "planet moons")}
         nach_datum = {}
         for k, d in K["stand"].items():
             if d:
@@ -1055,6 +1070,239 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
           f'<script type="application/json" id="leaflet-quelle">{json.dumps(LEAFLET_Q(tiefe))}</script>'
           '<script>YIS.filter();YIS.kalender();YIS.karten();</script>')
     return seite(titel, lang, "\n".join(h), t, tiefe, kopf_meta(beschr, f"{OP}{j}/", f"{OP}{j}/en/", lang), js)
+
+
+# ---------------------------------------------------------------- Planetenmonde: Monatsschema /<J>/monde/
+MOND_KURZ = {"de": {"IO": "I", "EUROPA": "E", "GANYMEDE": "G", "CALLISTO": "K", "TETHYS": "Te", "DIONE": "D",
+                    "RHEA": "R", "TITAN": "Ti", "IAPETUS": "Ia"},
+             "en": {"IO": "I", "EUROPA": "E", "GANYMEDE": "G", "CALLISTO": "C", "TETHYS": "Te", "DIONE": "D",
+                    "RHEA": "R", "TITAN": "Ti", "IAPETUS": "Ia"}}
+MOND_NAME = {"de": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymed", "CALLISTO": "Kallisto", "TETHYS": "Tethys",
+                    "DIONE": "Dione", "RHEA": "Rhea", "TITAN": "Titan", "IAPETUS": "Iapetus"},
+             "en": {"IO": "Io", "EUROPA": "Europa", "GANYMEDE": "Ganymede", "CALLISTO": "Callisto",
+                    "TETHYS": "Tethys", "DIONE": "Dione", "RHEA": "Rhea", "TITAN": "Titan", "IAPETUS": "Iapetus"}}
+# halbe Breite des Schemas in Aequatorradien: Jupiter bis Kallisto (26,3), Saturn bis Titan (20,3); Iapetus ausserhalb
+# steht als Pfeil am Rand
+MOND_HALB = {"JUPITER": 27.5, "SATURN": 23.0}
+# zwei Fassungen je Monat: breit (Desktop) und schmal (Handy, per CSS umgeschaltet); Breite, Datumsspalte, Zeilenhoehe
+SCHEMA = {"breit": dict(W=720, L=92, ZH=28), "schmal": dict(W=380, L=50, ZH=32)}
+
+
+# moegliche Stellen einer Mondbeschriftung relativ zum Punkt: (dx, dy, Anker m/s/e = Mitte/Anfang/Ende)
+MOND_LAGEN = [(0, -6, "m"), (0, 13, "m"), (5, 4, "s"), (-5, 4, "e"), (5, -4, "s"), (-5, -4, "e"), (5, 12, "s"),
+              (-5, 12, "e")]
+
+
+def _ueber(a, b):
+    """Ueberlappen sich die Rechtecke a und b (x0, y0, x1, y1)?"""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def mond_schema(planet, reihen, monde, lang, art="breit"):
+    """SVG: je Nacht eine Zeile, Planet in der Mitte, Monde auf der Aequatorlinie (nur der Ost-West-Abstand,
+    massstabsgerecht; die kleine Abweichung nach Nord/Sued ist weggelassen, damit jede Zeile fuer sich bleibt).
+    Osten links, Westen rechts. Buchstaben stehen abwechselnd ueber und unter dem Punkt, wenn Monde eng stehen."""
+    W, L, ZH = SCHEMA[art]["W"], SCHEMA[art]["L"], SCHEMA[art]["ZH"]
+    cx = L + (W - L) / 2
+    s = (W - L) / 2 / MOND_HALB[planet]
+    if planet == "SATURN":                    # Platz fuer Monde knapp ueber/unter der Scheibe samt Beschriftung
+        ZH = max(ZH, round(2 * (s + 8)) + 6)
+    H = 22 + ZH * len(reihen) + 4
+    o = [f'<svg viewBox="0 0 {W} {H}" class="mschema ms-{art}" role="img" aria-label="'
+         + e_(S_T(lang, f"Lage der {'Jupiter' if planet == 'JUPITER' else 'Saturn'}monde je Nacht",
+                  f"Positions of {'Jupiter' if planet == 'JUPITER' else 'Saturn'}'s moons each night")) + '">',
+         f'<text x="{L + 4}" y="13" class="ms-ow">← {S_T(lang, "Ost", "East")}</text>'
+         f'<text x="{W - 4}" y="13" class="ms-ow" text-anchor="end">{S_T(lang, "West", "West")} →</text>']
+    for n, r in enumerate(reihen):
+        y = round(22 + ZH * n + ZH / 2)
+        d = r["datum"]
+        dat = f"{d.day}.{d.month}." if lang == "de" else f'{MON_K["en"][d.month - 1]} {d.day}'
+        o.append(f'<g transform="translate(0 {y})">'
+                 + (f'<rect y="-{ZH // 2}" width="{W}" height="{ZH}" class="ms-zeile"/>' if n % 2 == 0 else ""))
+        if art == "breit":
+            o.append(f'<text x="4" y="4" class="ms-dat">{dat} <tspan class="ms-uhr">{r["uhr"]}</tspan></text>')
+        else:
+            o.append(f'<text x="3" y="-2" class="ms-dat">{dat}</text><text x="3" y="11" class="ms-uhr">{r["uhr"]}</text>')
+        if planet == "SATURN":
+            rx = 2.27 * s
+            ry = max(0.6, rx * abs(math.sin(math.radians(r.get("b", 0)))))
+            o.append(f'<ellipse cx="{cx:.0f}" rx="{rx:.0f}" ry="{ry:.1f}" class="ms-ring"/>')
+        o.append(f'<circle cx="{cx:.0f}" r="{s:.1f}" class="ms-planet"/>')
+        for u, v in r["s"]:
+            o.append(f'<circle cx="{cx - u * s:.0f}" cy="{-v * s:.0f}" r="2.2" class="ms-schatten"/>')
+        # sichtbare Monde von Ost nach West; Beschriftung oben, bei Gedraenge abwechselnd unten
+        sicht = []
+        for k, (u, v, z) in enumerate(r["m"]):
+            name = MOND_KURZ[lang][monde[k]]
+            if abs(u) > MOND_HALB[planet] - 1.2:      # ausserhalb oder am Rand (Iapetus): Pfeil am Rand
+                rand = L + 12 if u > 0 else W - 12
+                o.append(f'<text x="{rand}" y="{ZH // 2 - 3}" class="ms-mtext ms-m{k}">{"‹" if u > 0 else ""}{name}{"›" if u < 0 else ""}</text>')
+                continue
+            if z == "hinter":                         # hinter der Scheibe: nicht zu sehen
+                continue
+            # nicht vor der Scheibe, aber im Ost-West-Bild darauf (Saturn: Mond noerdlich/suedlich der Scheibe):
+            # knapp ueber bzw. unter den Scheibenrand setzen, damit es nicht wie ein Durchgang aussieht
+            my, x = 0.0, cx - u * s
+            if z != "vor" and abs(u) < 1.15:
+                if planet == "SATURN":
+                    my = -(s + 4) if v >= 0 else s + 4
+                else:                                  # Jupiter: knapp neben den Scheibenrand
+                    x = cx - (1 if u >= 0 else -1) * (s + 5)
+            sicht.append((x, my, k, z, name))
+        sicht.sort()
+        # Beschriftungen: je Mond die erste freie Stelle (oben, unten, rechts, links, schraeg), geprueft gegen die
+        # Scheibe, alle Mondpunkte und schon gesetzte Beschriftungen; innerhalb der eigenen Zeile
+        punkte = [(x - 3.6, my - 3.6, x + 3.6, my + 3.6) for x, my, *_ in sicht]
+        scheibe = (cx - 0.8 * s, -0.8 * s, cx + 0.8 * s, 0.8 * s)
+        gesetzt = []
+        lagen = []
+        for i, (x, my, k, z, name) in enumerate(sicht):
+            w = 6.4 * len(name) + 2
+            best = None
+            for n_, (tx, ty, a_) in enumerate(MOND_LAGEN):
+                x0 = x + tx - (w / 2 if a_ == "m" else 0 if a_ == "s" else w)
+                box = (x0, my + ty - 8, x0 + w, my + ty + 1)
+                treffer = sum(_ueber(box, b) for j, b in enumerate(punkte) if j != i) + sum(_ueber(box, b) for b in gesetzt)
+                if z != "vor":
+                    treffer += _ueber(box, scheibe)
+                raus = box[1] < -ZH / 2 + 1 or box[3] > ZH / 2 - 1
+                wert = treffer * 10 + raus * 4 + n_ * 0.1
+                if best is None or wert < best[0]:
+                    best = (wert, tx, ty, a_, box)
+            gesetzt.append(best[4])
+            lagen.append(best[1:4])
+        for (x, my, k, z, name), (tx, ty, a_) in zip(sicht, lagen):
+            anker = {"m": "", "s": ' style="text-anchor:start"', "e": ' style="text-anchor:end"'}[a_]
+            if z == "finster":
+                o.append(f'<g class="ms-fgrp" transform="translate({x:.0f} {my:.0f})"><circle r="3.2" class="ms-finster"/>'
+                         f'<text x="{tx}" y="{ty}"{anker}>{name}</text></g>')
+                continue
+            o.append(f'<g class="ms-m{k}{" ms-vor" if z == "vor" else ""}" transform="translate({x:.0f} {my:.0f})">'
+                     f'<circle r="3.2"/><text x="{tx}" y="{ty}"{anker}>{name}</text></g>')
+        o.append("</g>")
+    o.append("</svg>")
+    return "".join(o)
+
+
+def mond_legende(lang, planet):
+    monde = (["IO", "EUROPA", "GANYMEDE", "CALLISTO"] if planet == "JUPITER" else
+             ["TETHYS", "DIONE", "RHEA", "TITAN", "IAPETUS"])
+    teile = [f'<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" class="ms-mond ms-m{k}"/>'
+             f'</svg> {MOND_KURZ[lang][m]} = {MOND_NAME[lang][m]}</span>' for k, m in enumerate(monde)]
+    teile += [f'<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" class="ms-finster"/></svg> '
+              f'{S_T(lang, "leerer Kreis: Mond im Schatten des Planeten, gerade unsichtbar", "empty circle: moon in the planet’s shadow, invisible for now")}</span>',
+              f'<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" class="ms-planet"/>'
+              f'<circle cx="6" cy="6" r="3" class="ms-mond ms-vor ms-m0"/></svg> '
+              f'{S_T(lang, "Punkt auf der Scheibe: Mond zieht vor dem Planeten vorbei", "dot on the disk: moon passing in front of the planet")}</span>',
+              f'<span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" class="ms-planet"/>'
+              f'<circle cx="6" cy="6" r="2" class="ms-schatten"/></svg> '
+              f'{S_T(lang, "schwarzer Punkt: Schatten eines Mondes auf der Scheibe", "black dot: shadow of a moon on the disk")}</span>',
+              f'<span>{S_T(lang, "Fehlt ein Mond, steht er gerade hinter dem Planeten.", "A missing moon is behind the planet at that moment.")}</span>']
+    return '<p class="ms-legende">' + "".join(teile) + '</p>'
+
+
+def mondseite(j, lang, M, K, tz):
+    t = T[lang]
+    de = lang == "de"
+    tiefe = len(OP and [1]) + (3 if lang == "en" else 2)
+    andere = "../en/monde/" if de else "../../monde/"
+    zur = "../" if de else "../"
+    setze_zone(tz)
+    h = [f'<header><div class="innen">{kopfnav(t, lang, tiefe, "jahre", andere)}'
+         f'<h1>{S_T(lang, "Jupiter- und Saturnmonde", "Moons of Jupiter and Saturn")} <span class="jahr">{j}</span></h1>'
+         f'<p>{e_(t["unter"].format(j=j))}</p>'
+         f'<nav class="jahrwahl"><a href="{zur}">{S_T(lang, f"‹ zurück zum Jahr {j}", f"‹ back to {j}")}</a></nav>'
+         f'</div></header><main id="inhalt">']
+    h.append('<p>' + S_T(
+        lang,
+        "Die hellen Monde von Jupiter und Saturn wechseln von Nacht zu Nacht ihren Platz. Jede Zeile zeigt eine "
+        "Nacht: Datum und Uhrzeit des Moments, in dem der Planet am höchsten am dunklen Himmel steht. Norden ist oben, "
+        "Osten links und Westen rechts, so wie man den Planeten mit bloßem Auge oder im Fernglas sieht. Ein "
+        "Teleskop zeigt das Bild oft auf dem Kopf (Osten dann rechts) oder seitenverkehrt: Ost und West findet "
+        "man, indem man das Teleskop ruhen lässt; der Planet wandert im Bild nach Westen. Die Abstände sind "
+        "maßstabsgerecht, die Größe der Punkte nicht. Monate ohne Zeilen: Der Planet steht dann zu nah an der Sonne.",
+        "The bright moons of Jupiter and Saturn change places from night to night. Each row shows one night: date and "
+        "time of the moment when the planet stands highest in a dark sky. North is up, east left and west right, "
+        "as seen with the naked eye or in binoculars. A telescope often shows the view upside down (east then on "
+        "the right) or mirrored: to find east and west, let the telescope rest; the planet drifts towards the "
+        "west in the field. Distances are to scale, the size of the dots is not. Months without rows: the planet is "
+        "too close to the Sun then.") + '</p>')
+    h.append('<p class="leise">' + S_T(
+        lang, "Jupitermonde sind schon im Fernglas zu sehen; Saturnmonde außer Titan brauchen ein Teleskop. "
+              "Durchgänge, Schatten, Verfinsterungen und Bedeckungen stehen in der Ereignisliste des Jahres "
+              "(Art „Planetenmonde“, Ausrüstung „Teleskop“ anhaken).",
+        "Jupiter's moons show even in binoculars; Saturn's moons other than Titan need a telescope. Transits, "
+        "shadows, eclipses and occultations are in the year's event list (type “Planet moons”, tick "
+        "“telescope”).") + f' <a href="{zur}#ereignisse">{S_T(lang, "Zur Ereignisliste", "To the event list")}</a></p>')
+    for planet in ("JUPITER", "SATURN"):
+        P = M["planeten"].get(planet)
+        if not P or not P["naechte"]:
+            continue
+        pn = S_T(lang, "Jupiter", "Jupiter") if planet == "JUPITER" else "Saturn"
+        h.append(f'<section aria-labelledby="h-{planet.lower()}" id="{planet.lower()}"><h2 id="h-{planet.lower()}">'
+                 f'{S_T(lang, f"{pn}monde", f"Moons of {pn}")}</h2>' + mond_legende(lang, planet))
+        if planet == "SATURN":
+            h.append('<p class="leise">' + S_T(
+                lang, "Iapetus entfernt sich bis zu 60 Saturnradien vom Planeten; steht er außerhalb des Bildes, "
+                      "zeigt ein Pfeil am Rand die Richtung. Der Ring ist mit seiner Neigung gezeichnet; die Monde "
+                      "stehen im Fernrohr etwas über oder unter der Ringlinie, hier sind sie der Übersicht halber "
+                      "auf die Linie gesetzt (der Ost-West-Abstand stimmt).",
+                "Iapetus moves up to 60 Saturn radii from the planet; when it is outside the frame, an arrow at the "
+                "edge shows its direction. The ring is drawn with its tilt; in the telescope the moons sit a little "
+                "above or below the ring line, here they are placed on the line for clarity (the east-west distance "
+                "is correct).") + '</p>')
+        nach_monat = collections.defaultdict(list)       # nach dem Kalenderdatum des gezeigten Moments
+        for r in P["naechte"]:
+            tt = ortszeit(dt.datetime.fromisoformat(r["t"].replace("Z", "+00:00")))
+            if tt.year != int(j):
+                continue
+            nach_monat[tt.month].append(dict(r, uhr=f"{tt:%H:%M}", datum=tt.date()))
+        for m in sorted(nach_monat):
+            rr = nach_monat[m]
+            nn = len(rr)
+            h.append(f'<details id="{planet.lower()}-m{m:02d}"><summary>{MON[lang][m - 1]} {j} '
+                     f'<small class="leise">· {nn} {S_T(lang, "Nacht" if nn == 1 else "Nächte", "night" if nn == 1 else "nights")}'
+                     f'</small></summary><div class="ms-rahmen">{mond_schema(planet, rr, P["monde"], lang)}'
+                     f'{mond_schema(planet, rr, P["monde"], lang, "schmal")}</div></details>')
+        h.append('</section>')
+    # Hinweise: Iapetus, Titan, Marsmonde aus dem Ereigniskatalog
+    ev = [e for e in (K or {}).get("ereignisse", []) if e["typ"] == "trab" and e["art"] not in ("jupiter",)]
+    h.append(f'<section aria-labelledby="h-hinweise" id="hinweise"><h2 id="h-hinweise">{S_T(lang, "Hinweise", "Notes")}</h2><ul class="ms-hinweise">')
+    for e in ev:
+        h.append(f'<li><b>{e_(nacht_text(e, lang) or tag_text(dt.datetime.fromisoformat(e["ortszeit"]), lang))}: '
+                 f'{e_(e["titel_" + lang])}</b> {e_(sicht_text(e, lang))}<br><small>{e_(e["text_" + lang])}</small></li>')
+    if not any(e["art"] == "titan" for e in ev):
+        # Titan-Durchgaenge gibt es nur um die Kantenstellung der Ringe (2025, 2038/39, um 2053); sichtbar hier
+        # (tools/monde, 2026-2040) Anfang 2026 und 2039; 2038 nur am Taghimmel oder zu tief
+        jj = int(j)
+        if jj == 2038:
+            de = ("Titan zieht 2038 zwar wieder vor der Saturnscheibe vorbei, aber nur, wenn Saturn hier am Taghimmel "
+                  "oder zu tief steht. Beobachten lässt es sich wieder 2039.")
+            en = ("Titan crosses Saturn's disk again in 2038, but only while Saturn is in the daytime sky here or too "
+                  "low. It can be observed again in 2039.")
+        else:
+            w = ("Anfang 2026", "2039", "early 2026", "2039") if jj < 2039 else ("2039", "um 2053", "2039", "around 2053")
+            de = ("Titan zieht in diesem Jahr nicht vor der Saturnscheibe vorbei; das geschieht nur in den Jahren um die "
+                  f"Kantenstellung der Saturnringe (hier zuletzt zu sehen {w[0]}, wieder {w[1]}).")
+            en = ("Titan does not cross Saturn's disk this year; that only happens in the years around the ring-plane "
+                  f"crossing (last seen here in {w[2]}, next in {w[3]}).")
+        h.append('<li>' + S_T(lang, de, en) + '</li>')
+    if not any(e["art"] == "mars" for e in ev):
+        h.append('<li>' + S_T(lang, "Mars steht in diesem Jahr nicht in Opposition; seine Monde Phobos und Deimos sind "
+                                    "dann außer Reichweite.",
+                              "Mars is not at opposition this year; its moons Phobos and Deimos are then out of "
+                              "reach.") + '</li>')
+    h.append('</ul></section>')
+    h.append('<p class="stand">' + S_T(lang, "Gerechnet mit NAIF SPICE, JPL DE442 und den Mondephemeriden jup365 und "
+                                             "sat441 (NAIF); geprüft gegen IMCCE (Abweichung meist unter 5 s).",
+                                       "Computed with NAIF SPICE, JPL DE442 and the satellite ephemerides jup365 and "
+                                       "sat441 (NAIF); checked against IMCCE (differences mostly below 5 s).") + '</p>')
+    h.append("</main>" + fusszeile(t, lang, tiefe))
+    titel = S_T(lang, f"Jupiter- und Saturnmonde {j}", f"Moons of Jupiter and Saturn {j}") + " | Year in the Sky"
+    beschr = S_T(lang, f"Lage der Jupiter- und Saturnmonde in jeder Nacht {j}, mit Hinweisen zu Iapetus und den Marsmonden.",
+                 f"Positions of the moons of Jupiter and Saturn on every night of {j}, with notes on Iapetus and "
+                 f"the moons of Mars.")
+    return seite(titel, lang, "\n".join(h), t, tiefe, kopf_meta(beschr, f"{OP}{j}/monde/", f"{OP}{j}/en/monde/", lang))
 
 
 def LEAFLET_Q(tiefe):
@@ -1420,6 +1668,15 @@ def main():
             karten.append((f"Sternbedeckungen durch Planeten (weltweit, fein um {o['name_de']}; Ereignis rechts oben wählen)",
                            f"Stellar occultations by planets (worldwide, detailed near {o['name_en']}; pick the event top right)",
                            d.replace(".kml", ".geojson"), d, functools.partial(karten_vorschau, k, o, "planeten")))
+    # Planetenmonde: Monatsschema /<J>/monde/ aus monde_<ort>_<J>.json (ereignisse.py)
+    global MONDSEITE
+    mq = eq / f"monde_{oid}_{j}.json"
+    MONDSEITE = mq.exists()
+    if MONDSEITE:
+        shutil.copy2(mq, ZIEL / "daten" / mq.name)
+        M = json.loads(mq.read_text(encoding="utf-8"))
+        schreibe_text(ZIEL / "monde" / "index.html", mondseite(j, "de", M, K, o["tz"]))
+        schreibe_text(ZIEL / "en" / "monde" / "index.html", mondseite(j, "en", M, K, o["tz"]))
     site = a.site or o.get("lang_de") or o["name_de"]
     jahre = jahre_von(repo / OP)
     schreibe_text(ZIEL / "index.html", jahresseite(j, "de", dateien, karten, site, K, heute, jahre))
@@ -1445,6 +1702,9 @@ def main():
     if a.himmel:                                   # bahnen_<J>.json (kompakt) oder daten_<J>.js (alt)
         hq = pathlib.Path(a.himmel)
         shutil.copy2(hq, repo / "himmel" / (f"bahnen_{j}.json" if hq.suffix == ".json" else f"daten_{j}.js"))
+        mj = hq.parent / f"monde_{j}.json"           # Lage der Planetenmonde (tools/monde), fuer den Zoom in /himmel/
+        if mj.exists():
+            shutil.copy2(mj, repo / "himmel" / mj.name)
     sk = HIER.parent.parent / "data" / "himmel" / "sternkatalog.json"
     if sk.exists():
         shutil.copy2(sk, repo / "sternkatalog.json")

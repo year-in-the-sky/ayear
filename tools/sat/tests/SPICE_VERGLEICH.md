@@ -17,5 +17,6 @@ ersetzt, für SGP4 ohne Bedeutung), `getelm`, `spkw10` (Typ 10, Konstanten aus `
 Die gleichbleibenden ~60 m sind Rahmenunterschiede (Skyfield ohne Polbewegung), keine Bahnrechnung.
 Das ist weit unter der Unsicherheit der Bahnelemente selbst (einige km nach wenigen Tagen).
 
-Ergebnis: Beide Wege rechnen dasselbe. Skyfield bleibt, weil es OMM direkt liest und ohne
-Kernel-Pflege im Container läuft.
+Ergebnis: Beide Wege rechnen dasselbe. Seit 7.12.2026 rechnet `sat.py` mit SPICE (Entscheidung Thomas);
+Skyfield wird nur noch von diesem Vergleichsskript benutzt. Alte und neue Fassung von `sat.py` liefern mit den
+festen Testdaten und mit dem Lauf vom 7.12.2026 dieselben Ereignisse (175 von 175 IDs gleich).

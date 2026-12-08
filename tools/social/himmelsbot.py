@@ -46,6 +46,18 @@ JE_TYP = {"trab": 1, "bed": 2}   # Jupitermonde und Sternbedeckungen sonst ueber
 _cache = {}
 
 
+def seiten(ort, jahr):
+    """eigene Ereignisseiten der Seite: {id: {"de": url, "en": url}} aus daten/seiten_<ort>_<jahr>.json"""
+    if ("seiten", ort, jahr) not in _cache:
+        pfad = f"/{jahr}/" if ort == "kiel" else f"/{ort}/{jahr}/"
+        try:
+            with urllib.request.urlopen(f"{SEITE}{pfad}daten/seiten_{ort}_{jahr}.json", timeout=30) as r:
+                _cache[("seiten", ort, jahr)] = json.load(r).get("seiten", {})
+        except (urllib.error.URLError, ValueError):
+            _cache[("seiten", ort, jahr)] = {}   # ohne eigene Seiten: Link auf die Jahresseite
+    return _cache[("seiten", ort, jahr)]
+
+
 def lade_jahr(ort, jahr):
     if (ort, jahr) in _cache:
         return _cache[(ort, jahr)]
@@ -116,7 +128,8 @@ def ereignisse(ort, von, bis):
             t, b = ortszeit(e), beobachtung(e)
             if t is None or not (von <= b.date() <= bis):
                 continue
-            e = dict(e, _t=t, _b=b, _link=f"{SEITE}{pfad}#e-{e['id']}",
+            eigene = seiten(ort, jahr).get(e["id"], {}).get("de")
+            e = dict(e, _t=t, _b=b, _link=eigene or f"{SEITE}{pfad}#e-{e['id']}",
                      _hp=e["id"] in hp or e.get("rang", 0) >= RANG_ART.get(e.get("typ"), RANG_HOEHEPUNKT))
             out.append(e)
     return sorted(out, key=lambda e: e["_b"])

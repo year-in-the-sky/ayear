@@ -1,6 +1,7 @@
 # Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon und Bluesky (tools/social/himmelsbot.py).
-# Taeglich 06:15 UTC (07:15 bzw. 08:15 Uhr in Kiel). Das Skript entscheidet selbst,
-# ob etwas faellig ist (montags Wochenueberblick, am Vortag von Hoehepunkten ein Hinweis).
+# Taeglich 15:30 Uhr in Kiel: zwei Cron-Zeilen (MEZ/MESZ), das Skript laesst die unpassende aus.
+# Hoechstens ein Post je Tag und Plattform: Hoehepunkt, sonst montags Wochenueberblick, sonst
+# Abendpost „Heute Nacht lohnt sich“ aus /heute/; dazu ein Screenshot der Himmelskarte (headless Chrome).
 # Mastodon: Variable MASTODON_INSTANZ, Secret MASTODON_TOKEN.
 # Bluesky:  Variable BLUESKY_HANDLE, Secret BLUESKY_APP_PASSWORT.
 # Gepostet wird nur auf Plattformen mit gesetzten Zugangsdaten; ohne jede laeuft er als Probe.
@@ -8,7 +9,8 @@ name: himmelsbot
 
 on:
   schedule:
-    - cron: "15 6 * * *"
+    - cron: "30 13 * * *"
+    - cron: "30 14 * * *"
   workflow_dispatch:
     inputs:
       probe:
@@ -28,12 +30,13 @@ permissions:
 jobs:
   posten:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install pillow
       - name: Himmelsbot
         env:
           MASTODON_INSTANZ: ${{ vars.MASTODON_INSTANZ }}
@@ -43,6 +46,7 @@ jobs:
           PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.probe || (vars.MASTODON_INSTANZ == '' && vars.BLUESKY_HANDLE == '') }}
           DATUM: ${{ inputs.datum }}
           SONDERPOST: ${{ inputs.sonderpost }}
+          GEPLANT: ${{ github.event.schedule }}
         run: |
           args=""
           if [ "$PROBE" = "true" ]; then args="--probe"; fi

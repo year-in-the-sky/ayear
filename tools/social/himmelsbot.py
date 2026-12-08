@@ -2,10 +2,12 @@
 """Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon und Bluesky.
 
 Liest die veroeffentlichten Ereignisdaten der Seite (…/<Jahr>/daten/ereignisse_<ort>_<Jahr>.json)
-und postet
-  - montags einen Wochenueberblick „Diese Woche am Himmel“,
-  - morgens vor dem Beobachtungsfenster eines Hoehepunkts einen eigenen Hinweis
-    („Heute Nacht …“, „Heute Abend …“, „Morgen …“; Grundlage ist die beste Beobachtungszeit).
+und postet taeglich um 15:30 Uhr hoechstens einen Beitrag je Plattform, mit Screenshot der Himmelskarte:
+  - vor dem Beobachtungsfenster eines Hoehepunkts einen eigenen Hinweis
+    („Heute Nacht …“, „Heute Abend …“, „Morgen …“; Grundlage ist die beste Beobachtungszeit),
+  - sonst montags einen Wochenueberblick „Diese Woche am Himmel“,
+  - sonst „Heute Nacht lohnt sich …“: die besten Ziele und die Wolkenlage, gelesen aus /heute/.
+Fuer /heute/ und die Bilder braucht es Chrome (headless) und Pillow; ohne Bild wird trotzdem gepostet.
 Ohne Zustand: was gepostet wird, folgt allein aus dem Datum. Doppelposts bei wiederholtem Lauf
 verhindern ein Idempotency-Key (Mastodon) bzw. ein fester Record-Schluessel (Bluesky).
 Jede Plattform ist aktiv, sobald ihre Umgebungsvariablen gesetzt sind.
@@ -21,7 +23,7 @@ Aufruf:
   himmelsbot.py --probe             nur anzeigen, nichts posten
   himmelsbot.py --datum 2027-08-01  so tun, als waere dieser Tag
   himmelsbot.py --probe --von 2027-01-01 --bis 2027-01-31   alle Posts eines Zeitraums anzeigen
-Nur Standardbibliothek.
+Sonst nur Standardbibliothek.
 """
 import argparse, datetime as dt, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
@@ -147,7 +149,7 @@ def kuerze(satz, frei):
         return satz
     teil = satz[:frei - 1]
     p = teil.rfind(". ")
-    return teil[:p + 1] if p > frei * .5 else teil.rstrip() + "…"
+    return teil[:p + 1] if p >= 12 else teil.rstrip() + "…"   # lieber ein ganzer kurzer Satz als ein abgerissener
 
 
 def zeit_kurz(t):
@@ -181,6 +183,12 @@ def post_hoehepunkt(e, pf):
     fuss = f"\n\n{e['_link']}\n{P['tags']}"
     frei = P["max"] - laenge(kopf + fuss, pf) - 2
     text = e.get("text_de", "")
+    if e.get("typ") == "met":
+        # die beste Zeit steht schon in der Kopfzeile; die Rate allgemeinverstaendlich
+        text = re.sub(r"^Beste Zeit: [^,]*, etwa \d+ Uhr, ", "", text)
+        text = re.sub(r"Zenitstundenrate \d+; unter dunklem Himmel dann höchstens etwa (\d+) je Stunde\.",
+                      r"Unter ideal dunklem Himmel bis zu etwa \1 Meteore pro Stunde, in der Stadt deutlich weniger.", text)
+        text = text[:1].upper() + text[1:]
     if e.get("hinweis_de"):
         text = f"{text} {e['hinweis_de']}".strip()
     return kopf + ("\n\n" + kuerze(text, frei) if text and frei > 40 else "") + fuss
@@ -211,6 +219,12 @@ def post_woche(montag, liste, pf):
     zeilen = []
     for e in sorted(wahl, key=lambda e: e["_b"]):
         z = f"• {zeit_kurz(e['_b'])} {e['titel_de']}"
+        m = re.match(r"(.*) und (\d+) weiteres? Ereignis(?:se)?$", e["titel_de"])
+        if e.get("typ") == "trab" and m and e.get("beginn") and e.get("ende"):
+            # Sammeleintrag einer Nacht: Zeitspanne statt einer Uhrzeit, die nur fuers erste Ereignis gilt
+            n = int(m.group(2))
+            z = (f"• {zeit_kurz(lokal(e['beginn']))}–{lokal(e['ende']):%H:%M} {m.group(1)} "
+                 f"(dazu {n} weitere{'s' if n == 1 else ''} Mondereignis{'' if n == 1 else 'se'} in dieser Nacht)")
         if laenge(kopf + "\n".join(zeilen + [z]) + "\n" + fuss, pf) > P["max"]:
             continue
         zeilen.append(z)
@@ -230,6 +244,162 @@ def posts_fuer(tag, pf, ort="kiel"):
         if p:
             out.append((f"woche-{ort}-{tag:%Y-%m-%d}", p))
     return out
+
+
+# ---- Abendpost „Heute Nacht lohnt sich“ und Bilder der Seite (headless Chrome) ----
+_bilder_lauf = {}
+GERAET_TEXT = "eines Dobson-Teleskops 200/1200 mit 25-mm-Okular"   # Standardgeraet von /heute/ (v_dob)
+
+
+def chrome():
+    import shutil
+    for p in (os.environ.get("CHROME"), r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              shutil.which("google-chrome"), shutil.which("chromium"), shutil.which("chromium-browser")):
+        if p and os.path.exists(p):
+            return p
+    raise SystemExit("kein Chrome gefunden (Umgebungsvariable CHROME setzen)")
+
+
+def _chrome(*args):
+    import subprocess
+    r = subprocess.run([chrome(), "--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
+                        "--virtual-time-budget=25000", *args], capture_output=True, timeout=180)
+    return r.stdout.decode("utf-8", errors="replace")
+
+
+def _text(html):
+    import html as h
+    return h.unescape(re.sub(r"<[^>]+>", "", html)).strip()
+
+
+import functools
+
+
+@functools.lru_cache(maxsize=None)
+def heute_seite(tag):
+    """liest /heute/ fuer die Nacht ab `tag` (gleiche Rechnung wie die Seite): Ziele und Wolken"""
+    dom = _chrome("--window-size=1100,1500", "--dump-dom", f"{SEITE}/heute/?datum={tag:%Y-%m-%d}")
+    import html as h
+    ziele = []
+    for li in re.findall(r'<li id="ziel-\d+" class="heute-ziel">(.*?)</li>', dom, re.S):
+        m = re.search(r'<h3><a href="([^"]+)">(.*?)</a> <small class="leise">(.*?)</small>', li, re.S)
+        z = re.search(r"<p><b>(.*?)</b>, (.*?) ·", li, re.S)
+        if m and z:
+            ziele.append(dict(link=urllib.parse.urljoin(f"{SEITE}/heute/", h.unescape(m.group(1))), name=_text(m.group(2)), typ=_text(m.group(3)),
+                              zeit=_text(z.group(1)).replace("beste Zeit ", ""), hoch=_text(z.group(2))))
+    w = re.search(r'<span class="ampel (\w+)"><span class="punkt"[^>]*>.*?</span>(.*?)</span>', dom, re.S)
+    wetter = (w.group(1), _text(w.group(2))) if w else None
+    return ziele, wetter
+
+
+def karten_bild(url, pfad):
+    """Screenshot der Himmelskarte, auf die dunkle Kartenflaeche zugeschnitten, 1600x900 PNG"""
+    from PIL import Image
+    roh = pfad + ".roh.png"
+    _chrome("--window-size=1100,1500", "--force-device-scale-factor=1.4545", f"--screenshot={os.path.abspath(roh)}", url)
+    im = Image.open(roh).convert("RGB")
+    os.remove(roh)
+    def lauf(werte):
+        """laengste Folge dunkler Pixel; Luecken bis 60 px (Sterne, Beschriftungen) werden ueberbrueckt"""
+        best, start, letzt = (0, 0), None, None
+        for i, v in enumerate(werte):
+            if v < 230:
+                if start is None or i - letzt > 60:
+                    start = i
+                letzt = i
+                if letzt - start > best[1] - best[0]:
+                    best = (start, letzt)
+        return best
+    def anteil(punkte):   # 0 = Zeile/Spalte ueberwiegend dunkel (Kartenflaeche), 999 = hell
+        return 0 if sum(sum(im.getpixel(p)) < 300 for p in punkte) >= 0.4 * len(punkte) else 999
+    xs = range(im.width // 5, im.width * 4 // 5, 16)
+    oben, unten = lauf([anteil([(x, y) for x in xs]) for y in range(im.height)])
+    mitte = (oben + unten) // 2
+    ys = range(oben + (unten - oben) // 5, unten - (unten - oben) // 5, 16)
+    links, rechts = lauf([anteil([(x, y) for y in ys]) for x in range(im.width)])
+    links, rechts = links + 3, rechts - 2
+    if unten - oben < 400 or rechts - links < 800:
+        raise RuntimeError("Karte nicht gefunden")
+    # ganze Karte (Himmelskreis bzw. Okularfeld, Ort/Zeit und Fotonachweis bleiben), Zoomknoepfe
+    # unten rechts uebermalt, seitlich mit Kartenfarbe auf 16:9 aufgefuellt
+    from PIL import ImageDraw
+    karte = im.crop((links, oben + 2, rechts, unten - 1))
+    grund = im.getpixel((links + 5, oben + 5))
+    ImageDraw.Draw(karte).rectangle((karte.width - 85, karte.height - 230, karte.width, karte.height), fill=grund)
+    out = Image.new("RGB", (round(karte.height * 16 / 9), karte.height), grund)
+    out.paste(karte, ((out.width - karte.width) // 2, 0))
+    out.resize((1600, 900), Image.LANCZOS).save(pfad, optimize=True)
+    return pfad
+
+
+def datum_lang(t):
+    return f"{t.day}. {MONAT[t.month - 1]} {t.year}"
+
+
+def post_abend(tag, ziele, wetter, pf):
+    P, folge = PLATTFORM[pf], tag + dt.timedelta(days=1)
+    nacht = (f"{tag.day}./{folge.day}. {MONAT[folge.month - 1]}" if tag.month == folge.month else
+             f"{tag.day}. {MONAT[tag.month - 1]}/{folge.day}. {MONAT[folge.month - 1]}")
+    kopf = f"Heute Nacht ({nacht}) lohnt sich am Himmel über Kiel:"
+    if not wetter:
+        wolken = ""
+    elif wetter[0] == "gruen":
+        wolken = f"\nWolkenvorhersage (DWD): {wetter[1]}."
+    else:
+        wolken = f"\nWolkenvorhersage (DWD): {wetter[1]}. Falls es aufreißt, lohnt der Blick trotzdem."
+    fuss = f"\n\n{SEITE}/heute/\n{P['tags']}"
+    for n, mit_hoehe in ((3, True), (3, False), (2, False), (1, False)):
+        zeilen = [f"• {z['name']} ({z['typ']}), am besten {z['zeit']} Uhr" + (f", {z['hoch']}" if mit_hoehe else "")
+                  for z in ziele[:n]]
+        text = kopf + "\n" + "\n".join(zeilen) + wolken + fuss
+        if laenge(text, pf) <= P["max"]:
+            return text
+    return text
+
+
+def tagesplan(tag, pf, ort="kiel", bilder=True, ordner="."):
+    """hoechstens ein Post je Tag und Plattform: Hoehepunkt vor Wochenueberblick vor Abendpost.
+    Liefert [(schluessel, text, [bild])] mit bild = {"pfad", "alt"} (leer, wenn kein Bild)."""
+    faellig = posts_fuer(tag, pf, ort)
+    ziele, wetter = heute_seite(tag) if (bilder or not faellig) else ([], None)
+    bild_url, alt = None, None
+    if faellig:
+        schluessel, text = faellig[0]
+        if schluessel.startswith("hp-"):
+            e = next(x for x in ereignisse(ort, tag, tag + dt.timedelta(days=2)) if schluessel.endswith(x["id"]))
+            b = e["_b"]
+            bild_url = (f"{SEITE}/himmel/?ansicht=ganzhimmel&t={b:%Y-%m-%dT%H}:{b.minute // 10 * 10:02d}")
+            alt = (f"Ganzhimmelskarte von Year in the Sky für Kiel, {datum_lang(b)}, {b:%H:%M} Uhr, "
+                   f"beste Beobachtungszeit ({e['titel_de']}).")
+        else:   # Wochenueberblick: der Himmel am Montagabend
+            bild_url = f"{SEITE}/himmel/?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00"
+            alt = f"Ganzhimmelskarte von Year in the Sky für Kiel, Montag, {datum_lang(tag)}, 22 Uhr."
+    else:
+        if not ziele:
+            return []
+        schluessel, text = f"abend-{ort}-{tag:%Y-%m-%d}", post_abend(tag, ziele, wetter, pf)
+    if not bild_url and ziele:
+        # Bild: das beste Ziel mit Foto (Galaxie, Sternhaufen, Nebel); Planeten zeichnet die Karte
+        # nur als Scheibchen, dann lieber der ganze Himmel um 22 Uhr
+        z = next((z for z in ziele[:6] if "foto=0" not in z["link"]), None)
+        if z:
+            bild_url = re.sub(r"&hinweis=[^&]*", "", z["link"])   # ohne Hinweisblase ueber der Karte
+            wann = tag + dt.timedelta(days=1) if int(z["zeit"][:2]) < 12 else tag
+            alt = (f"Ausschnitt der Himmelskarte von Year in the Sky mit eingeblendeter Aufnahme (DSS) von "
+                   f"{z['name']} ({z['typ']}), Gesichtsfeld {GERAET_TEXT}, Kiel, {datum_lang(wann)}, {z['zeit']} Uhr.")
+        else:
+            bild_url = f"{SEITE}/himmel/?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00"
+            alt = f"Ganzhimmelskarte von Year in the Sky für Kiel am {datum_lang(tag)} um 22 Uhr."
+    bild = []
+    if bilder and bild_url:
+        try:
+            pfad = os.path.join(ordner, f"bild-{schluessel}.png")
+            if pfad not in _bilder_lauf:
+                _bilder_lauf[pfad] = karten_bild(bild_url, pfad)
+            bild = [{"pfad": _bilder_lauf[pfad], "alt": alt, "url": bild_url}]
+        except Exception as f:   # ohne Bild posten statt gar nicht
+            print("Bild fehlgeschlagen:", f)
+    return [(schluessel, text, bild)]
 
 
 def anfrage(url, daten=None, kopf=None, json_daten=None):
@@ -460,6 +630,15 @@ POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
           "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky)}
 
 
+def dran(geplant):
+    """zwei Cron-Zeilen (13:30 und 14:30 UTC), damit der Lauf ganzjaehrig um 15:30 Ortszeit kommt:
+    nur die zur aktuellen Zeitzone passende postet. Ohne Angabe (Handstart) immer."""
+    if not geplant:
+        return True
+    utc_stunde = 15 - int(dt.datetime.now(TZ).utcoffset().total_seconds() // 3600)
+    return geplant.split()[1] == str(utc_stunde)
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--probe", action="store_true", help="nur anzeigen, nichts posten")
@@ -467,6 +646,8 @@ def main():
     a.add_argument("--plattform", choices=list(PLATTFORM), action="append",
                    help="nur diese Plattform(en); Standard: alle mit gesetzten Zugangsdaten (Probe: alle)")
     a.add_argument("--von"), a.add_argument("--bis")
+    a.add_argument("--ohne-bild", action="store_true", help="Tageslauf ohne Screenshot")
+    a.add_argument("--ausgabe", help="Ordner fuer die Screenshots (Standard: RUNNER_TEMP bzw. .)")
     a.add_argument("--sonderpost", help="einmaliger Post mit Bildern aus dieser JSON-Datei statt des Tageslaufs")
     x = a.parse_args()
     if x.sonderpost:
@@ -482,16 +663,30 @@ def main():
     plattformen = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
     if not plattformen:
         print("keine Plattform mit Zugangsdaten, nichts zu tun")
+    if not x.datum and not x.von and not dran(os.environ.get("GEPLANT", "")):
+        return print("geplanter Lauf gehoert zur anderen Jahreszeit (MEZ/MESZ), nichts zu tun")
+    ordner = x.ausgabe or os.environ.get("RUNNER_TEMP") or "."
+    os.makedirs(ordner, exist_ok=True)
     n = 0
     for pf in plattformen:
         for tag in tage:
-            for schluessel, text in posts_fuer(tag, pf):
+            # Zeitraum-Probe: nur Hoehepunkte und Wochenueberblick, ohne Abendpost und Bilder (schnell)
+            plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
+                    tagesplan(tag, pf, bilder=not x.ohne_bild, ordner=ordner))
+            for schluessel, text, bild in plan:
                 n += 1
-                print(f"=== {pf} {tag} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}\n")
+                print(f"=== {pf} {tag} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}")
+                for b in bild:
+                    print(f"[Bild {b['pfad']}\n Alt: {b['alt']}\n Quelle: {b['url']}]")
+                print()
                 if laenge(text, pf) > PLATTFORM[pf]["max"]:
                     sys.exit(f"zu lang: {pf} {schluessel}")
                 if not x.probe:
-                    print("gepostet:", POSTER[pf][1](text, schluessel))
+                    if bild:
+                        poster = sonder_mastodon if pf == "mastodon" else sonder_bluesky
+                        print("gepostet:", poster(text, bild, "de", schluessel))
+                    else:
+                        print("gepostet:", POSTER[pf][1](text, schluessel))
     print(f"{n} Posts" + (" (Probe, nichts gepostet)" if x.probe else ""))
 
 

@@ -1,9 +1,12 @@
 # Himmelsbot (Mastodon und Bluesky)
 
-`himmelsbot.py` postet Ereignisse von Year in the Sky:
+`himmelsbot.py` postet täglich um 15:30 Uhr höchstens einen Beitrag je Plattform, immer mit einem Screenshot der Himmelskarte. Vorrang hat ein Höhepunkt, dann der Wochenüberblick am Montag, sonst der Abendpost.
+
+- Abendpost „Heute Nacht lohnt sich am Himmel über Kiel“: die besten Ziele und die Wolkenlage, gelesen aus der gerenderten Seite `/heute/` (headless Chrome, gleiche Rechnung wie die Seite). Bei Wolken heißt es ehrlich „Falls es aufreißt …“. Bild: das beste Ziel mit Foto im Blick durchs Dobson-Teleskop, sonst die Ganzhimmelskarte um 22 Uhr.
+- An Höhepunkt-Tagen zeigt das Bild die Ganzhimmelskarte zur besten Zeit, am Montag das beste Ziel der Nacht.
 
 - montags „Diese Woche am Himmel über Kiel“: auf Mastodon bis zu 6 Ereignisse, auf Bluesky bis zu 4 (300 Zeichen). Je Art begrenzt: Jupitermonde 1, Sternbedeckungen 2, nur bis 6,5 mag. Kleinplaneten-Bedeckungen fallen weg.
-- morgens vor dem besten Beobachtungsfenster eines Höhepunkts ein eigener Post mit Text und Link: „Heute Nacht (13./14. Dezember), am besten gegen 02:20 Uhr“, „Heute Abend, 21:00 Uhr“ oder „Morgen, … Uhr“. Grundlage ist `beste_zeit` bzw. `hoehe_zeit`. Weicht der nominelle Zeitpunkt um mehr als 45 Minuten ab, steht er in Klammern dahinter („rechnerisches Maximum: …“). Der Wochenpost nennt ebenfalls die beste Zeit und lässt weg, was vor Montag 08:00 Uhr liegt. Höhepunkte sind die Höhepunkte der Seite, alles mit Rang ≥ 0,5, Finsternisse und Kometen ab 0,3, Meteorströme ab 0,35.
+- vor dem besten Beobachtungsfenster eines Höhepunkts ein eigener Post mit Text und Link: „Heute Nacht (13./14. Dezember), am besten gegen 02:20 Uhr“, „Heute Abend, 21:00 Uhr“ oder „Morgen, … Uhr“. Grundlage ist `beste_zeit` bzw. `hoehe_zeit`. Weicht der nominelle Zeitpunkt um mehr als 45 Minuten ab, steht er in Klammern dahinter („rechnerisches Maximum: …“). Der Wochenpost nennt ebenfalls die beste Zeit und lässt weg, was vor Montag 08:00 Uhr liegt. Höhepunkte sind die Höhepunkte der Seite, alles mit Rang ≥ 0,5, Finsternisse und Kometen ab 0,3, Meteorströme ab 0,35.
 
 Von Dezember 2026 bis Ende 2027 sind das je Plattform 72 Posts, also gut einer pro Woche.
 
@@ -13,12 +16,13 @@ Datenquelle ist die veröffentlichte Seite (`/<Jahr>/daten/ereignisse_kiel_<Jahr
 
 ```
 python tools/social/himmelsbot.py --probe --von 2027-08-01 --bis 2027-08-31
-python tools/social/himmelsbot.py --probe --plattform bluesky --datum 2027-08-12
+python tools/social/himmelsbot.py --probe --plattform bluesky --datum 2027-08-12 --ausgabe bilder
+python tools/social/himmelsbot.py --probe --sonderpost tools/social/sonderpost/funktionen.json
 ```
 
 ## Betrieb
 
-Workflow `.github/workflows/himmelsbot.yml`, täglich 06:15 UTC. Gepostet wird nur auf Plattformen, deren Zugangsdaten gesetzt sind. Ohne jede Zugangsdaten läuft er als Probe. Von Hand: Actions → himmelsbot → Run workflow (Standard: Probe).
+Workflow `.github/workflows/himmelsbot.yml`, täglich 15:30 Uhr Ortszeit (Cron 13:30 und 14:30 UTC, das Skript lässt die zur Jahreszeit unpassende aus; braucht Chrome und Pillow, beides im Runner). Ein einmaliger Beitrag mit eigenen Bildern geht über den Input `sonderpost` (JSON wie `sonderpost/funktionen.json`). Gepostet wird nur auf Plattformen, deren Zugangsdaten gesetzt sind. Ohne jede Zugangsdaten läuft er als Probe. Von Hand: Actions → himmelsbot → Run workflow (Standard: Probe).
 
 ## Einrichtung (Thomas)
 

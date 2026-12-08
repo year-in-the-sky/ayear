@@ -1492,7 +1492,9 @@ def news_kachel(tiefe, lang):
     return (f'<section class="news-start" aria-labelledby="h-news-start"><h2 id="h-news-start">'
             + S_T(lang, "Neues von NASA und ESA", "Latest from NASA and ESA") + '</h2>'
             f'<div id="news-start" aria-live="polite"></div><p style="font-size:.92rem;margin:.4rem 0 0">'
-            f'<a href="{geteilt(tiefe, lang, "news/")}">' + S_T(lang, "Alle Neuigkeiten →", "All news →")
+            + S_T(lang, "Englischsprachige Meldungen direkt von den Quellen; ein Klick öffnet den Originalartikel. ",
+                  "Straight from the sources; a click opens the original article. ")
+            + f'<a href="{geteilt(tiefe, lang, "news/")}">' + S_T(lang, "Alle Neuigkeiten →", "All news →")
             + '</a></p></section>')
 
 

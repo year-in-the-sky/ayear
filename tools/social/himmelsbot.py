@@ -339,7 +339,12 @@ def mastodon_schon_da(instanz, kopf, erste_zeile):
             raise
         print("Hinweis: Token ohne read:accounts, Doppelpost-Pruefung nur per Idempotency-Key")
         return None
-    for s in anfrage(f"{instanz}/api/v1/accounts/{ich['id']}/statuses?limit=40", kopf=kopf):
+    try:   # oeffentliche Beitraege, ohne Token (der braeuchte dafuer read:statuses)
+        letzte = anfrage(f"{instanz}/api/v1/accounts/{ich['id']}/statuses?limit=40")
+    except urllib.error.HTTPError:
+        print("Hinweis: eigene Beitraege nicht lesbar, Doppelpost-Pruefung nur per Idempotency-Key")
+        return None
+    for s in letzte:
         if erste_zeile in re.sub(r"<[^>]+>", "", s.get("content", "")).replace("&#39;", "'").replace("&quot;", '"'):
             return s.get("url")
     return None

@@ -1,0 +1,51 @@
+{
+ "schluessel": "sonder-2026-12-08-funktionen",
+ "posts": [
+  {
+   "sprache": "de",
+   "text": "Was kann Year in the Sky? 🔭\n• Himmelskarte weltweit, mit Fotos und Blick durchs eigene Teleskop\n• „Was lohnt sich heute Nacht?“ inkl. Wolken\n• Finsternisse, Planeten, Monde, Meteore, Kometen fürs ganze Jahr\n• Sonne live, Polarlicht-Ampel, ISS, News\nhttps://year-in-the-sky.github.io/",
+   "mastodon_tags": "#Astronomie #Sternenhimmel #Kiel",
+   "bilder": [
+    {
+     "datei": "a_himmel_de.png",
+     "alt": "Himmelskarte von Year in the Sky: Foto der Andromedagalaxie M 31 mit ihren Begleitern M 32 und M 110, eingerahmt vom Bildfeld eines 300-mm-Teleobjektivs. Kiel, 14. Dezember 2026, 21 Uhr."
+    },
+    {
+     "datei": "b_heute_de.png",
+     "alt": "Seite „Was lohnt sich heute Nacht?“ für Kiel, Nacht vom 8. Dezember 2026: oben Dunkelheit, Mond und Wolkenvorhersage, darunter ein Zeitstrahl der Nacht mit Balken für Jupiter, Doppelsterne, Sternhaufen und Galaxien samt ihrer besten Beobachtungszeit."
+    },
+    {
+     "datei": "c_sonne_de.png",
+     "alt": "Sonnenseite: Bild der Sonne vom 8. Dezember 2026 mit Gradnetz, Himmelsrichtungen und eingekreisten Fleckengruppen mit NOAA-Nummern, daneben Einstellungen für die Ausrichtung im Fernrohr und Werte wie Carrington-Rotation und Sonnenhöhe in Kiel."
+    },
+    {
+     "datei": "d_jahr_de.png",
+     "alt": "Jahresseite 2027: Karten mit den Höhepunkten, etwa Quadrantiden, ringförmige Sonnenfinsternis, Jupiter und Mars in Opposition und die in Kiel partielle Sonnenfinsternis am 2. August, darunter ein Diagramm der dunklen Stunden je Nacht über das Jahr mit Markierungen für Vollmond und Höhepunkte."
+    }
+   ]
+  },
+  {
+   "sprache": "en",
+   "text": "What can Year in the Sky do? 🔭\n• Worldwide sky map with photos and a view through your own telescope\n• “What’s worth seeing tonight?” incl. clouds\n• Eclipses, planets, moons, meteors, comets for the whole year\n• Live Sun, aurora traffic light, ISS, news\nhttps://year-in-the-sky.github.io/en/",
+   "mastodon_tags": "#Astronomy #Stargazing #Kiel",
+   "bilder": [
+    {
+     "datei": "a_himmel_en.png",
+     "alt": "Year in the Sky sky map: photo of the Andromeda Galaxy M 31 with its companions M 32 and M 110, framed by the field of view of a 300 mm telephoto lens. Kiel, 14 December 2026, 9 pm."
+    },
+    {
+     "datei": "b_heute_en.png",
+     "alt": "“What’s worth seeing tonight?” page for Kiel, night of 8 December 2026: darkness, Moon and cloud forecast at the top, below a timeline of the night with bars for Jupiter, double stars, star clusters and galaxies and their best observing time."
+    },
+    {
+     "datei": "c_sonne_en.png",
+     "alt": "Sun page: image of the Sun from 8 December 2026 with a coordinate grid, compass directions and circled sunspot groups with NOAA numbers, next to settings for the orientation in a telescope and values such as Carrington rotation and the Sun's altitude in Kiel."
+    },
+    {
+     "datei": "d_jahr_en.png",
+     "alt": "Year page 2027: cards with the highlights, such as the Quadrantids, an annular solar eclipse, Jupiter and Mars at opposition and the total solar eclipse of 2 August, partial from Kiel, followed by a chart of dark hours per night through the year with markers for full Moon and highlights."
+    }
+   ]
+  }
+ ]
+}

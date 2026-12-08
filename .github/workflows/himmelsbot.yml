@@ -18,6 +18,9 @@ on:
       datum:
         description: "Tag JJJJ-MM-TT (leer: heute)"
         required: false
+      sonderpost:
+        description: "Einmaliger Post mit Bildern: JSON-Datei, z. B. tools/social/sonderpost/funktionen.json (statt Tageslauf)"
+        required: false
 
 permissions:
   contents: read
@@ -39,8 +42,10 @@ jobs:
           BLUESKY_APP_PASSWORT: ${{ secrets.BLUESKY_APP_PASSWORT }}
           PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.probe || (vars.MASTODON_INSTANZ == '' && vars.BLUESKY_HANDLE == '') }}
           DATUM: ${{ inputs.datum }}
+          SONDERPOST: ${{ inputs.sonderpost }}
         run: |
           args=""
           if [ "$PROBE" = "true" ]; then args="--probe"; fi
           if [ -n "$DATUM" ]; then args="$args --datum $DATUM"; fi
+          if [ -n "$SONDERPOST" ]; then args="$args --sonderpost $SONDERPOST"; fi
           python tools/social/himmelsbot.py $args

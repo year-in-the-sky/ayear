@@ -295,6 +295,133 @@ def poste_bluesky(text, schluessel):
     return r.get("uri")
 
 
+# ---- Sonderpost: einmaliger Beitrag mit Bildern aus einer JSON-Datei ----
+def bildgroesse(pfad):
+    with open(pfad, "rb") as f:
+        kopf = f.read(24)
+    if kopf[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"kein PNG: {pfad}")
+    return int.from_bytes(kopf[16:20], "big"), int.from_bytes(kopf[20:24], "big")
+
+
+def multipart(felder, datei_feld, pfad):
+    grenze = "----himmelsbot" + os.urandom(8).hex()
+    teile = []
+    for k, v in felder.items():
+        teile.append(f'--{grenze}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    with open(pfad, "rb") as f:
+        inhalt = f.read()
+    teile.append(f'--{grenze}\r\nContent-Disposition: form-data; name="{datei_feld}"; '
+                 f'filename="{os.path.basename(pfad)}"\r\nContent-Type: image/png\r\n\r\n'.encode() + inhalt + b"\r\n")
+    teile.append(f"--{grenze}--\r\n".encode())
+    return b"".join(teile), f"multipart/form-data; boundary={grenze}"
+
+
+def mastodon_schon_da(instanz, kopf, erste_zeile):
+    """Idempotency-Key gilt bei Mastodon nur kurz; daher zusaetzlich die eigenen letzten Beitraege pruefen"""
+    ich = anfrage(f"{instanz}/api/v1/accounts/verify_credentials", kopf=kopf)
+    for s in anfrage(f"{instanz}/api/v1/accounts/{ich['id']}/statuses?limit=40", kopf=kopf):
+        if erste_zeile in re.sub(r"<[^>]+>", "", s.get("content", "")).replace("&#39;", "'").replace("&quot;", '"'):
+            return s.get("url")
+    return None
+
+
+def sonder_mastodon(text, bilder, sprache, schluessel):
+    import time
+    instanz = os.environ["MASTODON_INSTANZ"].rstrip("/")
+    kopf = {"Authorization": f"Bearer {os.environ['MASTODON_TOKEN']}"}
+    da = mastodon_schon_da(instanz, kopf, text.splitlines()[0].replace("🔭", "").strip())
+    if da:
+        return f"schon vorhanden: {da}"
+    ids = []
+    for b in bilder:
+        rumpf, typ = multipart({"description": b["alt"]}, "file", b["pfad"])
+        m = anfrage(f"{instanz}/api/v2/media", rumpf, dict(kopf, **{"Content-Type": typ}))
+        for _ in range(30):  # grosse Bilder verarbeitet Mastodon nachtraeglich
+            if m.get("url"):
+                break
+            time.sleep(2)
+            m = anfrage(f"{instanz}/api/v1/media/{m['id']}", kopf=kopf)
+        ids.append(m["id"])
+    daten = urllib.parse.urlencode([("status", text), ("visibility", "public"), ("language", sprache)]
+                                   + [("media_ids[]", i) for i in ids]).encode()
+    r = anfrage(f"{instanz}/api/v1/statuses", daten, dict(kopf, **{"Idempotency-Key": schluessel}))
+    return r.get("url")
+
+
+def sonder_bluesky(text, bilder, sprache, schluessel):
+    global _bsky_sitzung
+    if _bsky_sitzung is None:
+        _bsky_sitzung = anfrage(f"{BSKY}/com.atproto.server.createSession", json_daten={
+            "identifier": os.environ["BLUESKY_HANDLE"], "password": os.environ["BLUESKY_APP_PASSWORT"]})
+    s = _bsky_sitzung
+    kopf = {"Authorization": f"Bearer {s['accessJwt']}"}
+    rkey = tid(schluessel)
+    try:  # schon gepostet? dann keine Bilder erneut hochladen
+        anfrage(f"{BSKY}/com.atproto.repo.getRecord?" + urllib.parse.urlencode(
+            {"repo": s["did"], "collection": "app.bsky.feed.post", "rkey": rkey}), kopf=kopf)
+        return "schon vorhanden"
+    except urllib.error.HTTPError as f:
+        if f.code != 400:
+            raise
+    bilder_embed = []
+    for b in bilder:
+        with open(b["pfad"], "rb") as f:
+            blob = anfrage(f"{BSKY}/com.atproto.repo.uploadBlob", f.read(),
+                           dict(kopf, **{"Content-Type": "image/png"}))["blob"]
+        w, h = bildgroesse(b["pfad"])
+        bilder_embed.append({"alt": b["alt"], "image": blob, "aspectRatio": {"width": w, "height": h}})
+    post = {"$type": "app.bsky.feed.post", "text": text, "langs": [sprache], "facets": facetten(text),
+            "createdAt": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
+            "embed": {"$type": "app.bsky.embed.images", "images": bilder_embed}}
+    try:
+        r = anfrage(f"{BSKY}/com.atproto.repo.createRecord", kopf=kopf, json_daten={
+            "repo": s["did"], "collection": "app.bsky.feed.post", "rkey": rkey, "record": post})
+    except urllib.error.HTTPError as f:
+        rumpf = f.read().decode(errors="replace")
+        if f.code == 400 and "already exists" in rumpf.lower():
+            return "schon vorhanden"
+        raise SystemExit(f"Bluesky {f.code}: {rumpf}")
+    return r.get("uri")
+
+
+def sonderpost(datei, plattformen, probe):
+    """JSON: {"schluessel": "sonder-JJJJ-MM-TT-name", "posts": [{"sprache": "de", "text": "...",
+    "mastodon_tags": "#...", "bilder": [{"datei": "x.png", "alt": "..."}]}]}; Bildpfade relativ zur JSON"""
+    with open(datei, encoding="utf-8") as f:
+        sp = json.load(f)
+    ordner = os.path.dirname(os.path.abspath(datei))
+    fehler = []
+    for p in sp["posts"]:
+        for b in p["bilder"]:
+            b["pfad"] = os.path.join(ordner, b["datei"])
+            if not os.path.exists(b["pfad"]):
+                fehler.append(f"fehlt: {b['datei']}")
+                continue
+            groesse = os.path.getsize(b["pfad"])
+            print(f"  Bild {b['datei']} {bildgroesse(b['pfad'])} {groesse // 1024} KB, Alt {len(b['alt'])} Zeichen")
+            if groesse > 976_000:
+                fehler.append(f"zu gross fuer Bluesky (max. ~1 MB): {b['datei']}")
+        if len(p["bilder"]) > 4:
+            fehler.append("hoechstens 4 Bilder je Post")
+    auftraege = []
+    for pf in plattformen:
+        for p in sp["posts"]:
+            text = p["text"] + (f"\n\n{p['mastodon_tags']}" if pf == "mastodon" and p.get("mastodon_tags") else "")
+            schluessel = f"{sp['schluessel']}-{p['sprache']}"
+            print(f"=== {pf} {schluessel} ({laenge(text, pf)} Zeichen, {len(p['bilder'])} Bilder)\n{text}\n")
+            if laenge(text, pf) > PLATTFORM[pf]["max"]:
+                fehler.append(f"zu lang: {pf} {schluessel}")
+            auftraege.append((pf, text, p, schluessel))
+    if fehler:  # erst alles pruefen, dann posten: nie halb
+        sys.exit("\n".join(fehler))
+    if not probe:
+        for pf, text, p, schluessel in auftraege:
+            poster = sonder_mastodon if pf == "mastodon" else sonder_bluesky
+            print("gepostet:", pf, schluessel, poster(text, p["bilder"], p["sprache"], schluessel))
+    print("Sonderpost" + (" (Probe, nichts gepostet)" if probe else " fertig"))
+
+
 POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
           "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky)}
 
@@ -306,7 +433,11 @@ def main():
     a.add_argument("--plattform", choices=list(PLATTFORM), action="append",
                    help="nur diese Plattform(en); Standard: alle mit gesetzten Zugangsdaten (Probe: alle)")
     a.add_argument("--von"), a.add_argument("--bis")
+    a.add_argument("--sonderpost", help="einmaliger Post mit Bildern aus dieser JSON-Datei statt des Tageslaufs")
     x = a.parse_args()
+    if x.sonderpost:
+        pf = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
+        return sonderpost(x.sonderpost, pf, x.probe)
     if x.von:
         tage = [dt.date.fromisoformat(x.von) + dt.timedelta(days=i) for i in
                 range((dt.date.fromisoformat(x.bis) - dt.date.fromisoformat(x.von)).days + 1)]

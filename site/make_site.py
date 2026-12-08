@@ -96,8 +96,8 @@ T = {
                fuss="Gerechnet mit NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
                     "IMO. Alle Angaben ohne Gewähr.", osm=" Kartenhintergrund © OpenStreetMap-Mitwirkende.",
                jahre="Jahre", start="Start", himmel="Himmel", sat="Satelliten", neues="Neues", sonne="Sonne",
-               start_text="Himmelsereignisse für Norddeutschland und Regionen der Erde, gerechnet für die Sternwarte "
-                          "der HAW Kiel. Zeiten in MEZ/MESZ.",
+               start_text="Himmelsereignisse für Norddeutschland und Regionen der Erde, gerechnet für Kiel. "
+                          "Zeiten in MEZ/MESZ.",
                zurueck="Alle Jahre", standort="Standort", impressum="Impressum und Lizenzen", code="Quellcode",
                lizenz="Ergebnisse (PDF, KML, Karten, Daten) unter CC BY 4.0, Code unter MIT-Lizenz.",
                sprung="Zum Inhalt", hoehepunkte="Höhepunkte {j}", liste="Ereignisse nach Datum",
@@ -108,8 +108,8 @@ T = {
                fuss="Computed with NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
                     "IMO. No warranty.", osm=" Map background © OpenStreetMap contributors.",
                jahre="Years", start="Home", himmel="Sky", sat="Satellites", neues="News", sonne="Sun",
-               start_text="Sky events for Northern Germany and regions of the Earth, computed for the observatory of "
-                          "Kiel University of Applied Sciences. Times in CET/CEST.",
+               start_text="Sky events for Northern Germany and regions of the Earth, computed for Kiel. "
+                          "Times in CET/CEST.",
                zurueck="All years", standort="Site", impressum="Legal notice and licences", code="Source code",
                lizenz="Results (PDF, KML, maps, data) under CC BY 4.0, code under the MIT licence.",
                sprung="Skip to content", hoehepunkte="Highlights {j}", liste="Events by date",
@@ -460,7 +460,7 @@ LOGO_V = hashlib.md5(b"".join(p.read_bytes() for p in sorted(LOGO.glob("*")))).h
 # ---------------------------------------------------------------- Orte
 # Ortsliste data/orte.json; der Standardort ("standard", Kiel) liegt in der Wurzel (/<J>/), weitere unter /<id>/<J>/.
 KIEL = {"id": "kiel", "kuerzel": "KIELSTW", "name_de": "Kiel", "name_en": "Kiel",
-        "lang_de": "Sternwarte der HAW Kiel", "lang_en": "Observatory of Kiel University of Applied Sciences",
+        "lang_de": "Kiel", "lang_en": "Kiel",
         "lat": 54.3333, "lon": 10.1803, "hoehe": 20, "tz": "Europe/Berlin",
         "region_de": "Norddeutschland", "region_en": "Northern Germany"}
 ORTE = [KIEL]
@@ -1391,8 +1391,8 @@ def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
         h.append(f'<p>{e_(S_T(lang, f"{name} in anderen Jahren", f"{name} in other years"))}: {jl}</p>')
     h.append(f'<p><a href="../">{S_T(lang, f"Zurück zu allen Ereignissen {j}", f"Back to all events {j}")}</a></p>')
     h.append(abo_kasten(lang, jahre))
-    h.append(f'<p class="leise">' + S_T(lang, f"Kieler Werte gerechnet für die {ORT.get('lang_de') or ORT['name_de']}.",
-                                        f"Kiel values computed for the {ORT.get('lang_en') or ORT['name_en']}.") + '</p>')
+    h.append(f'<p class="leise">' + S_T(lang, f"Kieler Werte gerechnet für {ORT['lat']:.2f}° N, {ORT['lon']:.2f}° O.".replace(".", ",", 2),
+                                        f"Kiel values computed for {ORT['lat']:.2f}° N, {ORT['lon']:.2f}° E.") + '</p>')
     h.append("</main>" + fusszeile(t, lang, tiefe))
     # Beschreibung: Ereignis, Jahr, Datum, Kiel/Norddeutschland
     kern = kern_name(e, lang, j)

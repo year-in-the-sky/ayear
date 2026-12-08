@@ -2440,7 +2440,7 @@ def impressum(lang):
              f'<p>{e_(regel)}</p>') if regel else ""
     if de:
         text = (f"<h2>Impressum</h2><p>Year in the Sky (Himmelsjahr) ist ein privates, nicht-kommerzielles Projekt "
-                f"für Hobby-Astronomen.</p><p>Verantwortlich: Prof. Thomas Rinder, {haw}, Sternwarte.</p>"
+                f"für Hobby-Astronomen.</p><p>Verantwortlich: Prof. Thomas Rinder, {haw}.</p>"
                 f"<p>Kontakt: über die Issues des Quellcode-Repositorys, {issues}.</p>"
                 + (f"<p>Wer das Projekt unterstützen möchte: {spendenlink(lang)}.</p>" if SPONSORS else "") +
                 "<h2>Lizenzen</h2>"
@@ -2465,7 +2465,7 @@ def impressum(lang):
                 "alle 15 Minuten neu; „Meinen Standort nutzen“ bleibt im Browser und wird nicht übertragen.</p>")
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
-                f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
+                f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}.</p>"
                 f"<p>Contact: via the issues of the source code repository, {issues}.</p>"
                 + (f"<p>If you would like to support the project: {spendenlink(lang)}.</p>" if SPONSORS else "") +
                 "<h2>Licences</h2>"

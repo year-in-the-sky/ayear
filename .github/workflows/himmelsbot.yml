@@ -1,0 +1,43 @@
+# Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon (tools/social/himmelsbot.py).
+# Taeglich 06:15 UTC (07:15 bzw. 08:15 Uhr in Kiel). Das Skript entscheidet selbst,
+# ob etwas faellig ist (montags Wochenueberblick, am Vortag von Hoehepunkten ein Hinweis).
+# Benoetigt: Repository-Variable MASTODON_INSTANZ und Secret MASTODON_TOKEN.
+# Solange die Variable fehlt, laeuft der Bot nur als Probe und postet nichts.
+name: himmelsbot
+
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "Nur anzeigen, nichts posten"
+        type: boolean
+        default: true
+      datum:
+        description: "Tag JJJJ-MM-TT (leer: heute)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  posten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Himmelsbot
+        env:
+          MASTODON_INSTANZ: ${{ vars.MASTODON_INSTANZ }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+          PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.probe || vars.MASTODON_INSTANZ == '' }}
+          DATUM: ${{ inputs.datum }}
+        run: |
+          args=""
+          if [ "$PROBE" = "true" ]; then args="--probe"; fi
+          if [ -n "$DATUM" ]; then args="$args --datum $DATUM"; fi
+          python tools/social/himmelsbot.py $args

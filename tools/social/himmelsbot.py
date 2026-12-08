@@ -332,7 +332,13 @@ def multipart(felder, datei_feld, pfad):
 
 def mastodon_schon_da(instanz, kopf, erste_zeile):
     """Idempotency-Key gilt bei Mastodon nur kurz; daher zusaetzlich die eigenen letzten Beitraege pruefen"""
-    ich = anfrage(f"{instanz}/api/v1/accounts/verify_credentials", kopf=kopf)
+    try:
+        ich = anfrage(f"{instanz}/api/v1/accounts/verify_credentials", kopf=kopf)
+    except urllib.error.HTTPError as f:
+        if f.code != 403:
+            raise
+        print("Hinweis: Token ohne read:accounts, Doppelpost-Pruefung nur per Idempotency-Key")
+        return None
     for s in anfrage(f"{instanz}/api/v1/accounts/{ich['id']}/statuses?limit=40", kopf=kopf):
         if erste_zeile in re.sub(r"<[^>]+>", "", s.get("content", "")).replace("&#39;", "'").replace("&quot;", '"'):
             return s.get("url")
@@ -429,9 +435,19 @@ def sonderpost(datei, plattformen, probe):
     if fehler:  # erst alles pruefen, dann posten: nie halb
         sys.exit("\n".join(fehler))
     if not probe:
+        gescheitert = set()
         for pf, text, p, schluessel in auftraege:
+            if pf in gescheitert:   # nach einem Fehler auf dieser Plattform nichts weiter dort
+                continue
             poster = sonder_mastodon if pf == "mastodon" else sonder_bluesky
-            print("gepostet:", pf, schluessel, poster(text, p["bilder"], p["sprache"], schluessel))
+            try:
+                print("gepostet:", pf, schluessel, poster(text, p["bilder"], p["sprache"], schluessel))
+            except (urllib.error.HTTPError, SystemExit) as f:
+                rumpf = f.read().decode(errors="replace")[:300] if isinstance(f, urllib.error.HTTPError) else ""
+                print(f"FEHLER {pf} {schluessel}: {f} {rumpf}")
+                gescheitert.add(pf)
+        if gescheitert:
+            sys.exit("Sonderpost unvollstaendig: " + ", ".join(sorted(gescheitert)))
     print("Sonderpost" + (" (Probe, nichts gepostet)" if probe else " fertig"))
 
 

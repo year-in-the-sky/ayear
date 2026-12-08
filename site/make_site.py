@@ -1461,7 +1461,7 @@ def startseite(repo, lang, gebaut):
                         "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
                   "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
                   "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
-              + himmel_kachel(tiefe, lang, j0) + news_kachel(tiefe, lang) +
+              + news_kachel(tiefe, lang) +
               f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'

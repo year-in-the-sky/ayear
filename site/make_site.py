@@ -2698,7 +2698,7 @@ def sonnenseite(lang):
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "sonne", andere, op="")}<h1>{e_(titel)}</h1>'
               f'<p>{e_(intro)}</p></div></header><main id="inhalt">'
               f'<div class="sonne-warnung" role="note">{warnung}</div>'
-              f'<div id="sonne" data-archiv="{w(tiefe)}sonne/archiv/"><noscript><p>'
+              f'<div id="sonne" data-archiv="{w(tiefe)}sat/sonne-archiv/"><noscript><p>'
               + S_T(lang, "Bild und Daten werden mit JavaScript geladen. Direkt bei den Quellen: ",
                     "Image and data are loaded with JavaScript. Directly at the sources: ")
               + '<a href="https://sdo.gsfc.nasa.gov/data/">SDO</a>, '

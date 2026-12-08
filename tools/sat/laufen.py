@@ -14,6 +14,10 @@
   das das Impressum als Ampel zeigt. Dafuer wird zusaetzlich veroeffentlicht, wenn sich eine Ampel aendert oder
   der letzte Push laenger als QUELLEN_SPAETESTENS Minuten her ist (sonst zeigt das Impressum "Monitor offline").
 
+- Einmal am Tag (erster Polarlicht-Takt ab SONNE_AB UTC) schreibt sonne_archiv.py (= tools/sonne/archiv.py) das
+  Tagesarchiv der Sonnenbilder nach /daten/sonne-archiv; es geht als /sat/sonne-archiv/ mit dem naechsten Push raus
+  (die Seite /sonne/ liest es dort). Bei Fehlern neuer Versuch im naechsten Takt.
+
 - Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
 - Nach einem Fehler neuer Versuch nach einer Stunde.
 - Veroeffentlicht wird nur, wenn SAT_REPO gesetzt ist und /schluessel/id_ed25519 existiert: ein einzelner
@@ -25,6 +29,7 @@ Aufruf: python3 laufen.py            (Dauerbetrieb)
         python3 laufen.py --wetter [--ohne-push]  (nur das Beobachtungswetter rechnen und veroeffentlichen)
         python3 laufen.py --polarlicht [--ohne-push]  (Polarlicht-Kurzfristteil und Quellen-Monitor, Push nur bei Bedarf)
         python3 laufen.py --quellen   (nur den Quellen-Monitor, ohne Push)
+        python3 laufen.py --sonne     (Sonnen-Tagesarchiv jetzt schreiben, ohne Push)
         python3 laufen.py --baum <ordner>   (nur Seitenbaum aus dem letzten Ergebnis bauen, zum Ansehen)
 """
 from __future__ import annotations
@@ -52,6 +57,8 @@ WETTER_UTC = (1, 40)          # erste Stunde und Minute in UTC, dann alle 3 Stun
 POLAR_MIN = (25, 55)          # Minuten jeder Stunde (UTC) fuer den Polarlicht-Check
 POLAR_ABSTAND = 25            # Minuten mindestens zwischen zwei Polarlicht-Veroeffentlichungen (Pages-Builds schonen)
 QUELLEN_SPAETESTENS = 90      # Minuten: spaetestens dann wieder pushen, damit quellen-status.json frisch bleibt
+SONNE = DATEN / "sonne-archiv"
+SONNE_AB = (0, 40)            # UTC: Bild von 00:00 UTC ist dann bei SDO
 KNOWN_HOSTS = HIER / "known_hosts"
 
 
@@ -148,6 +155,8 @@ def baue_baum(baum: Path) -> str:
     for name in ("weltraum.json", "quellen-status.json"):
         if (AUS / name).exists():
             shutil.copy2(AUS / name, baum / name)
+    if (SONNE / "index.json").exists():
+        shutil.copytree(SONNE, baum / "sonne-archiv")
     orte = json.loads((AUS / "orte.json").read_text(encoding="utf-8"))["orte"]
     for o in orte:
         rel = "" if o["standard"] else o["id"] + "/"
@@ -234,6 +243,32 @@ def quellen_pruefen() -> list | None:
     return [list(x) for x in quellen.ampeln(stand)]
 
 
+def sonnenarchiv(erzwingen: bool = False) -> bool:
+    """Tagesarchiv der Sonnenbilder einmal am Tag; True, wenn sich index.json geaendert hat."""
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    heute = jetzt.date().isoformat()
+    if not erzwingen and (zustand().get("sonne_tag") == heute or (jetzt.hour, jetzt.minute) < SONNE_AB):
+        return False
+    skript = HIER / "sonne_archiv.py"
+    if not skript.exists():
+        return False
+    idx = SONNE / "index.json"
+    vorher = idx.read_bytes() if idx.exists() else b""
+    r = subprocess.run([sys.executable, str(skript), str(SONNE)])
+    if r.returncode != 0:
+        log("WARNUNG im Sonnenarchiv (naechster Takt versucht es wieder)")
+        return False
+    neu = idx.read_bytes() if idx.exists() else b""
+    # erst als erledigt merken, wenn das heutige Bild drin ist; sonst im naechsten Takt noch einmal
+    try:
+        tage = json.loads(neu.decode("utf-8")).get("tage", [])
+        if tage and tage[-1].get("datum") == heute:
+            merke(sonne_tag=heute)
+    except ValueError:
+        pass
+    return neu != vorher
+
+
 def polar_lauf(push: bool = True) -> bool:
     """Weltraumwetter, Kurzfristteil und Quellen-Monitor neu; veroeffentlicht nur bei Aenderungen und nicht zu oft."""
     z = zustand()
@@ -241,6 +276,7 @@ def polar_lauf(push: bool = True) -> bool:
     if not ok:
         log("WARNUNG im Polarlicht-Check (Teile fehlen)")
     ampeln = quellen_pruefen()
+    sonne_neu = sonnenarchiv()
     jetzt = dt.datetime.now(dt.timezone.utc)
     fa = fingerabdruck()
     try:
@@ -251,6 +287,8 @@ def polar_lauf(push: bool = True) -> bool:
     gruende = []
     if fa != z.get("polar_fingerabdruck"):
         gruende.append("Weltraumwetter")
+    if sonne_neu:
+        gruende.append("Sonnenarchiv")
     if ampeln is not None and ampeln != z.get("quellen_ampeln"):
         gruende.append("Quellen-Ampel")
     if ampeln is not None and (zuletzt is None or jetzt - zuletzt > dt.timedelta(minutes=QUELLEN_SPAETESTENS)):
@@ -336,6 +374,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if "--wetter" in sys.argv:
         sys.exit(0 if wetter_lauf(push="--ohne-push" not in sys.argv) else 1)
+    if "--sonne" in sys.argv:
+        sonnenarchiv(erzwingen=True)
+        sys.exit(0 if (SONNE / "index.json").exists() else 1)
     if "--quellen" in sys.argv:
         sys.exit(0 if quellen_pruefen() is not None else 1)
     if "--polarlicht" in sys.argv:

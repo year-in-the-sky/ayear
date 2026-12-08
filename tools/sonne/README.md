@@ -24,3 +24,11 @@ Braucht Pillow und Schreibzugang zum Pages-Repo wie der Satelliten-Container.
 
 Alternative (nur Vorschlag, nicht angelegt): ein GitHub-Actions-Workflow im Pages-Repo mit `schedule: cron "30 1 * * *"`,
 `pip install pillow`, `python archiv.py sonne/archiv --commit` mit `contents: write`. Actions sind Thomas' Sache.
+
+## Zeitraffer (seit 8.12.2026)
+
+Abschnitt `#sonne-film` in sonne.js (`film()`, `spuren()`): Daumenkino aus SDO-Browsebildern
+`browse/JJJJ/MM/TT/JJJJMMTT_hhmmss_512_HMIIF.jpg`, alle 6 h (7 oder 14 Tage) bzw. 12 h (27 Tage), höchstens 56 Bilder,
+etwa 4 MB; Laden erst, wenn der Abschnitt sichtbar wird. Geprüfte Alternativen: Helioviewer-API sendet kein CORS,
+die SDO-Filme `latest_*.mp4` decken nur 48 h ab. NOAA-Gruppen wandern über die zeitlich nächste Tagesmeldung
+(Carrington-Länge) mit. Sobald das Wyse-Archiv läuft, könnte der Zeitraffer auf eigene Bilder umgestellt werden.

@@ -217,10 +217,10 @@ QUELLEN = [
      "news items and preview images on the News page (fetched by the browser directly from esahubble.org)",
      "Bilder und Texte CC BY 4.0, Quelle ESA/Hubble", "images and texts CC BY 4.0, credit ESA/Hubble"),
     ("NASA Solar Dynamics Observatory (SDO), HMI", "https://sdo.gsfc.nasa.gov/",
-     "Weißlichtbilder der Sonne (HMI-Intensitygram) auf der Seite Sonne, aktuell und je Tag der letzten Rotation "
-     "(im Browser direkt von sdo.gsfc.nasa.gov)",
-     "white-light images of the Sun (HMI intensitygram) on the Sun page, current and one per day of the last rotation "
-     "(fetched by the browser directly from sdo.gsfc.nasa.gov)",
+     "Weißlichtbilder der Sonne (HMI-Intensitygram) auf der Seite Sonne, aktuell, als Zeitraffer der letzten "
+     "7–27 Tage und je Tag der letzten Rotation (im Browser direkt von sdo.gsfc.nasa.gov)",
+     "white-light images of the Sun (HMI intensitygram) on the Sun page, current, as a time-lapse of the last 7–27 "
+     "days and one per day of the last rotation (fetched by the browser directly from sdo.gsfc.nasa.gov)",
      "Courtesy of NASA/SDO and the HMI science team; frei mit Quellenangabe",
      "Courtesy of NASA/SDO and the HMI science team; free with credit"),
     ("SILSO, Royal Observatory of Belgium, Brüssel", "https://www.sidc.be/SILSO/",
@@ -1861,6 +1861,9 @@ def sonnenseite(lang):
                     "Image and data are loaded with JavaScript. Directly at the sources: ")
               + '<a href="https://sdo.gsfc.nasa.gov/data/">SDO</a>, '
                 '<a href="https://www.swpc.noaa.gov/products/solar-region-summary">NOAA SWPC</a>.</p></noscript></div>'
+              f'<h2>{S_T(lang, "Die Rotation im Zeitraffer", "The rotation as a time-lapse")}</h2>'
+              f'<p class="leise">{S_T(lang, "SDO-Bilder alle 6 Stunden (bei 27 Tagen alle 12 Stunden), Sonnennord oben, Osten links. Die Flecken ziehen in etwa 13,5 Tagen von Ost nach West über die Scheibe und werden zum Rand hin schmal (Verkürzung). Das Carrington-Netz dreht mit der Sonne; die Kreise zeigen die NOAA-Gruppen. Die Bilder werden erst geladen, wenn der Abschnitt sichtbar wird (bis zu 4 MB).", "SDO images every 6 hours (every 12 hours for 27 days), solar north up, east left. The spots cross the disc from east to west in about 13.5 days and become narrow towards the limb (foreshortening). The Carrington grid rotates with the Sun; the circles mark the NOAA groups. The images are only loaded once this section comes into view (up to 4 MB).")}</p>'
+              f'<div id="sonne-film"></div>'
               f'<h2>{S_T(lang, "Die letzte Rotation", "The last rotation")}</h2>'
               f'<p class="leise">{S_T(lang, "Ein Bild je Tag um 0 Uhr UTC, das neueste zuerst. So sieht man, wie die Gruppen über die Scheibe wandern, wachsen und vergehen. Ein Klick öffnet das große Bild.", "One image per day at 0 h UTC, newest first: watch the groups cross the disc, grow and decay. A click opens the large image.")}</p>'
               f'<div id="sonne-archiv"></div>'

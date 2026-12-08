@@ -1461,7 +1461,7 @@ def startseite(repo, lang, gebaut):
                         "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
                   "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
                   "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
-              + himmel_kachel(tiefe, lang, j0) +
+              + himmel_kachel(tiefe, lang, j0) + news_kachel(tiefe, lang) +
               f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'
@@ -1475,7 +1475,25 @@ def startseite(repo, lang, gebaut):
            "wetter": sat.replace("ueberfluege.json", "wetter.json"),
            "wetterseite": sat.replace("ueberfluege.json", "") + ("en/" if lang == "en" else "") + "#sat-wetter"}
     return seite(titel, lang, inhalt, t, tiefe, kopf_meta(f'{t["titel"]}. {t["start_text"][:1].upper()}{t["start_text"][1:]}', OP, f"{OP}en/", lang),
-                 f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>")
+                 f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>\n" + news_js(tiefe),
+                 news_css(tiefe))
+
+
+def news_css(tiefe):
+    return f'<link rel="stylesheet" href="{w(tiefe)}news/news.css?v={NEWS_V["news.css"]}">\n'
+
+
+def news_js(tiefe):
+    return f'<script src="{w(tiefe)}news/news.js?v={NEWS_V["news.js"]}"></script>'
+
+
+def news_kachel(tiefe, lang):
+    """Startseite: neueste Meldung von NASA/ESA (news.js fuellt #news-start), Link auf /news/"""
+    return (f'<section class="news-start" aria-labelledby="h-news-start"><h2 id="h-news-start">'
+            + S_T(lang, "Neues von NASA und ESA", "Latest from NASA and ESA") + '</h2>'
+            f'<div id="news-start" aria-live="polite"></div><p style="font-size:.92rem;margin:.4rem 0 0">'
+            f'<a href="{geteilt(tiefe, lang, "news/")}">' + S_T(lang, "Alle Neuigkeiten →", "All news →")
+            + '</a></p></section>')
 
 
 def himmelseite(lang, jahre_bahnen, jahre_daten):

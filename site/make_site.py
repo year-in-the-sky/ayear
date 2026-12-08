@@ -1383,10 +1383,10 @@ def himmel_kachel(tiefe, lang, jahr):
     """Startseite: Hinweis auf die Himmelskarte mit Fotos (DSS) und Blick durchs Gerät, mit drei Beispielen"""
     h = geteilt(tiefe, lang, "himmel/")
     bild = "../" * tiefe + "himmel/dss/M042.jpg"
-    bsp = [(f"{h}?obj=M:42&durch=1&fov=1&geraet=v_stw_vf&t={jahr}-01-15T21:30",
-            S_T(lang, "Orionnebel durch das Sternwarten-Teleskop", "Orion Nebula through the observatory telescope")),
-           (f"{h}?t={jahr}-01-15T21:30&az=165&alt=35&foto=1",
-            S_T(lang, "Winterhimmel mit Milchstraße als Foto", "Winter sky with the Milky Way as a photo")),
+    bsp = [(f"{h}?t={jahr}-01-15T21:30&az=165&alt=35&foto=1",
+            S_T(lang, "Winterhimmel um Orion mit Milchstraße als Foto", "Winter sky around Orion with the Milky Way as a photo")),
+           (f"{h}?obj=M:51&durch=1&fov=1&geraet=v_stw_vf&t={jahr}-04-15T23:00",
+            S_T(lang, "Whirlpool-Galaxie M 51 durch das Sternwarten-Teleskop", "Whirlpool Galaxy M 51 through the observatory telescope")),
            (f"{h}?obj=M:31&durch=1&fov=1&geraet=v_tele&t={jahr}-10-15T22:00",
             S_T(lang, "Andromedagalaxie mit dem 300-mm-Teleobjektiv", "Andromeda Galaxy with a 300 mm telephoto lens"))]
     return (f'<section class="flaeche" aria-labelledby="h-himmelkarte" style="display:flex;gap:1rem;flex-wrap:wrap;'

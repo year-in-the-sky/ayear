@@ -1379,6 +1379,36 @@ def stichworte(ordner, y, lang):
     return " · ".join(tt)
 
 
+def himmel_kachel(tiefe, lang, jahr):
+    """Startseite: Hinweis auf die Himmelskarte mit Fotos (DSS) und Blick durchs Gerät, mit drei Beispielen"""
+    h = geteilt(tiefe, lang, "himmel/")
+    bild = "../" * tiefe + "himmel/dss/M042.jpg"
+    bsp = [(f"{h}?obj=M:42&durch=1&fov=1&geraet=v_stw_vf&t={jahr}-01-15T21:30",
+            S_T(lang, "Orionnebel durch das Sternwarten-Teleskop", "Orion Nebula through the observatory telescope")),
+           (f"{h}?t={jahr}-01-15T21:30&az=165&alt=35&foto=1",
+            S_T(lang, "Winterhimmel mit Milchstraße als Foto", "Winter sky with the Milky Way as a photo")),
+           (f"{h}?obj=M:31&durch=1&fov=1&geraet=v_tele&t={jahr}-10-15T22:00",
+            S_T(lang, "Andromedagalaxie mit dem 300-mm-Teleobjektiv", "Andromeda Galaxy with a 300 mm telephoto lens"))]
+    return (f'<section class="flaeche" aria-labelledby="h-himmelkarte" style="display:flex;gap:1rem;flex-wrap:wrap;'
+            f'align-items:flex-start;margin:1.2rem 0"><a href="{e_(bsp[0][0])}" style="flex:0 0 auto">'
+            f'<img src="{bild}" width="240" height="180" alt="'
+            + S_T(lang, "Orionnebel M 42, Foto des Digitized Sky Survey", "Orion Nebula M 42, Digitized Sky Survey photo")
+            + '" style="display:block;max-width:100%;height:auto;border-radius:6px"></a><div style="flex:1 1 16rem">'
+            f'<h2 id="h-himmelkarte" style="margin-top:0">' + S_T(lang, "Himmelskarte mit Fotos", "Sky map with photos")
+            + '</h2><p>' + S_T(lang,
+                               "Der Himmel für jeden Ort und jede Zeit, jetzt mit echten Himmelsfotos: als Hintergrund der "
+                               "Karte und im Blick durch Teleskop oder Kamera, gedreht wie bei azimutaler oder "
+                               "parallaktischer Montierung. Objekt anklicken, Gerät wählen, fertig.",
+                               "The sky for any place and time, now with real sky photos: as background of the map and "
+                               "in the view through a telescope or camera, rotated as with an alt-azimuth or equatorial "
+                               "mount. Click an object, choose an instrument, done.")
+            + '</p><ul style="margin:.4rem 0 0;padding-left:1.2rem">'
+            + "".join(f'<li><a href="{e_(u)}">{e_(x)}</a></li>' for u, x in bsp)
+            + '</ul><p class="leise" style="font-size:.8rem;margin:.4rem 0 0">'
+            + S_T(lang, "Fotos: DSS (STScI/NASA), Mellinger, über CDS Strasbourg", "Photos: DSS (STScI/NASA), Mellinger, via CDS Strasbourg")
+            + '</p></div></section>')
+
+
 def startseite(repo, lang, gebaut):
     """Startseite des aktuellen Orts; Ortswahl, sobald mehr als ein Ort gebaut ist"""
     t = T[lang]
@@ -1417,6 +1447,7 @@ def startseite(repo, lang, gebaut):
                         "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
                   "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
                   "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
+              + himmel_kachel(tiefe, lang, j0) +
               f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'

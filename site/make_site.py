@@ -93,7 +93,7 @@ T = {
                kml="KML (Google Earth, GIS)", andere="English", andere_url="en/",
                fuss="Gerechnet mit NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
                     "IMO. Alle Angaben ohne Gewähr.", osm=" Kartenhintergrund © OpenStreetMap-Mitwirkende.",
-               jahre="Jahre", start="Start", himmel="Himmel", sat="Satelliten", neues="Neues",
+               jahre="Jahre", start="Start", himmel="Himmel", sat="Satelliten", neues="Neues", sonne="Sonne",
                start_text="Himmelsereignisse für Norddeutschland und Regionen der Erde, gerechnet für die Sternwarte "
                           "der HAW Kiel. Zeiten in MEZ/MESZ.",
                zurueck="Alle Jahre", standort="Standort", impressum="Impressum und Lizenzen", code="Quellcode",
@@ -105,7 +105,7 @@ T = {
                kml="KML (Google Earth, GIS)", andere="Deutsch", andere_url="../",
                fuss="Computed with NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
                     "IMO. No warranty.", osm=" Map background © OpenStreetMap contributors.",
-               jahre="Years", start="Home", himmel="Sky", sat="Satellites", neues="News",
+               jahre="Years", start="Home", himmel="Sky", sat="Satellites", neues="News", sonne="Sun",
                start_text="Sky events for Northern Germany and regions of the Earth, computed for the observatory of "
                           "Kiel University of Applied Sciences. Times in CET/CEST.",
                zurueck="All years", standort="Site", impressum="Legal notice and licences", code="Source code",
@@ -183,8 +183,10 @@ QUELLEN = [
      "Bahndaten (OMM) der Satelliten für die Überflüge", "orbital data (OMM) of satellites for the passes",
      "frei mit Quellenangabe", "free with attribution"),
     ("NOAA Space Weather Prediction Center", "https://www.swpc.noaa.gov/",
-     "Polarlicht: Kp-Vorhersage für drei Tage, Kurzfristvorhersage OVATION; Sonnenwind (nur /sat/, im Browser jede Minute direkt von NOAA)",
-     "aurora: three-day Kp forecast, OVATION short-term forecast; solar wind (/sat/ only, fetched by the browser directly from NOAA every minute)",
+     "Polarlicht: Kp-Vorhersage für drei Tage, Kurzfristvorhersage OVATION; Sonnenwind (nur /sat/, im Browser jede Minute direkt von NOAA); "
+     "Fleckengruppen mit NOAA-Nummern und Relativzahl auf der Seite Sonne (solar_regions.json, im Browser direkt von NOAA)",
+     "aurora: three-day Kp forecast, OVATION short-term forecast; solar wind (/sat/ only, fetched by the browser directly from NOAA every minute); "
+     "sunspot groups with NOAA numbers and sunspot number on the Sun page (solar_regions.json, fetched by the browser directly from NOAA)",
      "NOAA, US-Regierungswerk (gemeinfrei)", "NOAA, US government work (public domain)"),
     ("GFZ Potsdam, Kp- und Hpo-Index", "https://kp.gfz.de/",
      "gemessene Kp-Werte zur Eichung der Polarlicht-Schätzung; Hp30/Hp60 alle 30 Minuten (nur /sat/)",
@@ -214,6 +216,22 @@ QUELLEN = [
      "Meldungen und Vorschaubilder auf der Seite Neues (im Browser direkt von esahubble.org)",
      "news items and preview images on the News page (fetched by the browser directly from esahubble.org)",
      "Bilder und Texte CC BY 4.0, Quelle ESA/Hubble", "images and texts CC BY 4.0, credit ESA/Hubble"),
+    ("NASA Solar Dynamics Observatory (SDO), HMI", "https://sdo.gsfc.nasa.gov/",
+     "Weißlichtbilder der Sonne (HMI-Intensitygram) auf der Seite Sonne, aktuell und je Tag der letzten Rotation "
+     "(im Browser direkt von sdo.gsfc.nasa.gov)",
+     "white-light images of the Sun (HMI intensitygram) on the Sun page, current and one per day of the last rotation "
+     "(fetched by the browser directly from sdo.gsfc.nasa.gov)",
+     "Courtesy of NASA/SDO and the HMI science team; frei mit Quellenangabe",
+     "Courtesy of NASA/SDO and the HMI science team; free with credit"),
+    ("SILSO, Royal Observatory of Belgium, Brüssel", "https://www.sidc.be/SILSO/",
+     "internationale Sonnenfleckenrelativzahl (Verweis; vorläufige Tageswerte EISN fürs geplante Tagesarchiv)",
+     "international sunspot number (link; provisional daily values EISN for the planned daily archive)",
+     "Source: WDC-SILSO, Royal Observatory of Belgium, Brussels; CC BY-NC 4.0",
+     "Source: WDC-SILSO, Royal Observatory of Belgium, Brussels; CC BY-NC 4.0"),
+    ("Jean Meeus, Astronomical Algorithms (2. Aufl. 1998)", "https://en.wikipedia.org/wiki/Jean_Meeus",
+     "Sonnenort, P, B₀, L₀ und Carrington-Rotation auf der Seite Sonne (im Browser gerechnet, geprüft gegen SunPy)",
+     "solar position, P, B₀, L₀ and Carrington rotation on the Sun page (computed in the browser, checked against SunPy)",
+     "Formeln, eigene Umsetzung (MIT)", "formulae, own implementation (MIT)"),
     ("ESA/Webb News", "https://esawebb.org/news/",
      "Meldungen und Vorschaubilder auf der Seite Neues (im Browser direkt von esawebb.org)",
      "news items and preview images on the News page (fetched by the browser directly from esawebb.org)",
@@ -259,14 +277,16 @@ def sat_url(tiefe, lang):
 
 
 def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None):
-    """Start · Jahre · Himmel · Satelliten · Neues · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
+    """Start · Jahre · Himmel · Satelliten · Neues · Sonne · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
     des Orts (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
     start = ort_start(tiefe, lang, op)
     himmel = "../" * tiefe + ("en/" if lang == "en" else "") + "himmel/"
     sat = sat_url(tiefe, lang)                   # eigene Project Page year-in-the-sky/sat (nicht im Bau)
     neues = "../" * tiefe + ("en/" if lang == "en" else "") + "news/"
+    sonne = "../" * tiefe + ("en/" if lang == "en" else "") + "sonne/"
     punkte = [("start", t["start"], start or "./"), ("jahre", t["jahre"], f"{start}#jahre"),
-              ("himmel", t["himmel"], himmel), ("sat", t["sat"], sat), ("neues", t["neues"], neues)]
+              ("himmel", t["himmel"], himmel), ("sat", t["sat"], sat), ("neues", t["neues"], neues),
+              ("sonne", t["sonne"], sonne)]
     a = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u in punkte)
     a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
           f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
@@ -1650,7 +1670,9 @@ def impressum(lang):
                 "/sat/ holt außerdem den Sonnenwind jede Minute direkt bei services.swpc.noaa.gov (NOAA, USA); "
                 "auch dieser Server sieht dabei die IP-Adresse. Beim Öffnen der Seite Neues lädt der Browser die "
                 "Meldungen und Vorschaubilder direkt von nasa.gov, esahubble.org und esawebb.org; diese Server "
-                "sehen dabei ebenfalls die IP-Adresse.</p>")
+                "sehen dabei ebenfalls die IP-Adresse. Die Seite Sonne lädt die Sonnenbilder direkt von "
+                "sdo.gsfc.nasa.gov und die Fleckengruppen von services.swpc.noaa.gov (beide NASA/NOAA, USA), "
+                "alle 15 Minuten neu; „Meinen Standort nutzen“ bleibt im Browser und wird nicht übertragen.</p>")
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
                 f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
@@ -1672,7 +1694,10 @@ def impressum(lang):
                 "server, sees your IP address. The /sat/ page also fetches the solar wind every minute directly from "
                 "services.swpc.noaa.gov (NOAA, USA); that server sees your IP address as well. When you open the "
                 "News page, your browser loads the news items and preview images directly from nasa.gov, "
-                "esahubble.org and esawebb.org; these servers see your IP address as well.</p>")
+                "esahubble.org and esawebb.org; these servers see your IP address as well. The Sun page loads the "
+                "solar images directly from sdo.gsfc.nasa.gov and the sunspot groups from services.swpc.noaa.gov "
+                "(both NASA/NOAA, USA), refreshed every 15 minutes; “Use my location” stays in the browser and is "
+                "not transmitted.</p>")
     andere = "../../impressum/" if lang == "en" else "../en/impressum/"
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(t["impressum"])}</h1>'
               f'</div></header><main class="text" id="inhalt">{text}</main>' + fusszeile(t, lang, tiefe))
@@ -1756,10 +1781,107 @@ def heuteseite(lang):
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
 
 
+SONNE_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
+           for n in ("sonne.js", "sonne.css", "sonne_ephem.js")}
+
+
+def sonnenseite(lang):
+    """/sonne/ und /en/sonne/: SDO/HMI-Weissbild mit P, B0, L0 (sonne_ephem.js), NOAA-Gruppen, Relativzahl, Archiv"""
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    andere = "../../sonne/" if lang == "en" else "../en/sonne/"
+    titel = S_T(lang, "Sonnenflecken verfolgen", "Tracking sunspots")
+    intro = S_T(lang, "Die Sonne von heute im Weißlicht, aufgenommen vom Solar Dynamics Observatory der NASA, mit den "
+                      "Fleckengruppen der NOAA und dem Gradnetz der Sonne. Die Ausrichtung lässt sich so drehen, wie "
+                      "die Sonne im eigenen Fernrohr erscheint.",
+                "Today's Sun in white light, taken by NASA's Solar Dynamics Observatory, with the NOAA sunspot "
+                "groups and the solar grid. The orientation can be turned to match the view in your own telescope.")
+    warnung = S_T(
+        lang, "<strong>Nie ungeschützt in die Sonne blicken.</strong> Weder mit bloßem Auge noch durch Fernglas, "
+              "Fernrohr oder Kamerasucher: schon ein kurzer Blick kann das Auge dauerhaft schädigen. Beobachten Sie "
+              "nur mit einem zertifizierten Sonnenfilter (Folie oder Glas nach ISO 12312-2 bzw. für Fernrohre "
+              "ausgewiesen), der fest <em>vor</em> dem Objektiv sitzt, unbeschädigt ist und nicht verrutschen kann, "
+              "oder per Projektion auf einen Schirm. Okular-Sonnenfilter, Rauchglas, Sonnenbrillen, CDs oder "
+              "belichteter Film schützen nicht. Sucherfernrohr abdecken, Kinder nie allein beobachten lassen.",
+        "<strong>Never look at the Sun without protection.</strong> Not with the naked eye, nor through binoculars, "
+        "a telescope or a camera viewfinder: even a brief look can damage the eye permanently. Observe only with a "
+        "certified solar filter (film or glass to ISO 12312-2 or made for telescopes) fixed securely <em>in front "
+        "of</em> the objective, undamaged and unable to slip, or by projection onto a screen. Eyepiece sun "
+        "filters, smoked glass, sunglasses, CDs or exposed film do not protect. Cover the finder scope, and never "
+        "let children observe unsupervised.")
+    erkl = S_T(lang, [
+        ("P (Positionswinkel)", "Winkel der Rotationsachse der Sonne gegen die Nordrichtung am Himmel, positiv nach "
+         "Osten; schwankt im Jahr zwischen −26° und +26°."),
+        ("B₀", "heliographische Breite der Scheibenmitte: um bis zu 7,25° sieht man mehr vom Nord- oder Südpol."),
+        ("L₀ und Carrington-Rotation", "Carrington-Länge des Zentralmeridians; sie nimmt um 13,2° am Tag ab. Eine "
+         "Rotation dauert von der Erde aus gesehen 27,28 Tage. Westlich der Mitte gilt L = L₀ + Abstand."),
+        ("Zenit oben", "So steht das Bild im Fernrohr auf einer azimutalen Montierung (Dobson, Fotostativ) oder "
+         "mit Filterbrille: oben ist der Zenit. Der parallaktische Winkel q dreht sich dabei im Lauf des Tages."),
+        ("Himmelsnord oben", "So steht das Bild auf einer parallaktisch ausgerichteten Montierung, Norden oben, "
+         "Osten links. Ohne Nachführung wandert die Sonne Richtung W aus dem Bild."),
+        ("Im Fernrohr", "Ein Linsen- oder Spiegelfernrohr ohne Zenitspiegel dreht das Bild um 180°; ein "
+         "Zenitspiegel macht es seitenverkehrt. Bei der Projektion hängt es davon ab, von welcher Seite man auf den "
+         "Schirm schaut. Am einfachsten: das Fernrohr kurz anhalten und beobachten, wohin die Sonne driftet (W)."),
+        ("Relativzahl", "Nach Rudolf Wolf R = 10·g + f (g Gruppen, f Einzelflecken), hier aus den Meldungen der "
+         "NOAA. Die internationale Relativzahl von SILSO wird mit Beobachternetz und Faktor bestimmt und weicht "
+         "etwas ab."),
+    ], [
+        ("P (position angle)", "angle of the solar rotation axis against celestial north, positive towards east; "
+         "varies over the year between −26° and +26°."),
+        ("B₀", "heliographic latitude of the disc centre: up to 7.25° more of the north or south pole is visible."),
+        ("L₀ and Carrington rotation", "Carrington longitude of the central meridian; it decreases by 13.2° per "
+         "day. One rotation, seen from Earth, takes 27.28 days. West of the centre, L = L₀ + distance."),
+        ("Zenith up", "the view through a telescope on an alt-az mount (Dobsonian, photo tripod) or with eclipse "
+         "glasses: the zenith is at the top. The parallactic angle q turns during the day."),
+        ("Celestial north up", "the view on a polar-aligned equatorial mount, north up, east left. Without "
+         "tracking the Sun drifts out of the field towards W."),
+        ("In the telescope", "a refractor or reflector without a star diagonal rotates the image by 180°; a "
+         "diagonal mirrors it. With projection it depends on which side of the screen you look at. Easiest: stop "
+         "the drive and watch where the Sun drifts (W)."),
+        ("Sunspot number", "after Rudolf Wolf R = 10·g + s (g groups, s individual spots), here from the NOAA "
+         "reports. The international sunspot number from SILSO uses a network of observers and a scale factor and "
+         "differs somewhat."),
+    ])
+    dl = "".join(f"<dt>{e_(a)}</dt><dd>{e_(b)}</dd>" for a, b in erkl)
+    quellen = S_T(
+        lang, 'Bilder: Courtesy of NASA/SDO and the HMI science team (<a href="https://sdo.gsfc.nasa.gov/">'
+              'sdo.gsfc.nasa.gov</a>). Fleckengruppen und Relativzahl: <a href="https://www.swpc.noaa.gov/">NOAA '
+              'Space Weather Prediction Center</a>. Internationale Relativzahl: <a href="https://www.sidc.be/SILSO/">'
+              'WDC-SILSO, Royal Observatory of Belgium, Brüssel</a>. P, B₀, L₀ nach Meeus, im Browser gerechnet. '
+              'Ohne Gewähr.',
+        'Images: Courtesy of NASA/SDO and the HMI science team (<a href="https://sdo.gsfc.nasa.gov/">'
+        'sdo.gsfc.nasa.gov</a>). Sunspot groups and number: <a href="https://www.swpc.noaa.gov/">NOAA Space Weather '
+        'Prediction Center</a>. International sunspot number: <a href="https://www.sidc.be/SILSO/">WDC-SILSO, Royal '
+        'Observatory of Belgium, Brussels</a>. P, B₀, L₀ after Meeus, computed in the browser. No warranty.')
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "sonne", andere, op="")}<h1>{e_(titel)}</h1>'
+              f'<p>{e_(intro)}</p></div></header><main id="inhalt">'
+              f'<div class="sonne-warnung" role="note">{warnung}</div>'
+              f'<div id="sonne" data-archiv="{w(tiefe)}sonne/archiv/"><noscript><p>'
+              + S_T(lang, "Bild und Daten werden mit JavaScript geladen. Direkt bei den Quellen: ",
+                    "Image and data are loaded with JavaScript. Directly at the sources: ")
+              + '<a href="https://sdo.gsfc.nasa.gov/data/">SDO</a>, '
+                '<a href="https://www.swpc.noaa.gov/products/solar-region-summary">NOAA SWPC</a>.</p></noscript></div>'
+              f'<h2>{S_T(lang, "Die letzte Rotation", "The last rotation")}</h2>'
+              f'<p class="leise">{S_T(lang, "Ein Bild je Tag um 0 Uhr UTC, das neueste zuerst. So sieht man, wie die Gruppen über die Scheibe wandern, wachsen und vergehen. Ein Klick öffnet das große Bild.", "One image per day at 0 h UTC, newest first: watch the groups cross the disc, grow and decay. A click opens the large image.")}</p>'
+              f'<div id="sonne-archiv"></div>'
+              f'<h2>{S_T(lang, "So liest man das Bild", "How to read the image")}</h2>'
+              f'<dl class="sonne-erkl">{dl}</dl>'
+              f'<p class="sonne-quellen">{quellen}</p></main>' + fusszeile(t, lang, tiefe))
+    meta = kopf_meta(S_T(lang, "Sonnenflecken verfolgen: aktuelles SDO-Weißlichtbild mit NOAA-Gruppen, P, B0, L0 "
+                               "und Ausrichtung fürs eigene Fernrohr.",
+                         "Tracking sunspots: current SDO white-light image with NOAA groups, P, B0, L0 and the "
+                         "orientation for your own telescope."), "sonne/", "en/sonne/", lang)
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}sonne/sonne.css?v={SONNE_V["sonne.css"]}">\n'
+    js = (f'<script src="{w(tiefe)}sonne/sonne_ephem.js?v={SONNE_V["sonne_ephem.js"]}"></script>\n'
+          f'<script src="{w(tiefe)}sonne/sonne.js?v={SONNE_V["sonne.js"]}"></script>')
+    return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+
+
 def sitemap(repo):
     """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     heute = dt.date.today().isoformat()
-    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/"), ("news/", "en/news/"), ("heute/", "en/heute/")]
+    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/"), ("news/", "en/news/"), ("heute/", "en/heute/"),
+             ("sonne/", "en/sonne/")]
     for o in ORTE:
         op = praefix(o)
         js = jahre_von(repo / op)
@@ -1965,6 +2087,11 @@ def main():
         shutil.copy2(HIER / n, repo / "heute" / n)
     for lang, ordner in (("de", repo / "heute"), ("en", repo / "en" / "heute")):
         schreibe_text(ordner / "index.html", heuteseite(lang))
+    (repo / "sonne").mkdir(exist_ok=True)
+    for n in ("sonne.js", "sonne.css", "sonne_ephem.js"):
+        shutil.copy2(HIER / n, repo / "sonne" / n)
+    for lang, ordner in (("de", repo / "sonne"), ("en", repo / "en" / "sonne")):
+        schreibe_text(ordner / "index.html", sonnenseite(lang))
     (repo / ".nojekyll").write_text("", encoding="utf-8")
     sitemap(repo)
     print(f"{ZIEL}: Ort {oid}, {len(dateien)} Dateien, {len(karten)} Karten, "

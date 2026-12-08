@@ -43,6 +43,11 @@ def main():
     m.setze_ort(o)
     for lang, ordner in (("de", ziel / "impressum"), ("en", ziel / "en" / "impressum")):
         m.schreibe_text(ordner / "index.html", m.impressum(lang))
+    (ziel / "heute").mkdir(parents=True, exist_ok=True)
+    for n in ("heute.js", "heute.css"):
+        shutil.copy2(m.HIER / n, ziel / "heute" / n)
+    for lang, ordner in (("de", ziel / "heute"), ("en", ziel / "en" / "heute")):
+        m.schreibe_text(ordner / "index.html", m.heuteseite(lang))
     print("gebaut:", sorted(str(p.relative_to(ziel)) for p in ziel.rglob("*") if p.is_file()))
 
 

@@ -1461,7 +1461,7 @@ def startseite(repo, lang, gebaut):
                         "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
                   "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
                   "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
-              + news_kachel(tiefe, lang) +
+              + heute_kachel(tiefe, lang) + news_kachel(tiefe, lang) +
               f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'
@@ -1477,6 +1477,24 @@ def startseite(repo, lang, gebaut):
     return seite(titel, lang, inhalt, t, tiefe, kopf_meta(f'{t["titel"]}. {t["start_text"][:1].upper()}{t["start_text"][1:]}', OP, f"{OP}en/", lang),
                  f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>\n" + news_js(tiefe),
                  news_css(tiefe))
+
+
+def heute_kachel(tiefe, lang):
+    """Startseite: die besten drei Ziele der Nacht (heute.js, nachgeladen nach dem Seitenaufbau), Link auf /heute/"""
+    hw = HIER.parent / "tools" / "himmel" / "web"
+    hjs = hashlib.md5((hw / "himmel.js").read_bytes()).hexdigest()[:8] if (hw / "himmel.js").exists() else "0"
+    cfg = {"wurzel": w(tiefe), "sprache": lang, "ort": ORT["id"], "ziel": geteilt(tiefe, lang, "heute/")}
+    lade = (f'{w(tiefe)}himmel/himmelansicht.js?v={hjs}', f'{w(tiefe)}heute/heute.js?v={HEUTE_V["heute.js"]}')
+    return (f'<link rel="stylesheet" href="{w(tiefe)}heute/heute.css?v={HEUTE_V["heute.css"]}">'
+            f'<section class="heute-kachel" id="lohnt" aria-labelledby="h-lohnt" hidden><h2 id="h-lohnt">'
+            + S_T(lang, "Heute Nacht lohnt sich", "Worth observing tonight")
+            + f' <small class="leise" style="font-weight:400;font-size:.85rem">'
+            + S_T(lang, "Dobson 200 mm, ab 25° Höhe", "200 mm Dobsonian, above 25°")
+            + '</small></h2><div id="lohnt-box" aria-live="polite"></div></section>'
+            f'<script>addEventListener("load", () => {{ const s = u => new Promise((ok, nein) => document.body.append('
+            f'Object.assign(document.createElement("script"), {{src: u, onload: ok, onerror: nein}}))); '
+            f's({json.dumps(lade[0])}).then(() => s({json.dumps(lade[1])})).then(() => Heute.kachel('
+            f'document.getElementById("lohnt-box"), {json.dumps(cfg, ensure_ascii=False)})).catch(() => {{}}); }});</script>')
 
 
 def news_css(tiefe):
@@ -1512,8 +1530,10 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
                   "Search a place (over 300 cities, observatories and dark-sky sites worldwide) or enter latitude and "
                   "longitude; the time is the local time there, including daylight saving. Drag to pan, Ctrl + scroll, "
                   "pinch or + / − to zoom, double click resets. The address holds place and time and can be shared.") + '</p>'
-              + S_T(lang, f'<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat_url(tiefe, lang)}">Satelliten</a></p>',
-                    f'<p>Bright satellite passes over the next days: <a href="{sat_url(tiefe, lang)}">Satellites</a></p>')
+              + S_T(lang, f'<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat_url(tiefe, lang)}">Satelliten</a>'
+                          f' · <a href="{geteilt(tiefe, lang, "heute/")}">Was lohnt sich heute Nacht?</a></p>',
+                    f'<p>Bright satellite passes over the next days: <a href="{sat_url(tiefe, lang)}">Satellites</a>'
+                    f' · <a href="{geteilt(tiefe, lang, "heute/")}">What’s worth observing tonight?</a></p>')
               + '</div></header>'
               f'<main id="inhalt"><div id="steuerung"></div><div id="himmel-box"><svg id="himmel" role="img" '
               f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
@@ -1695,10 +1715,51 @@ def newsseite(lang):
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
 
 
+HEUTE_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
+           for n in ("heute.js", "heute.css")}
+
+
+def heuteseite(lang):
+    """/heute/ und /en/heute/: Was lohnt sich heute Nacht? (heute.js rechnet im Browser mit himmelansicht.js)"""
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    andere = "../../heute/" if lang == "en" else "../en/heute/"
+    titel = S_T(lang, "Was lohnt sich heute Nacht?", "What's worth observing tonight?")
+    intro = S_T(lang, "Mond, Planeten, Messier-Objekte und helle Doppelsterne für die kommende Nacht, sortiert nach "
+                      "Zeitfenster in der Dunkelheit, Mond, Gerät und (für Kiel) Wolkenvorhersage. Ein Klick öffnet "
+                      "das Ziel zur besten Zeit in der Himmelskarte, mit dem Gesichtsfeld des Geräts.",
+                "The Moon, planets, Messier objects and bright double stars for the coming night, ranked by time "
+                "window in darkness, the Moon, your device and (for Kiel) the cloud forecast. A click opens the "
+                "target at its best time in the sky map, with the device's field of view.")
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(titel)}</h1>'
+              f'<p>{e_(intro)}</p></div></header><main id="inhalt"><div id="heute-app">'
+              f'<noscript><p>' + S_T(lang, "Die Liste wird im Browser mit JavaScript berechnet.",
+                                     "The list is computed in the browser with JavaScript.") + '</p></noscript>'
+              f'</div><p class="leise">' + S_T(
+                  lang, "Daten: Sonne, Mond, Planeten NAIF SPICE DE442; Messier-Objekte OpenNGC (CC BY-SA 4.0), "
+                        "Vorschaubilder DSS (STScI/NASA, CDS); Sterne Hipparcos; Wolken DWD ICON über Open-Meteo "
+                        "(CC BY 4.0). Ohne Gewähr.",
+                  "Data: Sun, Moon, planets NAIF SPICE DE442; Messier objects OpenNGC (CC BY-SA 4.0), previews "
+                  "DSS (STScI/NASA, CDS); stars Hipparcos; clouds DWD ICON via Open-Meteo (CC BY 4.0). "
+                  "No warranty.") + '</p></main>' + fusszeile(t, lang, tiefe))
+    hw = HIER.parent / "tools" / "himmel" / "web"
+    hjs = hashlib.md5((hw / "himmel.js").read_bytes()).hexdigest()[:8] if (hw / "himmel.js").exists() else "0"
+    meta = kopf_meta(S_T(lang, "Welche Himmelsobjekte lohnen sich heute Nacht? Mond, Planeten, Messier-Objekte und "
+                               "Doppelsterne mit bester Zeit, für Ort und Gerät.",
+                         "Which sky objects are worth observing tonight? Moon, planets, Messier objects and double "
+                         "stars with their best time, for your place and device."), "heute/", "en/heute/", lang)
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}heute/heute.css?v={HEUTE_V["heute.css"]}">\n'
+    js = (f'<script src="{w(tiefe)}himmel/himmelansicht.js?v={hjs}"></script>\n'
+          f'<script src="{w(tiefe)}heute/heute.js?v={HEUTE_V["heute.js"]}"></script>\n'
+          f'<script>Heute.seite(document.getElementById("heute-app"), {{wurzel: "{w(tiefe)}", sprache: "{lang}"}});'
+          f'</script>')
+    return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+
+
 def sitemap(repo):
     """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     heute = dt.date.today().isoformat()
-    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/"), ("news/", "en/news/")]
+    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/"), ("news/", "en/news/"), ("heute/", "en/heute/")]
     for o in ORTE:
         op = praefix(o)
         js = jahre_von(repo / op)
@@ -1899,6 +1960,11 @@ def main():
         shutil.copy2(HIER / n, repo / "news" / n)
     for lang, ordner in (("de", repo / "news"), ("en", repo / "en" / "news")):
         schreibe_text(ordner / "index.html", newsseite(lang))
+    (repo / "heute").mkdir(exist_ok=True)
+    for n in ("heute.js", "heute.css"):
+        shutil.copy2(HIER / n, repo / "heute" / n)
+    for lang, ordner in (("de", repo / "heute"), ("en", repo / "en" / "heute")):
+        schreibe_text(ordner / "index.html", heuteseite(lang))
     (repo / ".nojekyll").write_text("", encoding="utf-8")
     sitemap(repo)
     print(f"{ZIEL}: Ort {oid}, {len(dateien)} Dateien, {len(karten)} Karten, "

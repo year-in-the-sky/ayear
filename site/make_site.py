@@ -93,7 +93,7 @@ T = {
                kml="KML (Google Earth, GIS)", andere="English", andere_url="en/",
                fuss="Gerechnet mit NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
                     "IMO. Alle Angaben ohne Gewähr.", osm=" Kartenhintergrund © OpenStreetMap-Mitwirkende.",
-               jahre="Jahre", start="Start", himmel="Himmel", sat="Satelliten",
+               jahre="Jahre", start="Start", himmel="Himmel", sat="Satelliten", neues="Neues",
                start_text="Himmelsereignisse für Norddeutschland und Regionen der Erde, gerechnet für die Sternwarte "
                           "der HAW Kiel. Zeiten in MEZ/MESZ.",
                zurueck="Alle Jahre", standort="Standort", impressum="Impressum und Lizenzen", code="Quellcode",
@@ -105,7 +105,7 @@ T = {
                kml="KML (Google Earth, GIS)", andere="Deutsch", andere_url="../",
                fuss="Computed with NAIF SPICE (JPL DE442), JPL Horizons, Minor Planet Center, Hipparcos/Tycho-2, "
                     "IMO. No warranty.", osm=" Map background © OpenStreetMap contributors.",
-               jahre="Years", start="Home", himmel="Sky", sat="Satellites",
+               jahre="Years", start="Home", himmel="Sky", sat="Satellites", neues="News",
                start_text="Sky events for Northern Germany and regions of the Earth, computed for the observatory of "
                           "Kiel University of Applied Sciences. Times in CET/CEST.",
                zurueck="All years", standort="Site", impressum="Legal notice and licences", code="Source code",
@@ -205,6 +205,19 @@ QUELLEN = [
     ("GCC / MSYS2", "https://www.msys2.org/",
      "Übersetzen der C-Programme", "compiling the C programs", "GPL (nur Werkzeug, nicht im Ergebnis)",
      "GPL (build tool only, not part of the results)"),
+    ("NASA News", "https://www.nasa.gov/news/",
+     "Meldungen und Vorschaubilder auf der Seite Neues (im Browser direkt von nasa.gov)",
+     "news items and preview images on the News page (fetched by the browser directly from nasa.gov)",
+     "Bilder meist US-Regierungswerk (gemeinfrei), Quelle NASA; Texte englisch, mit Link zum Original",
+     "images mostly US government work (public domain), credit NASA; texts with link to the original"),
+    ("ESA/Hubble News", "https://esahubble.org/news/",
+     "Meldungen und Vorschaubilder auf der Seite Neues (im Browser direkt von esahubble.org)",
+     "news items and preview images on the News page (fetched by the browser directly from esahubble.org)",
+     "Bilder und Texte CC BY 4.0, Quelle ESA/Hubble", "images and texts CC BY 4.0, credit ESA/Hubble"),
+    ("ESA/Webb News", "https://esawebb.org/news/",
+     "Meldungen und Vorschaubilder auf der Seite Neues (im Browser direkt von esawebb.org)",
+     "news items and preview images on the News page (fetched by the browser directly from esawebb.org)",
+     "Bilder und Texte CC BY 4.0, Quelle ESA/Webb", "images and texts CC BY 4.0, credit ESA/Webb"),
 ]
 
 
@@ -246,13 +259,14 @@ def sat_url(tiefe, lang):
 
 
 def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None):
-    """Start · Jahre · Himmel · Satelliten · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix des Orts
-    (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
+    """Start · Jahre · Himmel · Satelliten · Neues · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
+    des Orts (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
     start = ort_start(tiefe, lang, op)
     himmel = "../" * tiefe + ("en/" if lang == "en" else "") + "himmel/"
     sat = sat_url(tiefe, lang)                   # eigene Project Page year-in-the-sky/sat (nicht im Bau)
+    neues = "../" * tiefe + ("en/" if lang == "en" else "") + "news/"
     punkte = [("start", t["start"], start or "./"), ("jahre", t["jahre"], f"{start}#jahre"),
-              ("himmel", t["himmel"], himmel), ("sat", t["sat"], sat)]
+              ("himmel", t["himmel"], himmel), ("sat", t["sat"], sat), ("neues", t["neues"], neues)]
     a = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u in punkte)
     a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
           f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
@@ -1594,7 +1608,9 @@ def impressum(lang):
                 "Sie liegt bei GitHub Pages. Erst wenn Sie eine Karte laden, werden Kartenkacheln von "
                 "tile.openstreetmap.org abgerufen, das dabei wie jeder Webserver die IP-Adresse sieht. Die Seite "
                 "/sat/ holt außerdem den Sonnenwind jede Minute direkt bei services.swpc.noaa.gov (NOAA, USA); "
-                "auch dieser Server sieht dabei die IP-Adresse.</p>")
+                "auch dieser Server sieht dabei die IP-Adresse. Beim Öffnen der Seite Neues lädt der Browser die "
+                "Meldungen und Vorschaubilder direkt von nasa.gov, esahubble.org und esawebb.org; diese Server "
+                "sehen dabei ebenfalls die IP-Adresse.</p>")
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
                 f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}, observatory.</p>"
@@ -1614,7 +1630,9 @@ def impressum(lang):
                 "before observing. This site sets no cookies and collects no data itself. It is hosted on GitHub "
                 "Pages. Only when you load a map are tiles fetched from tile.openstreetmap.org, which, like any web "
                 "server, sees your IP address. The /sat/ page also fetches the solar wind every minute directly from "
-                "services.swpc.noaa.gov (NOAA, USA); that server sees your IP address as well.</p>")
+                "services.swpc.noaa.gov (NOAA, USA); that server sees your IP address as well. When you open the "
+                "News page, your browser loads the news items and preview images directly from nasa.gov, "
+                "esahubble.org and esawebb.org; these servers see your IP address as well.</p>")
     andere = "../../impressum/" if lang == "en" else "../en/impressum/"
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(t["impressum"])}</h1>'
               f'</div></header><main class="text" id="inhalt">{text}</main>' + fusszeile(t, lang, tiefe))
@@ -1624,10 +1642,43 @@ def impressum(lang):
     return seite(f'{t["impressum"]} | Year in the Sky', lang, inhalt, t, tiefe, meta)
 
 
+NEWS_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
+          for n in ("news.js", "news.css")}
+NEWS_QUELLEN = [("NASA", "https://www.nasa.gov/news/"), ("ESA/Hubble", "https://esahubble.org/news/"),
+                ("ESA/Webb", "https://esawebb.org/news/")]
+
+
+def newsseite(lang):
+    """/news/ und /en/news/: Meldungen von NASA, ESA/Hubble, ESA/Webb; holt site/news.js direkt im Browser (CORS)"""
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    andere = "../../news/" if lang == "en" else "../en/news/"
+    links = ", ".join(f'<a href="{u}">{n}</a>' for n, u in NEWS_QUELLEN)
+    titel = S_T(lang, "Neues aus Astronomie und Raumfahrt", "News from astronomy and spaceflight")
+    intro = S_T(lang, "Aktuelle Meldungen von NASA, ESA/Hubble und ESA/Webb. Die Meldungen sind englischsprachig "
+                      "und kommen direkt von den Quellen; ein Klick öffnet den Originalartikel.",
+                "Current news from NASA, ESA/Hubble and ESA/Webb, loaded directly from the sources; a click opens "
+                "the original article.")
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "neues", andere, op="")}<h1>{e_(titel)}</h1>'
+              f'</div></header><main id="inhalt"><p class="news-intro">{e_(intro)}</p>'
+              f'<div id="news" class="news" aria-live="polite"><noscript><p>'
+              + S_T(lang, "Die Meldungen werden mit JavaScript geladen. Direkt bei den Quellen: ",
+                    "The news is loaded with JavaScript. Directly at the sources: ") + links + '.</p></noscript></div>'
+              f'<p class="news-quellen">{S_T(lang, "Quellen", "Sources")}: {links}. '
+              + S_T(lang, "Bilder von NASA meist gemeinfrei; ESA/Hubble und ESA/Webb unter CC BY 4.0.",
+                    "NASA images mostly public domain; ESA/Hubble and ESA/Webb under CC BY 4.0.")
+              + '</p></main>' + fusszeile(t, lang, tiefe))
+    meta = kopf_meta(S_T(lang, "Aktuelle Meldungen aus Astronomie und Raumfahrt von NASA und ESA.",
+                         "Current astronomy and spaceflight news from NASA and ESA."), "news/", "en/news/", lang)
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}news/news.css?v={NEWS_V["news.css"]}">\n'
+    js = f'<script src="{w(tiefe)}news/news.js?v={NEWS_V["news.js"]}"></script>'
+    return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+
+
 def sitemap(repo):
     """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     heute = dt.date.today().isoformat()
-    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/")]
+    paare = [("impressum/", "en/impressum/"), ("himmel/", "en/himmel/"), ("news/", "en/news/")]
     for o in ORTE:
         op = praefix(o)
         js = jahre_von(repo / op)
@@ -1823,6 +1874,11 @@ def main():
     setze_ort(o)
     for lang, ordner in (("de", repo / "impressum"), ("en", repo / "en" / "impressum")):
         schreibe_text(ordner / "index.html", impressum(lang))
+    (repo / "news").mkdir(exist_ok=True)
+    for n in ("news.js", "news.css"):
+        shutil.copy2(HIER / n, repo / "news" / n)
+    for lang, ordner in (("de", repo / "news"), ("en", repo / "en" / "news")):
+        schreibe_text(ordner / "index.html", newsseite(lang))
     (repo / ".nojekyll").write_text("", encoding="utf-8")
     sitemap(repo)
     print(f"{ZIEL}: Ort {oid}, {len(dateien)} Dateien, {len(karten)} Karten, "

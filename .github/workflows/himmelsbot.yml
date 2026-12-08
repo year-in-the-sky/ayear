@@ -1,8 +1,9 @@
-# Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon (tools/social/himmelsbot.py).
+# Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon und Bluesky (tools/social/himmelsbot.py).
 # Taeglich 06:15 UTC (07:15 bzw. 08:15 Uhr in Kiel). Das Skript entscheidet selbst,
 # ob etwas faellig ist (montags Wochenueberblick, am Vortag von Hoehepunkten ein Hinweis).
-# Benoetigt: Repository-Variable MASTODON_INSTANZ und Secret MASTODON_TOKEN.
-# Solange die Variable fehlt, laeuft der Bot nur als Probe und postet nichts.
+# Mastodon: Variable MASTODON_INSTANZ, Secret MASTODON_TOKEN.
+# Bluesky:  Variable BLUESKY_HANDLE, Secret BLUESKY_APP_PASSWORT.
+# Gepostet wird nur auf Plattformen mit gesetzten Zugangsdaten; ohne jede laeuft er als Probe.
 name: himmelsbot
 
 on:
@@ -34,7 +35,9 @@ jobs:
         env:
           MASTODON_INSTANZ: ${{ vars.MASTODON_INSTANZ }}
           MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
-          PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.probe || vars.MASTODON_INSTANZ == '' }}
+          BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORT: ${{ secrets.BLUESKY_APP_PASSWORT }}
+          PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.probe || (vars.MASTODON_INSTANZ == '' && vars.BLUESKY_HANDLE == '') }}
           DATUM: ${{ inputs.datum }}
         run: |
           args=""

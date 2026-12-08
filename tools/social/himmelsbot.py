@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon.
+"""Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon und Bluesky.
 
 Liest die veroeffentlichten Ereignisdaten der Seite (…/<Jahr>/daten/ereignisse_<ort>_<Jahr>.json)
 und postet
   - montags einen Wochenueberblick „Diese Woche am Himmel“,
   - am Vortag eines Hoehepunkts einen eigenen Hinweis.
-Ohne Zustand: was gepostet wird, folgt allein aus dem Datum. Ein Idempotency-Key verhindert
-Doppelposts, wenn derselbe Lauf wiederholt wird.
+Ohne Zustand: was gepostet wird, folgt allein aus dem Datum. Doppelposts bei wiederholtem Lauf
+verhindern ein Idempotency-Key (Mastodon) bzw. ein fester Record-Schluessel (Bluesky).
+Jede Plattform ist aktiv, sobald ihre Umgebungsvariablen gesetzt sind.
 
-Umgebung:
-  MASTODON_INSTANZ  z. B. https://astrodon.social
-  MASTODON_TOKEN    Zugriffstoken mit Recht write:statuses (nur als Secret, nie ins Repo)
+Umgebung (Zugangsdaten nur als Secret, nie ins Repo):
+  MASTODON_INSTANZ      z. B. https://academiccloud.social
+  MASTODON_TOKEN        Zugriffstoken mit Recht write:statuses
+  BLUESKY_HANDLE        z. B. yearinthesky.bsky.social
+  BLUESKY_APP_PASSWORT  App-Passwort (nicht das Kontopasswort)
 
 Aufruf:
   himmelsbot.py                     heute (Europe/Berlin), postet
@@ -24,17 +27,18 @@ from zoneinfo import ZoneInfo
 
 SEITE = "https://year-in-the-sky.github.io"
 TZ = ZoneInfo("Europe/Berlin")
-MAX_ZEICHEN = 500
-LINK_ZEICHEN = 23          # Mastodon zaehlt jeden Link als 23 Zeichen
-TAGS = "#Astronomie #Sternenhimmel #Kiel"
+# je Plattform: Zeichengrenze, Laenge eines Links (None = volle Laenge), Eintraege im Wochenpost, Hashtags
+PLATTFORM = {
+    "mastodon": dict(max=500, link=23, woche_max=6, tags="#Astronomie #Sternenhimmel #Kiel"),
+    "bluesky": dict(max=300, link=None, woche_max=4, tags="#Astronomie #Kiel"),
+}
 WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
          "Oktober", "November", "Dezember"]
 # Hoehepunkt: von der Seite als solcher markiert, oder hoher Rang, oder seltene Art
 RANG_HOEHEPUNKT = 0.5
 RANG_ART = {"fin": 0.3, "kom": 0.3, "met": 0.35}   # niedrigere Schwelle fuer seltene Arten
-# Wochenueberblick: hoechstens so viele Eintraege, nur ab diesem Rang
-WOCHE_MAX = 6
+# Wochenueberblick: nur ab diesem Rang
 RANG_WOCHE = 0.08
 JE_TYP = {"trab": 1, "bed": 2}   # Jupitermonde und Sternbedeckungen sonst uebermaechtig
 
@@ -90,8 +94,10 @@ def ereignisse(ort, von, bis):
     return sorted(out, key=lambda e: e["_t"])
 
 
-def laenge(text):
-    return len(re.sub(r"https?://\S+", "x" * LINK_ZEICHEN, text))
+def laenge(text, pf):
+    """Zeichen, wie die Plattform zaehlt"""
+    k = PLATTFORM[pf]["link"]
+    return len(re.sub(r"https?://\S+", "x" * k, text)) if k else len(text)
 
 
 def kuerze(satz, frei):
@@ -107,18 +113,19 @@ def zeit_kurz(t):
     return f"{WOCHENTAG[t.weekday()]} {t:%H:%M}"
 
 
-def post_hoehepunkt(e):
-    t = e["_t"]
+def post_hoehepunkt(e, pf):
+    t, P = e["_t"], PLATTFORM[pf]
     kopf = f"Morgen am Himmel über Kiel, {WOCHENTAG[t.weekday()]} {t.day}. {MONAT[t.month - 1]}, {t:%H:%M} Uhr:\n{e['titel_de']}"
-    fuss = f"\n\n{e['_link']}\n{TAGS}"
-    frei = MAX_ZEICHEN - laenge(kopf + fuss) - 2
+    fuss = f"\n\n{e['_link']}\n{P['tags']}"
+    frei = P["max"] - laenge(kopf + fuss, pf) - 2
     text = e.get("text_de", "")
     if e.get("hinweis_de"):
         text = f"{text} {e['hinweis_de']}".strip()
     return kopf + ("\n\n" + kuerze(text, frei) if text and frei > 40 else "") + fuss
 
 
-def post_woche(montag, liste):
+def post_woche(montag, liste, pf):
+    P = PLATTFORM[pf]
     sonntag = montag + dt.timedelta(days=6)
     if montag.month == sonntag.month:
         spanne = f"{montag.day}.–{sonntag.day}. {MONAT[sonntag.month - 1]}"
@@ -126,59 +133,129 @@ def post_woche(montag, liste):
         spanne = f"{montag.day}. {MONAT[montag.month - 1]} – {sonntag.day}. {MONAT[sonntag.month - 1]}"
     kopf = f"Diese Woche am Himmel über Kiel ({spanne}):\n"
     jahr = sonntag.year if sonntag.year != montag.year and sonntag.day >= 4 else montag.year
-    fuss = f"\nAlle Ereignisse: {SEITE}/{jahr}/\n{TAGS}"
+    fuss = f"\nAlle Ereignisse: {SEITE}/{jahr}/\n{P['tags']}"
     kandidaten = sorted((e for e in liste if (e.get("rang", 0) >= RANG_WOCHE or e["_hp"])
                          and not (e.get("typ") == "bed" and (e.get("mag") or 0) > 6.5)),
                         key=lambda e: (not e["_hp"], -e.get("rang", 0)))
     wahl, je_typ = [], {}
     for e in kandidaten:          # Abwechslung: je Art hoechstens JE_TYP Eintraege
-        if len(wahl) >= WOCHE_MAX:
+        if len(wahl) >= P["woche_max"]:
             break
         if je_typ.get(e["typ"], 0) >= JE_TYP.get(e["typ"], 2) and not e["_hp"]:
             continue
         je_typ[e["typ"]] = je_typ.get(e["typ"], 0) + 1
         wahl.append(e)
-    wahl.sort(key=lambda e: e["_t"])
     zeilen = []
-    for e in wahl:
+    for e in sorted(wahl, key=lambda e: e["_t"]):
         z = f"• {zeit_kurz(e['_t'])} {e['titel_de']}"
-        if laenge(kopf + "\n".join(zeilen + [z]) + fuss) > MAX_ZEICHEN:
-            break
+        if laenge(kopf + "\n".join(zeilen + [z]) + "\n" + fuss, pf) > P["max"]:
+            continue
         zeilen.append(z)
     if not zeilen:
         return None
     return kopf + "\n".join(zeilen) + "\n" + fuss
 
 
-def posts_fuer(tag, ort="kiel"):
+def posts_fuer(tag, pf, ort="kiel"):
     """(schluessel, text) aller Posts, die an diesem Tag faellig sind"""
     out = []
     morgen = tag + dt.timedelta(days=1)
     for e in ereignisse(ort, morgen, morgen):
         if e["_hp"]:
-            out.append((f"hp-{ort}-{e['id']}", post_hoehepunkt(e)))
+            out.append((f"hp-{ort}-{morgen:%Y-%m-%d}-{e['id']}", post_hoehepunkt(e, pf)))
     if tag.weekday() == 0:
-        p = post_woche(tag, ereignisse(ort, tag, tag + dt.timedelta(days=6)))
+        p = post_woche(tag, ereignisse(ort, tag, tag + dt.timedelta(days=6)), pf)
         if p:
             out.append((f"woche-{ort}-{tag:%Y-%m-%d}", p))
     return out
 
 
-def poste(text, schluessel):
-    instanz = os.environ["MASTODON_INSTANZ"].rstrip("/")
-    token = os.environ["MASTODON_TOKEN"]
-    daten = urllib.parse.urlencode({"status": text, "visibility": "public", "language": "de"}).encode()
-    req = urllib.request.Request(f"{instanz}/api/v1/statuses", data=daten, method="POST", headers={
-        "Authorization": f"Bearer {token}", "Idempotency-Key": schluessel,
-        "User-Agent": "year-in-the-sky-himmelsbot"})
+def anfrage(url, daten=None, kopf=None, json_daten=None):
+    kopf = dict(kopf or {}, **{"User-Agent": "year-in-the-sky-himmelsbot"})
+    if json_daten is not None:
+        daten = json.dumps(json_daten).encode()
+        kopf["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=daten, method="POST" if daten else "GET", headers=kopf)
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r).get("url")
+        return json.load(r)
+
+
+# ---- Mastodon ----
+def poste_mastodon(text, schluessel):
+    instanz = os.environ["MASTODON_INSTANZ"].rstrip("/")
+    daten = urllib.parse.urlencode({"status": text, "visibility": "public", "language": "de"}).encode()
+    r = anfrage(f"{instanz}/api/v1/statuses", daten, {
+        "Authorization": f"Bearer {os.environ['MASTODON_TOKEN']}", "Idempotency-Key": schluessel})
+    return r.get("url")
+
+
+# ---- Bluesky ----
+BSKY = "https://bsky.social/xrpc"
+_B32 = "234567abcdefghijklmnopqrstuvwxyz"
+_bsky_sitzung = None
+
+
+def tid(schluessel):
+    """fester Record-Schluessel (TID) aus dem Post-Schluessel: gleicher Post -> gleiche TID,
+    ein zweiter Versuch scheitert dann am vorhandenen Record statt doppelt zu posten"""
+    m = re.search(r"(\d{4}-\d{2}-\d{2})", schluessel)
+    import hashlib
+    h = int(hashlib.sha256(schluessel.encode()).hexdigest(), 16)
+    basis = dt.datetime.fromisoformat(m.group(1)) if m else dt.datetime(2026, 1, 1)
+    us = int(basis.replace(tzinfo=dt.timezone.utc).timestamp() * 1e6) + h % 86_400_000_000
+    n = (us << 10) | (h >> 64) % 1024
+    return "".join(_B32[(n >> (5 * i)) & 31] for i in range(12, -1, -1))
+
+
+def facetten(text):
+    """Links und Hashtags als anklickbare Facetten (Byte-Positionen in UTF-8)"""
+    out = []
+    for m in re.finditer(r"https?://\S+|#\w+", text):
+        a = len(text[:m.start()].encode())
+        b = a + len(m.group().encode())
+        if m.group().startswith("#"):
+            f = {"$type": "app.bsky.richtext.facet#tag", "tag": m.group()[1:]}
+        else:
+            f = {"$type": "app.bsky.richtext.facet#link", "uri": m.group()}
+        out.append({"index": {"byteStart": a, "byteEnd": b}, "features": [f]})
+    return out
+
+
+def poste_bluesky(text, schluessel):
+    global _bsky_sitzung
+    if _bsky_sitzung is None:
+        _bsky_sitzung = anfrage(f"{BSKY}/com.atproto.server.createSession", json_daten={
+            "identifier": os.environ["BLUESKY_HANDLE"], "password": os.environ["BLUESKY_APP_PASSWORT"]})
+    s = _bsky_sitzung
+    link = next(iter(re.findall(r"https?://\S+", text)), None)
+    post = {"$type": "app.bsky.feed.post", "text": text, "langs": ["de"], "facets": facetten(text),
+            "createdAt": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")}
+    if link:
+        post["embed"] = {"$type": "app.bsky.embed.external", "external": {
+            "uri": link, "title": "Year in the Sky – Himmelsjahr Norddeutschland",
+            "description": "Himmelsereignisse 2026–2040 für Kiel und Norddeutschland"}}
+    try:
+        r = anfrage(f"{BSKY}/com.atproto.repo.createRecord", kopf={"Authorization": f"Bearer {s['accessJwt']}"},
+                    json_daten={"repo": s["did"], "collection": "app.bsky.feed.post", "rkey": tid(schluessel),
+                                "record": post})
+    except urllib.error.HTTPError as f:
+        rumpf = f.read().decode(errors="replace")
+        if f.code == 400 and "already exists" in rumpf.lower():
+            return "schon vorhanden"
+        raise SystemExit(f"Bluesky {f.code}: {rumpf}")
+    return r.get("uri")
+
+
+POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
+          "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky)}
 
 
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--probe", action="store_true", help="nur anzeigen, nichts posten")
     a.add_argument("--datum", help="Tag JJJJ-MM-TT (Standard: heute in Berlin)")
+    a.add_argument("--plattform", choices=list(PLATTFORM), action="append",
+                   help="nur diese Plattform(en); Standard: alle mit gesetzten Zugangsdaten (Probe: alle)")
     a.add_argument("--von"), a.add_argument("--bis")
     x = a.parse_args()
     if x.von:
@@ -188,15 +265,19 @@ def main():
         tage = [dt.date.fromisoformat(x.datum) if x.datum else dt.datetime.now(TZ).date()]
     if len(tage) > 1 and not x.probe:
         sys.exit("--von/--bis nur mit --probe")
+    plattformen = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
+    if not plattformen:
+        print("keine Plattform mit Zugangsdaten, nichts zu tun")
     n = 0
-    for tag in tage:
-        for schluessel, text in posts_fuer(tag):
-            n += 1
-            print(f"=== {tag} {schluessel} ({laenge(text)} Zeichen)\n{text}\n")
-            if laenge(text) > MAX_ZEICHEN:
-                sys.exit(f"zu lang: {schluessel}")
-            if not x.probe:
-                print("gepostet:", poste(text, schluessel))
+    for pf in plattformen:
+        for tag in tage:
+            for schluessel, text in posts_fuer(tag, pf):
+                n += 1
+                print(f"=== {pf} {tag} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}\n")
+                if laenge(text, pf) > PLATTFORM[pf]["max"]:
+                    sys.exit(f"zu lang: {pf} {schluessel}")
+                if not x.probe:
+                    print("gepostet:", POSTER[pf][1](text, schluessel))
     print(f"{n} Posts" + (" (Probe, nichts gepostet)" if x.probe else ""))
 
 

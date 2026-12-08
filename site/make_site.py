@@ -2411,11 +2411,15 @@ def quellenmonitor(lang, tiefe):
     text = S_T(lang, "Ein Monitor auf dem Server, der auch /sat/ rechnet, fragt alle 30 Minuten jede externe "
                      "Datenquelle einmal leicht an und hält Antwort, Antwortzeit, Lesbarkeit und das Alter der Daten "
                      "fest. Grün: liefert. Gelb: langsam, Daten älter als üblich oder Alter unklar. Rot: keine "
-                     "Antwort, Fehlercode oder unlesbare Daten.",
+                     "Antwort, Fehlercode oder unlesbare Daten. Solange kein aktueller Server-Stand vorliegt, prüft Ihr "
+                     "Browser die Quellen, die diese Seite im Browser lädt, beim Öffnen selbst; das prüft nur, ob die "
+                     "Quelle antwortet und wann sie zuletzt geändert wurde, nicht die Daten selbst.",
                "A monitor on the server that also computes /sat/ sends one lightweight request to every external "
                "data source every 30 minutes and records the response, response time, whether the data can be "
                "read, and how old the data are. Green: responding. Yellow: slow, stale data or age unclear. "
-               "Red: no answer, an error code or unreadable data.")
+               "Red: no answer, an error code or unreadable data. As long as there is no current server status, your "
+               "browser checks the sources this site loads in the browser itself when you open this page; this only "
+               "checks whether the source answers and when it was last updated, not the data themselves.")
     lade = S_T(lang, "Stand wird geladen …", "Loading status …")
     return (f'<h2 id="erreichbarkeit">{kopf}</h2><p>{text}</p>'
             f'<div id="quellenmonitor" data-quelle="{w(tiefe)}sat/quellen-status.json" '
@@ -2462,7 +2466,10 @@ def impressum(lang):
                 "Meldungen und Vorschaubilder direkt von nasa.gov, esahubble.org und esawebb.org; diese Server "
                 "sehen dabei ebenfalls die IP-Adresse. Die Seite Sonne lädt die Sonnenbilder direkt von "
                 "sdo.gsfc.nasa.gov und die Fleckengruppen von services.swpc.noaa.gov (beide NASA/NOAA, USA), "
-                "alle 15 Minuten neu; „Meinen Standort nutzen“ bleibt im Browser und wird nicht übertragen.</p>")
+                "alle 15 Minuten neu; „Meinen Standort nutzen“ bleibt im Browser und wird nicht übertragen. Solange "
+                "der Server-Monitor keinen aktuellen Stand liefert, prüft der Browser beim Öffnen dieses Impressums "
+                "die oben als „dieser Seite (im Browser)“ markierten Quellen mit je einer kleinen Anfrage; auch "
+                "diese Server sehen dabei die IP-Adresse.</p>")
     else:
         text = (f"<h2>Legal notice</h2><p>Year in the Sky is a private, non-commercial project for amateur "
                 f"astronomers.</p><p>Responsible: Prof. Thomas Rinder, {haw}.</p>"
@@ -2487,7 +2494,9 @@ def impressum(lang):
                 "esahubble.org and esawebb.org; these servers see your IP address as well. The Sun page loads the "
                 "solar images directly from sdo.gsfc.nasa.gov and the sunspot groups from services.swpc.noaa.gov "
                 "(both NASA/NOAA, USA), refreshed every 15 minutes; “Use my location” stays in the browser and is "
-                "not transmitted.</p>")
+                "not transmitted. As long as the server monitor has no current status, opening this legal notice "
+                "makes your browser send one small request to each source marked “this site (in your browser)” "
+                "above; these servers see your IP address as well.</p>")
     andere = "../../impressum/" if lang == "en" else "../en/impressum/"
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(t["impressum"])}</h1>'
               f'</div></header><main class="text" id="inhalt">{text}</main>' + fusszeile(t, lang, tiefe))

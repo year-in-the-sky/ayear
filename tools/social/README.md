@@ -3,9 +3,9 @@
 `himmelsbot.py` postet Ereignisse von Year in the Sky:
 
 - montags „Diese Woche am Himmel über Kiel“: auf Mastodon bis zu 6 Ereignisse, auf Bluesky bis zu 4 (300 Zeichen). Je Art begrenzt: Jupitermonde 1, Sternbedeckungen 2, nur bis 6,5 mag. Kleinplaneten-Bedeckungen fallen weg.
-- am Vortag eines Höhepunkts ein eigener Post mit Text und Link. Höhepunkte sind die Höhepunkte der Seite, alles mit Rang ≥ 0,5, Finsternisse und Kometen ab 0,3, Meteorströme ab 0,35.
+- morgens vor dem besten Beobachtungsfenster eines Höhepunkts ein eigener Post mit Text und Link: „Heute Nacht (13./14. Dezember), am besten gegen 02:20 Uhr“, „Heute Abend, 21:00 Uhr“ oder „Morgen, … Uhr“. Grundlage ist `beste_zeit` bzw. `hoehe_zeit`. Weicht der nominelle Zeitpunkt um mehr als 45 Minuten ab, steht er in Klammern dahinter („rechnerisches Maximum: …“). Der Wochenpost nennt ebenfalls die beste Zeit und lässt weg, was vor Montag 08:00 Uhr liegt. Höhepunkte sind die Höhepunkte der Seite, alles mit Rang ≥ 0,5, Finsternisse und Kometen ab 0,3, Meteorströme ab 0,35.
 
-2027 sind das je Plattform 50 Wochenposts und 16 Höhepunkte, also gut einer pro Woche.
+Von Dezember 2026 bis Ende 2027 sind das je Plattform 72 Posts, also gut einer pro Woche.
 
 Datenquelle ist die veröffentlichte Seite (`/<Jahr>/daten/ereignisse_kiel_<Jahr>.json`). Das Skript hat keinen Zustand. Doppelposts bei einem wiederholten Lauf verhindern ein `Idempotency-Key` (Mastodon) und ein fester Record-Schlüssel (Bluesky). Auf Bluesky sind Links und Hashtags als Facetten anklickbar, dazu kommt eine Linkkarte.
 

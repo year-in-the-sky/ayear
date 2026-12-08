@@ -4,7 +4,8 @@
 Liest die veroeffentlichten Ereignisdaten der Seite (…/<Jahr>/daten/ereignisse_<ort>_<Jahr>.json)
 und postet
   - montags einen Wochenueberblick „Diese Woche am Himmel“,
-  - am Vortag eines Hoehepunkts einen eigenen Hinweis.
+  - morgens vor dem Beobachtungsfenster eines Hoehepunkts einen eigenen Hinweis
+    („Heute Nacht …“, „Heute Abend …“, „Morgen …“; Grundlage ist die beste Beobachtungszeit).
 Ohne Zustand: was gepostet wird, folgt allein aus dem Datum. Doppelposts bei wiederholtem Lauf
 verhindern ein Idempotency-Key (Mastodon) bzw. ein fester Record-Schluessel (Bluesky).
 Jede Plattform ist aktiv, sobald ihre Umgebungsvariablen gesetzt sind.
@@ -72,8 +73,35 @@ def ortszeit(e):
     return None
 
 
+def lokal(text):
+    return dt.datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(TZ)
+
+
+def beobachtung(e):
+    """beste Beobachtungszeit: beste_zeit bzw. hoechster Stand, sonst der nominelle Zeitpunkt"""
+    for k in ("beste_zeit", "hoehe_zeit"):
+        if isinstance(e.get(k), str) and "T" in e[k]:
+            return lokal(e[k])
+    return ortszeit(e)
+
+
+def fenster(e):
+    """(Art, Tag des Posts): Posts erscheinen morgens am Tag vor dem Beobachtungsfenster.
+    nacht  = Fenster in der kommenden Nacht (nach Mitternacht oder laut Feld 'nacht'),
+    abend  = heute Abend ab 18 Uhr, tag = morgen tagsueber oder frueh morgens"""
+    b = e["_b"]
+    if e.get("nacht"):
+        n = dt.date.fromisoformat(e["nacht"])
+        return ("abend" if b.date() == n and b.hour >= 18 else "nacht"), n
+    if b.hour >= 18:
+        return "abend", b.date()
+    if b.hour < 6:
+        return "nacht", b.date() - dt.timedelta(days=1)
+    return "tag", b.date() - dt.timedelta(days=1)
+
+
 def ereignisse(ort, von, bis):
-    """alle sichtbaren Ereignisse mit lokalem Datum in [von, bis]"""
+    """alle sichtbaren Ereignisse, deren beste Beobachtungszeit (lokal) in [von, bis] liegt"""
     out = []
     for jahr in range(von.year, bis.year + 1):
         d, pfad = lade_jahr(ort, jahr)
@@ -85,13 +113,13 @@ def ereignisse(ort, von, bis):
                 continue
             if (e.get("typ") == "bed" and e.get("art") != "mond") or (e.get("typ") == "klp" and e.get("art") == "bedeckung"):
                 continue          # Kleinplaneten-Bedeckungen: fuer die Allgemeinheit zu speziell
-            t = ortszeit(e)
-            if t is None or not (von <= t.date() <= bis):
+            t, b = ortszeit(e), beobachtung(e)
+            if t is None or not (von <= b.date() <= bis):
                 continue
-            e = dict(e, _t=t, _link=f"{SEITE}{pfad}#e-{e['id']}",
+            e = dict(e, _t=t, _b=b, _link=f"{SEITE}{pfad}#e-{e['id']}",
                      _hp=e["id"] in hp or e.get("rang", 0) >= RANG_ART.get(e.get("typ"), RANG_HOEHEPUNKT))
             out.append(e)
-    return sorted(out, key=lambda e: e["_t"])
+    return sorted(out, key=lambda e: e["_b"])
 
 
 def laenge(text, pf):
@@ -113,9 +141,30 @@ def zeit_kurz(t):
     return f"{WOCHENTAG[t.weekday()]} {t:%H:%M}"
 
 
+def nominell(e):
+    """Nebeninfo zum nominellen Zeitpunkt, wenn er deutlich von der Beobachtungszeit abweicht"""
+    t, b = e["_t"], e["_b"]
+    if abs((t - b).total_seconds()) < 45 * 60:
+        return ""
+    name = ("rechnerisches Maximum" if e.get("typ") == "met" else
+            "genaue Opposition" if "-opp" in e["id"] else "genauer Zeitpunkt")
+    return f" ({name}: {WOCHENTAG[t.weekday()]} {t.day}. {MONAT[t.month - 1]}, {t:%H:%M} Uhr)"
+
+
 def post_hoehepunkt(e, pf):
-    t, P = e["_t"], PLATTFORM[pf]
-    kopf = f"Morgen am Himmel über Kiel, {WOCHENTAG[t.weekday()]} {t.day}. {MONAT[t.month - 1]}, {t:%H:%M} Uhr:\n{e['titel_de']}"
+    b, P = e["_b"], PLATTFORM[pf]
+    art, tag = fenster(e)
+    folge = tag + dt.timedelta(days=1)
+    if art == "nacht":
+        if tag.month == folge.month:
+            wann = f"Heute Nacht ({tag.day}./{folge.day}. {MONAT[folge.month - 1]}), am besten gegen {b:%H:%M} Uhr"
+        else:
+            wann = f"Heute Nacht ({tag.day}. {MONAT[tag.month - 1]}/{folge.day}. {MONAT[folge.month - 1]}), am besten gegen {b:%H:%M} Uhr"
+    elif art == "abend":
+        wann = f"Heute Abend, {b:%H:%M} Uhr"
+    else:
+        wann = f"Morgen{' früh' if b.hour < 9 else ''}, {WOCHENTAG[b.weekday()]} {b.day}. {MONAT[b.month - 1]}, {b:%H:%M} Uhr"
+    kopf = f"{wann}, am Himmel über Kiel:\n{e['titel_de']}{nominell(e)}"
     fuss = f"\n\n{e['_link']}\n{P['tags']}"
     frei = P["max"] - laenge(kopf + fuss, pf) - 2
     text = e.get("text_de", "")
@@ -134,7 +183,8 @@ def post_woche(montag, liste, pf):
     kopf = f"Diese Woche am Himmel über Kiel ({spanne}):\n"
     jahr = sonntag.year if sonntag.year != montag.year and sonntag.day >= 4 else montag.year
     fuss = f"\nAlle Ereignisse: {SEITE}/{jahr}/\n{P['tags']}"
-    kandidaten = sorted((e for e in liste if (e.get("rang", 0) >= RANG_WOCHE or e["_hp"])
+    start = dt.datetime.combine(montag, dt.time(8, 0), TZ)    # was vor dem Post (07:15) liegt, ist vorbei
+    kandidaten = sorted((e for e in liste if e["_b"] >= start and (e.get("rang", 0) >= RANG_WOCHE or e["_hp"])
                          and not (e.get("typ") == "bed" and (e.get("mag") or 0) > 6.5)),
                         key=lambda e: (not e["_hp"], -e.get("rang", 0)))
     wahl, je_typ = [], {}
@@ -146,8 +196,8 @@ def post_woche(montag, liste, pf):
         je_typ[e["typ"]] = je_typ.get(e["typ"], 0) + 1
         wahl.append(e)
     zeilen = []
-    for e in sorted(wahl, key=lambda e: e["_t"]):
-        z = f"• {zeit_kurz(e['_t'])} {e['titel_de']}"
+    for e in sorted(wahl, key=lambda e: e["_b"]):
+        z = f"• {zeit_kurz(e['_b'])} {e['titel_de']}"
         if laenge(kopf + "\n".join(zeilen + [z]) + "\n" + fuss, pf) > P["max"]:
             continue
         zeilen.append(z)
@@ -159,10 +209,9 @@ def post_woche(montag, liste, pf):
 def posts_fuer(tag, pf, ort="kiel"):
     """(schluessel, text) aller Posts, die an diesem Tag faellig sind"""
     out = []
-    morgen = tag + dt.timedelta(days=1)
-    for e in ereignisse(ort, morgen, morgen):
-        if e["_hp"]:
-            out.append((f"hp-{ort}-{morgen:%Y-%m-%d}-{e['id']}", post_hoehepunkt(e, pf)))
+    for e in ereignisse(ort, tag, tag + dt.timedelta(days=1)):
+        if e["_hp"] and fenster(e)[1] == tag:
+            out.append((f"hp-{ort}-{tag:%Y-%m-%d}-{e['id']}", post_hoehepunkt(e, pf)))
     if tag.weekday() == 0:
         p = post_woche(tag, ereignisse(ort, tag, tag + dt.timedelta(days=6)), pf)
         if p:

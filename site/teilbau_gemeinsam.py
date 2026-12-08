@@ -48,7 +48,7 @@ def main():
     for n in ("heute.js", "heute.css"):
         shutil.copy2(m.HIER / n, ziel / "heute" / n)
     for lang, ordner in (("de", ziel / "heute"), ("en", ziel / "en" / "heute")):
-        m.schreibe_text(ordner / "index.html", m.heuteseite(lang))
+        m.schreibe_text(ordner / "index.html", m.heuteseite(lang, klon))
     print("gebaut:", sorted(str(p.relative_to(ziel)) for p in ziel.rglob("*") if p.is_file()))
 
 

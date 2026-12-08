@@ -1635,10 +1635,34 @@ def sichtbar_regel():
     return r
 
 
+QM_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
+        for n in ("quellen.js", "quellen.css")}
+
+
+def quellenmonitor(lang, tiefe):
+    """Abschnitt im Impressum: Ampel je externer Quelle, quellen.js liest /sat/quellen-status.json."""
+    kopf = S_T(lang, "Erreichbarkeit der Quellen", "Availability of the sources")
+    text = S_T(lang, "Ein Monitor auf dem Server, der auch /sat/ rechnet, fragt alle 30 Minuten jede externe "
+                     "Datenquelle einmal leicht an und hält Antwort, Antwortzeit, Lesbarkeit und das Alter der Daten "
+                     "fest. Grün: liefert. Gelb: langsam, Daten älter als üblich oder Alter unklar. Rot: keine "
+                     "Antwort, Fehlercode oder unlesbare Daten.",
+               "A monitor on the server that also computes /sat/ sends one lightweight request to every external "
+               "data source every 30 minutes and records the response, response time, whether the data can be "
+               "read, and how old the data are. Green: responding. Yellow: slow, stale data or age unclear. "
+               "Red: no answer, an error code or unreadable data.")
+    lade = S_T(lang, "Stand wird geladen …", "Loading status …")
+    return (f'<h2 id="erreichbarkeit">{kopf}</h2><p>{text}</p>'
+            f'<div id="quellenmonitor" data-quelle="{w(tiefe)}sat/quellen-status.json" '
+            f'data-beispiel="{w(tiefe)}impressum/quellen-beispiel.json" aria-live="polite">'
+            f'<p class="leise">{lade}</p><noscript><p class="leise">'
+            f'{S_T(lang, "Die Ampeln brauchen JavaScript.", "The status lights need JavaScript.")}</p></noscript></div>')
+
+
 def impressum(lang):
     t = T[lang]
     tiefe = 2 if lang == "en" else 1
     de = lang == "de"
+    qm = quellenmonitor(lang, tiefe)
     zeilen = "".join(
         f'<tr><td><a href="{u}">{e_(n if isinstance(n, str) else n[0 if de else 1])}</a></td><td>{e_(vd if de else ve)}</td>'
         f'<td>{e_(ld if de else le)}</td></tr>' for n, u, vd, ve, ld, le in QUELLEN)
@@ -1662,7 +1686,7 @@ def impressum(lang):
                 f"{regel}"
                 "<h2>Werkzeuge und Daten</h2>"
                 '<table class="quellen"><thead><tr><th>Werkzeug / Daten</th><th>wofür</th><th>Lizenz, Bedingungen</th></tr></thead>'
-                f"<tbody>{zeilen}</tbody></table>"
+                f"<tbody>{zeilen}</tbody></table>{qm}"
                 "<h2>Haftung und Datenschutz</h2><p>Alle Angaben ohne Gewähr; Zeiten und Orte sind gerechnet und "
                 "vor einer Beobachtung zu prüfen. Diese Seite setzt keine Cookies und erhebt selbst keine Daten. "
                 "Sie liegt bei GitHub Pages. Erst wenn Sie eine Karte laden, werden Kartenkacheln von "
@@ -1687,7 +1711,7 @@ def impressum(lang):
                 f"{regel}"
                 "<h2>Tools and data</h2>"
                 '<table class="quellen"><thead><tr><th>Tool / data</th><th>used for</th><th>licence, terms</th></tr></thead>'
-                f"<tbody>{zeilen}</tbody></table>"
+                f"<tbody>{zeilen}</tbody></table>{qm}"
                 "<h2>Disclaimer and privacy</h2><p>No warranty; times and places are computed and should be checked "
                 "before observing. This site sets no cookies and collects no data itself. It is hosted on GitHub "
                 "Pages. Only when you load a map are tiles fetched from tile.openstreetmap.org, which, like any web "
@@ -1704,7 +1728,16 @@ def impressum(lang):
     meta = kopf_meta(S_T(lang, "Impressum, Lizenzen und verwendete Werkzeuge und Daten von Year in the Sky.",
                          "Legal notice, licences, and the tools and data used by Year in the Sky."),
                      "impressum/", "en/impressum/", lang)
-    return seite(f'{t["impressum"]} | Year in the Sky', lang, inhalt, t, tiefe, meta)
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}impressum/quellen.css?v={QM_V["quellen.css"]}">\n'
+    js = f'<script src="{w(tiefe)}impressum/quellen.js?v={QM_V["quellen.js"]}"></script>'
+    return seite(f'{t["impressum"]} | Year in the Sky', lang, inhalt, t, tiefe, meta, js=js, kopf_zusatz=kz)
+
+
+def impressum_dateien(repo):
+    """quellen.js/.css und die Beispiel-Statusdatei (solange der Monitor nichts veroeffentlicht) nach /impressum/."""
+    (repo / "impressum").mkdir(parents=True, exist_ok=True)
+    for n in ("quellen.js", "quellen.css", "quellen-beispiel.json"):
+        shutil.copy2(HIER / n, repo / "impressum" / n)
 
 
 NEWS_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
@@ -2080,6 +2113,7 @@ def main():
     setze_ort(o)
     for lang, ordner in (("de", repo / "impressum"), ("en", repo / "en" / "impressum")):
         schreibe_text(ordner / "index.html", impressum(lang))
+    impressum_dateien(repo)
     (repo / "news").mkdir(exist_ok=True)
     for n in ("news.js", "news.css"):
         shutil.copy2(HIER / n, repo / "news" / n)

@@ -43,6 +43,7 @@ def main():
     m.setze_ort(o)
     for lang, ordner in (("de", ziel / "impressum"), ("en", ziel / "en" / "impressum")):
         m.schreibe_text(ordner / "index.html", m.impressum(lang))
+    m.impressum_dateien(ziel)
     (ziel / "heute").mkdir(parents=True, exist_ok=True)
     for n in ("heute.js", "heute.css"):
         shutil.copy2(m.HIER / n, ziel / "heute" / n)

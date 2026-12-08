@@ -10,6 +10,10 @@
   ist, kommt das OVATION-Raster dazu. Veroeffentlicht wird nur, wenn sich Kp, Hp30/Hp60 oder der Kurzfristteil
   geaendert haben (Fingerabdruck ohne Zeitstempel und ohne Sonnenwind), und hoechstens alle POLAR_ABSTAND Minuten.
 
+- Im selben Takt prueft quellen.py alle externen Datenquellen (je eine leichte Anfrage) nach quellen-status.json,
+  das das Impressum als Ampel zeigt. Dafuer wird zusaetzlich veroeffentlicht, wenn sich eine Ampel aendert oder
+  der letzte Push laenger als QUELLEN_SPAETESTENS Minuten her ist (sonst zeigt das Impressum "Monitor offline").
+
 - Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
 - Nach einem Fehler neuer Versuch nach einer Stunde.
 - Veroeffentlicht wird nur, wenn SAT_REPO gesetzt ist und /schluessel/id_ed25519 existiert: ein einzelner
@@ -19,7 +23,8 @@ Aufruf: python3 laufen.py            (Dauerbetrieb)
         python3 laufen.py --einmal   (einmal rechnen und veroeffentlichen)
         python3 laufen.py --einmal --ohne-push
         python3 laufen.py --wetter [--ohne-push]  (nur das Beobachtungswetter rechnen und veroeffentlichen)
-        python3 laufen.py --polarlicht [--ohne-push]  (nur den Polarlicht-Kurzfristteil, Push nur bei Bedarf)
+        python3 laufen.py --polarlicht [--ohne-push]  (Polarlicht-Kurzfristteil und Quellen-Monitor, Push nur bei Bedarf)
+        python3 laufen.py --quellen   (nur den Quellen-Monitor, ohne Push)
         python3 laufen.py --baum <ordner>   (nur Seitenbaum aus dem letzten Ergebnis bauen, zum Ansehen)
 """
 from __future__ import annotations
@@ -46,6 +51,7 @@ UHRZEIT = (4, 15)
 WETTER_UTC = (1, 40)          # erste Stunde und Minute in UTC, dann alle 3 Stunden
 POLAR_MIN = (25, 55)          # Minuten jeder Stunde (UTC) fuer den Polarlicht-Check
 POLAR_ABSTAND = 25            # Minuten mindestens zwischen zwei Polarlicht-Veroeffentlichungen (Pages-Builds schonen)
+QUELLEN_SPAETESTENS = 90      # Minuten: spaetestens dann wieder pushen, damit quellen-status.json frisch bleibt
 KNOWN_HOSTS = HIER / "known_hosts"
 
 
@@ -139,8 +145,9 @@ def baue_baum(baum: Path) -> str:
     shutil.copytree(HIER / "web" / "leaflet", baum / "leaflet")   # Karte ohne fremdes CDN
     for name in ("bahnen.json", "orte.json"):
         shutil.copy2(AUS / name, baum / name)
-    if (AUS / "weltraum.json").exists():
-        shutil.copy2(AUS / "weltraum.json", baum / "weltraum.json")
+    for name in ("weltraum.json", "quellen-status.json"):
+        if (AUS / name).exists():
+            shutil.copy2(AUS / name, baum / name)
     orte = json.loads((AUS / "orte.json").read_text(encoding="utf-8"))["orte"]
     for o in orte:
         rel = "" if o["standard"] else o["id"] + "/"
@@ -211,12 +218,29 @@ def wetter_lauf(push: bool = True) -> bool:
     return True
 
 
+def quellen_pruefen() -> list | None:
+    """Quellen-Monitor: schreibt AUS/quellen-status.json, gibt die Ampeln zurueck (None bei Fehler)."""
+    try:
+        import quellen
+        AUS.mkdir(parents=True, exist_ok=True)
+        pfad = str(AUS / "quellen-status.json")
+        stand = quellen.lauf(quellen.lade(pfad))
+        quellen.schreibe(stand, pfad)
+    except Exception as e:                   # der Monitor darf den Polarlicht-Takt nie stoppen
+        log("WARNUNG im Quellen-Monitor:", e)
+        return None
+    rot = [q["id"] for q in stand["quellen"] if q["ampel"] != "gruen"]
+    log("Quellen:", "alle gruen" if not rot else "nicht gruen: " + ", ".join(rot))
+    return [list(x) for x in quellen.ampeln(stand)]
+
+
 def polar_lauf(push: bool = True) -> bool:
-    """Weltraumwetter und Kurzfristteil neu; veroeffentlicht nur bei geaenderten Daten und nicht zu oft."""
+    """Weltraumwetter, Kurzfristteil und Quellen-Monitor neu; veroeffentlicht nur bei Aenderungen und nicht zu oft."""
     z = zustand()
     ok = polarlicht_rechnen()                # auch bei Fehler (z. B. Kp fehlt) kann weltraum.json neu sein
     if not ok:
         log("WARNUNG im Polarlicht-Check (Teile fehlen)")
+    ampeln = quellen_pruefen()
     jetzt = dt.datetime.now(dt.timezone.utc)
     fa = fingerabdruck()
     try:
@@ -224,12 +248,22 @@ def polar_lauf(push: bool = True) -> bool:
     except ValueError:
         zuletzt = None
     frueh = zuletzt is not None and jetzt - zuletzt < dt.timedelta(minutes=POLAR_ABSTAND)
-    if fa == z.get("polar_fingerabdruck"):
-        log("Polarlicht/Weltraumwetter unveraendert, kein Push")
+    gruende = []
+    if fa != z.get("polar_fingerabdruck"):
+        gruende.append("Weltraumwetter")
+    if ampeln is not None and ampeln != z.get("quellen_ampeln"):
+        gruende.append("Quellen-Ampel")
+    if ampeln is not None and (zuletzt is None or jetzt - zuletzt > dt.timedelta(minutes=QUELLEN_SPAETESTENS)):
+        gruende.append("Quellen-Stand")
+    if not gruende:
+        log("Polarlicht/Weltraumwetter und Quellen unveraendert, kein Push")
     elif frueh:
-        log("Polarlicht/Weltraumwetter geaendert, aber letzter Push vor weniger als", POLAR_ABSTAND, "min")
-    elif push and not veroeffentlichen("Weltraumwetter"):
-        return False
+        log(", ".join(gruende), "geaendert, aber letzter Push vor weniger als", POLAR_ABSTAND, "min")
+    elif push:
+        if not veroeffentlichen(" + ".join(gruende)):
+            return False
+        if ampeln is not None:
+            merke(quellen_ampeln=ampeln)
     merke(polar_aktiv=polarlicht_aktiv(), polar_erfolg=jetzt.isoformat())
     return ok
 
@@ -302,6 +336,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if "--wetter" in sys.argv:
         sys.exit(0 if wetter_lauf(push="--ohne-push" not in sys.argv) else 1)
+    if "--quellen" in sys.argv:
+        sys.exit(0 if quellen_pruefen() is not None else 1)
     if "--polarlicht" in sys.argv:
         sys.exit(0 if polar_lauf(push="--ohne-push" not in sys.argv) else 1)
     if "--einmal" in sys.argv:

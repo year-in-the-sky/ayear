@@ -150,6 +150,14 @@ def laenge(text, pf):
     return len(t)
 
 
+def ohne_link(text):
+    """X: ein Post mit Link kostet ein Vielfaches; die Seite steht dort im Profil"""
+    text = re.sub(r"^Alle Ereignisse: https?://\S+$", "Alle Ereignisse: Link im Profil", text, flags=re.M)
+    text = re.sub(r"^https?://\S+\n?", "", text, flags=re.M)
+    text = re.sub(r"\s*https?://\S+", "", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
 def kuerze(satz, frei):
     """Text auf frei Zeichen kuerzen, moeglichst an einem Satzende"""
     if len(satz) <= frei:
@@ -739,6 +747,8 @@ def main():
             plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
                     tagesplan(tag, pf, bilder=not x.ohne_bild and pf != "x", ordner=ordner))
             for schluessel, text, bild in plan:
+                if pf == "x":
+                    text = ohne_link(text)
                 n += 1
                 print(f"=== {pf} {tag} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}")
                 for b in bild:

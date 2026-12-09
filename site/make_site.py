@@ -260,11 +260,11 @@ ZAEHLER_JS = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/
               'async src="//gc.zgo.at/count.js"></script>\n') if GOATCOUNTER else ""
 ZAEHLER_DE = ("Sie erhebt selbst keine Daten. " if not GOATCOUNTER else
               "Zur Reichweitenmessung zählt GoatCounter (goatcounter.com) die Seitenaufrufe ohne Cookies: "
-              "erfasst werden aufgerufene Seite, verweisende Seite, Browser, Betriebssystem, Bildschirmgröße, "
-              "Sprache und Land. Die IP-Adresse wird dabei nicht gespeichert, es entstehen keine Profile. ")
+              "erfasst werden aufgerufene Seite, verweisende Seite, Browser, Betriebssystem, Bildschirmgröße "
+              "und Land. Die IP-Adresse wird dabei nicht gespeichert, es entstehen keine Profile. ")
 ZAEHLER_EN = ("It collects no data itself. " if not GOATCOUNTER else
               "To measure reach, GoatCounter (goatcounter.com) counts page views without cookies: it records "
-              "the page, the referring page, browser, operating system, screen size, language and country. "
+              "the page, the referring page, browser, operating system, screen size and country. "
               "Your IP address is not stored and no profiles are built. ")
 
 

@@ -254,6 +254,19 @@ CSS_V = hashlib.md5(CSS.encode()).hexdigest()[:8]
 SEITE_JS = (HIER / "seite.js").read_text(encoding="utf-8")
 SEITE_JS_V = hashlib.md5(SEITE_JS.encode()).hexdigest()[:8]
 
+# Besucherzaehler GoatCounter (gehostet, ohne Cookies). Leer = aus.
+GOATCOUNTER = ""
+ZAEHLER_JS = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" '
+              'async src="//gc.zgo.at/count.js"></script>\n') if GOATCOUNTER else ""
+ZAEHLER_DE = ("Sie erhebt selbst keine Daten. " if not GOATCOUNTER else
+              "Zur Reichweitenmessung zählt GoatCounter (goatcounter.com) die Seitenaufrufe ohne Cookies: "
+              "erfasst werden aufgerufene Seite, verweisende Seite, Browser, Betriebssystem, Bildschirmgröße, "
+              "Sprache und Land. Die IP-Adresse wird dabei nicht gespeichert, es entstehen keine Profile. ")
+ZAEHLER_EN = ("It collects no data itself. " if not GOATCOUNTER else
+              "To measure reach, GoatCounter (goatcounter.com) counts page views without cookies: it records "
+              "the page, the referring page, browser, operating system, screen size, language and country. "
+              "Your IP address is not stored and no profiles are built. ")
+
 
 # Spendenlink (GitHub Sponsors): nur mit --sponsors bzw. AYEAR_SPONSORS=1 (baue_alles.py --sponsors setzt es fuer alle Teile)
 SPONSORS_URL = "https://github.com/sponsors/year-in-the-sky"
@@ -593,7 +606,7 @@ def seite(kopf_titel, lang, inhalt, t, tiefe, meta="", js="", kopf_zusatz=""):
 {meta}
 <link rel="stylesheet" href="{pre}stil.css?v={CSS_V}">
 <script>document.documentElement.classList.add('js')</script>
-{kopf_zusatz}</head>
+{ZAEHLER_JS}{kopf_zusatz}</head>
 <body>
 <a class="sprung" href="#inhalt">{t["sprung"]}</a>
 {inhalt}
@@ -2458,7 +2471,8 @@ def impressum(lang):
                 '<table class="quellen"><thead><tr><th>Werkzeug / Daten</th><th>wofür</th><th>Lizenz, Bedingungen</th></tr></thead>'
                 f"<tbody>{zeilen}</tbody></table>{qm}"
                 "<h2>Haftung und Datenschutz</h2><p>Alle Angaben ohne Gewähr; Zeiten und Orte sind gerechnet und "
-                "vor einer Beobachtung zu prüfen. Diese Seite setzt keine Cookies und erhebt selbst keine Daten. "
+                "vor einer Beobachtung zu prüfen. Diese Seite setzt keine Cookies. "
+                + ZAEHLER_DE +
                 "Sie liegt bei GitHub Pages. Erst wenn Sie eine Karte laden, werden Kartenkacheln von "
                 "tile.openstreetmap.org abgerufen, das dabei wie jeder Webserver die IP-Adresse sieht. Die Seite "
                 "/sat/ holt außerdem den Sonnenwind jede Minute direkt bei services.swpc.noaa.gov (NOAA, USA); "
@@ -2486,8 +2500,9 @@ def impressum(lang):
                 '<table class="quellen"><thead><tr><th>Tool / data</th><th>used for</th><th>licence, terms</th></tr></thead>'
                 f"<tbody>{zeilen}</tbody></table>{qm}"
                 "<h2>Disclaimer and privacy</h2><p>No warranty; times and places are computed and should be checked "
-                "before observing. This site sets no cookies and collects no data itself. It is hosted on GitHub "
-                "Pages. Only when you load a map are tiles fetched from tile.openstreetmap.org, which, like any web "
+                "before observing. This site sets no cookies. "
+                + ZAEHLER_EN +
+                "It is hosted on GitHub Pages. Only when you load a map are tiles fetched from tile.openstreetmap.org, which, like any web "
                 "server, sees your IP address. The /sat/ page also fetches the solar wind every minute directly from "
                 "services.swpc.noaa.gov (NOAA, USA); that server sees your IP address as well. When you open the "
                 "News page, your browser loads the news items and preview images directly from nasa.gov, "

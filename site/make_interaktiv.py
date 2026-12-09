@@ -98,7 +98,7 @@ def seite(lang, j, web_url, himmel_url, ort, v, eingebettet=None, name="Kiel", t
                  f'<script type="application/json" id="hb-himmel-daten">{eingebettet[1]}</script>')
     # Kopf wie auf der uebrigen Seite: Navigation (Start, Jahre, Himmel, Satelliten, Sprache) und Logo (make_site.seite);
     # der Sprachlink traegt hb-sprache, damit diagramme.js den Zeitpunkt (?t=) mitgibt
-    nav = MS.kopfnav(s, lang, tiefe, "jahre", andere, op=op).replace(f'<a href="{andere}" lang=', f'<a class="hb-sprache" href="{andere}" lang=', 1)
+    nav = MS.kopfnav(s, lang, tiefe, "planeten", andere, op=op, planeten_jahr=j).replace(f'<a href="{andere}" lang=', f'<a class="hb-sprache" href="{andere}" lang=', 1)
     inhalt = (f'<header><div class="innen">{nav}<h1>{html.escape(t["titel"].format(j=j))}</h1>'
               f'<p>{html.escape(t["unter"].format(j=j))} · '
               f'<a href="{jahr_url}">{html.escape(t["zurueck"].format(j=j))}</a></p></div></header>'

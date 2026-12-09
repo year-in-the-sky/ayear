@@ -291,18 +291,24 @@ def sat_url(tiefe, lang):
     return "../" * tiefe + "sat/" + ("en/" if lang == "en" else "")
 
 
-def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None):
-    """Start · Jahre · Himmel · Satelliten · Neues · Sonne · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
+def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None, planeten_jahr=None):
+    """Start · Jahre · Himmel · Planeten · Satelliten · Neues · Sonne · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
     des Orts (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
     start = ort_start(tiefe, lang, op)
     himmel = "../" * tiefe + ("en/" if lang == "en" else "") + "himmel/"
     sat = sat_url(tiefe, lang)                   # eigene Project Page year-in-the-sky/sat (nicht im Bau)
     neues = "../" * tiefe + ("en/" if lang == "en" else "") + "news/"
     sonne = "../" * tiefe + ("en/" if lang == "en" else "") + "sonne/"
-    punkte = [("start", t["start"], start or "./"), ("jahre", t["jahre"], f"{start}#jahre"),
-              ("himmel", t["himmel"], himmel), ("sat", t["sat"], sat), ("neues", t["neues"], neues),
-              ("sonne", t["sonne"], sonne)]
-    a = "".join(f'<a href="{u}"{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u in punkte)
+    # Planeten: interaktive Sichtbarkeit des laufenden Jahres (seite.js stellt im Browser auf das aktuelle Jahr um)
+    jahre = jahre_von(ZIEL.parent) if ZIEL else []
+    heute_j = str(dt.date.today().year)
+    pj = str(planeten_jahr) if planeten_jahr else heute_j if not jahre or heute_j in jahre else (jahre[0] if heute_j < jahre[0] else jahre[-1])
+    planeten = (w(tiefe) + (OP if op is None else op) + f"{pj}/" + ("en/" if lang == "en" else "") + "interaktiv/")
+    pz = f' data-planeten="{jahre[0]} {jahre[-1]}"' if jahre and not planeten_jahr else ""
+    punkte = [("start", t["start"], start or "./", ""), ("jahre", t["jahre"], f"{start}#jahre", ""),
+              ("himmel", t["himmel"], himmel, ""), ("planeten", S_T(lang, "Planeten", "Planets"), planeten, pz),
+              ("sat", t["sat"], sat, ""), ("neues", t["neues"], neues, ""), ("sonne", t["sonne"], sonne, "")]
+    a = "".join(f'<a href="{u}"{z}{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u, z in punkte)
     a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
           f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
     return f'<nav class="kopfnav" aria-label="{S_T(lang, "Hauptnavigation", "Main navigation")}">{a}</nav>'

@@ -1,9 +1,10 @@
-# Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon und Bluesky (tools/social/himmelsbot.py).
+# Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon, Bluesky und X (tools/social/himmelsbot.py).
 # Taeglich 15:30 Uhr in Kiel: zwei Cron-Zeilen (MEZ/MESZ), das Skript laesst die unpassende aus.
 # Hoechstens ein Post je Tag und Plattform: Hoehepunkt, sonst montags Wochenueberblick, sonst
 # Abendpost „Heute Nacht lohnt sich“ aus /heute/; dazu ein Screenshot der Himmelskarte (headless Chrome).
 # Mastodon: Variable MASTODON_INSTANZ, Secret MASTODON_TOKEN.
 # Bluesky:  Variable BLUESKY_HANDLE, Secret BLUESKY_APP_PASSWORT.
+# X:        Secrets X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET (nur Text, ohne Bild).
 # Gepostet wird nur auf Plattformen mit gesetzten Zugangsdaten; ohne jede laeuft er als Probe.
 name: himmelsbot
 
@@ -44,6 +45,10 @@ jobs:
           MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
           BLUESKY_HANDLE: ${{ vars.BLUESKY_HANDLE }}
           BLUESKY_APP_PASSWORT: ${{ secrets.BLUESKY_APP_PASSWORT }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
           PROBE: ${{ github.event_name == 'workflow_dispatch' && inputs.probe || (vars.MASTODON_INSTANZ == '' && vars.BLUESKY_HANDLE == '') }}
           DATUM: ${{ inputs.datum }}
           SONDERPOST: ${{ inputs.sonderpost }}

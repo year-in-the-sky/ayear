@@ -255,7 +255,7 @@ SEITE_JS = (HIER / "seite.js").read_text(encoding="utf-8")
 SEITE_JS_V = hashlib.md5(SEITE_JS.encode()).hexdigest()[:8]
 
 # Besucherzaehler GoatCounter (gehostet, ohne Cookies). Leer = aus.
-GOATCOUNTER = ""
+GOATCOUNTER = "year-in-the-sky"
 ZAEHLER_JS = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" '
               'async src="//gc.zgo.at/count.js"></script>\n') if GOATCOUNTER else ""
 ZAEHLER_DE = ("Sie erhebt selbst keine Daten. " if not GOATCOUNTER else

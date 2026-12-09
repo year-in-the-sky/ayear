@@ -117,6 +117,7 @@ T = {
 }
 REPO_CODE = "https://github.com/year-in-the-sky/ayear"
 REPO_SEITE = "https://github.com/year-in-the-sky/year-in-the-sky.github.io"
+MASTODON = "https://academiccloud.social/@thomasrinder"   # rel="me": Verifikation im Mastodon-Profil
 
 # Impressum und Lizenzen: (Name, Link, Verwendung de, Verwendung en, Lizenz/Bedingungen de, en)
 QUELLEN = [
@@ -284,6 +285,7 @@ def fusszeile(t, lang, tiefe, zusatz=""):
     sp = spendenlink(lang)
     return (f'<footer class="fuss">{e_(t["fuss"])}{zusatz} {e_(t["lizenz"])}<br>'
             f'<a href="{pre}impressum/">{t["impressum"]}</a> · <a href="{REPO_CODE}">{t["code"]}</a>'
+            f' · <a rel="me" href="{MASTODON}">Mastodon</a>'
             + (f' · {sp}' if sp else "") + '</footer>')
 
 

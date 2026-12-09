@@ -28,13 +28,13 @@ Workflow `.github/workflows/himmelsbot.yml`, täglich 15:30 Uhr Ortszeit (Cron 1
 
 Zugangsdaten gehören nur in GitHub-Secrets, nie in eine Datei im Repo.
 
-### Bluesky (@year-in-the-sky.bsky.social)
+### Bluesky (@year-in-the-sky.github.io, bis 9.12.2026 @year-in-the-sky.bsky.social)
 
 1. Bluesky → Einstellungen → Datenschutz und Sicherheit → App-Passwörter → neues App-Passwort „himmelsbot“ (ohne Zugriff auf Direktnachrichten).
 2. In der Bio „Posts automatisch erzeugt“ ergänzen. Bluesky hat keine eigene Bot-Markierung.
 3. Im Terminal, im Ordner `build`:
    ```
-   gh variable set BLUESKY_HANDLE -R year-in-the-sky/ayear --body year-in-the-sky.bsky.social
+   gh variable set BLUESKY_HANDLE -R year-in-the-sky/ayear --body year-in-the-sky.github.io
    gh secret set BLUESKY_APP_PASSWORT -R year-in-the-sky/ayear
    ```
    Der zweite Befehl fragt das App-Passwort ab.

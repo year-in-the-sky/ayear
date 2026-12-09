@@ -453,11 +453,25 @@ def facetten(text):
     return out
 
 
+# DID des Kontos: bleibt gleich, auch wenn sich das Handle aendert (seit 9.12.2026 year-in-the-sky.github.io)
+BSKY_DID = "did:plc:e3bx6go5yfbgrwfbhvs4sb6q"
+
+
+def bsky_anmelden():
+    """Anmeldung mit dem Handle aus BLUESKY_HANDLE, ersatzweise mit der DID (falls das Handle veraltet ist)"""
+    pw = os.environ["BLUESKY_APP_PASSWORT"]
+    try:
+        return anfrage(f"{BSKY}/com.atproto.server.createSession",
+                       json_daten={"identifier": os.environ["BLUESKY_HANDLE"], "password": pw})
+    except Exception as f:
+        print("Bluesky-Anmeldung mit Handle fehlgeschlagen, nehme DID:", f)
+        return anfrage(f"{BSKY}/com.atproto.server.createSession", json_daten={"identifier": BSKY_DID, "password": pw})
+
+
 def poste_bluesky(text, schluessel):
     global _bsky_sitzung
     if _bsky_sitzung is None:
-        _bsky_sitzung = anfrage(f"{BSKY}/com.atproto.server.createSession", json_daten={
-            "identifier": os.environ["BLUESKY_HANDLE"], "password": os.environ["BLUESKY_APP_PASSWORT"]})
+        _bsky_sitzung = bsky_anmelden()
     s = _bsky_sitzung
     link = next(iter(re.findall(r"https?://\S+", text)), None)
     post = {"$type": "app.bsky.feed.post", "text": text, "langs": ["de"], "facets": facetten(text),
@@ -546,8 +560,7 @@ def sonder_mastodon(text, bilder, sprache, schluessel):
 def sonder_bluesky(text, bilder, sprache, schluessel):
     global _bsky_sitzung
     if _bsky_sitzung is None:
-        _bsky_sitzung = anfrage(f"{BSKY}/com.atproto.server.createSession", json_daten={
-            "identifier": os.environ["BLUESKY_HANDLE"], "password": os.environ["BLUESKY_APP_PASSWORT"]})
+        _bsky_sitzung = bsky_anmelden()
     s = _bsky_sitzung
     kopf = {"Authorization": f"Bearer {s['accessJwt']}"}
     rkey = tid(schluessel)

@@ -1,4 +1,4 @@
-# Himmelsbot (Mastodon und Bluesky)
+# Himmelsbot (Mastodon, Bluesky und X)
 
 `himmelsbot.py` postet täglich um 15:30 Uhr höchstens einen Beitrag je Plattform, immer mit einem Screenshot der Himmelskarte. Vorrang hat ein Höhepunkt, dann der Wochenüberblick am Montag, sonst der Abendpost.
 
@@ -48,6 +48,21 @@ Zugangsdaten gehören nur in GitHub-Secrets, nie in eine Datei im Repo.
    gh variable set MASTODON_INSTANZ -R year-in-the-sky/ayear --body https://academiccloud.social
    gh secret set MASTODON_TOKEN -R year-in-the-sky/ayear
    ```
+
+### X (@yearintheskykie)
+
+Auf X postet der Bot nur Text ohne Bild, höchstens 280 Zeichen (Links zählen 23, Zeichen wie • und … doppelt). Sonderposts gehen nicht nach X. Die API kostet pro Post Guthaben.
+
+1. Profil: Name „Year in the Sky“, Bio mit Link auf die Seite. Einstellungen → Konto → Automatisierung: als automatisiert kennzeichnen.
+2. console.x.com: Entwicklerkonto anlegen, Guthaben kaufen, App „himmelsbot“ anlegen.
+3. In der App die Benutzer-Authentifizierung einrichten mit App-Berechtigung **Read and write**. Erst danach Access Token und Secret erzeugen, sonst sind sie nur lesend.
+4. ```
+   gh secret set X_API_KEY -R year-in-the-sky/ayear
+   gh secret set X_API_SECRET -R year-in-the-sky/ayear
+   gh secret set X_ACCESS_TOKEN -R year-in-the-sky/ayear
+   gh secret set X_ACCESS_SECRET -R year-in-the-sky/ayear
+   ```
+   API Key und API Key Secret heißen in der Konsole auch Consumer Key und Consumer Secret.
 
 ### Danach
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon und Bluesky.
+"""Himmelsbot: postet Ereignisse von Year in the Sky auf Mastodon, Bluesky und X.
 
 Liest die veroeffentlichten Ereignisdaten der Seite (…/<Jahr>/daten/ereignisse_<ort>_<Jahr>.json)
 und postet taeglich um 15:30 Uhr hoechstens einen Beitrag je Plattform, mit Screenshot der Himmelskarte:
@@ -17,6 +17,8 @@ Umgebung (Zugangsdaten nur als Secret, nie ins Repo):
   MASTODON_TOKEN        Zugriffstoken mit Recht write:statuses
   BLUESKY_HANDLE        z. B. yearinthesky.bsky.social
   BLUESKY_APP_PASSWORT  App-Passwort (nicht das Kontopasswort)
+  X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
+                        OAuth 1.0a der X-App (Zugriff Read and Write), nur Text ohne Bild
 
 Aufruf:
   himmelsbot.py                     heute (Europe/Berlin), postet
@@ -34,6 +36,7 @@ TZ = ZoneInfo("Europe/Berlin")
 PLATTFORM = {
     "mastodon": dict(max=500, link=23, woche_max=6, tags="#Astronomie #Sternenhimmel #Kiel"),
     "bluesky": dict(max=300, link=None, woche_max=4, tags="#Astronomie #Kiel"),
+    "x": dict(max=280, link=23, woche_max=4, tags="#Astronomie #Kiel"),   # X: nur Text (Bilder kosten extra)
 }
 WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
@@ -140,7 +143,11 @@ def ereignisse(ort, von, bis):
 def laenge(text, pf):
     """Zeichen, wie die Plattform zaehlt"""
     k = PLATTFORM[pf]["link"]
-    return len(re.sub(r"https?://\S+", "x" * k, text)) if k else len(text)
+    t = re.sub(r"https?://\S+", "x" * k, text) if k else text
+    if pf == "x":   # X zaehlt Zeichen ausserhalb dieser Bereiche doppelt (z. B. • und …)
+        return sum(1 if (o := ord(c)) <= 4351 or 8192 <= o <= 8205 or 8208 <= o <= 8223 or 8242 <= o <= 8247
+                   else 2 for c in t)
+    return len(t)
 
 
 def kuerze(satz, frei):
@@ -191,7 +198,11 @@ def post_hoehepunkt(e, pf):
         text = text[:1].upper() + text[1:]
     if e.get("hinweis_de"):
         text = f"{text} {e['hinweis_de']}".strip()
-    return kopf + ("\n\n" + kuerze(text, frei) if text and frei > 40 else "") + fuss
+    while True:   # X zaehlt manche Zeichen doppelt: notfalls weiter kuerzen
+        post = kopf + ("\n\n" + kuerze(text, frei) if text and frei > 40 else "") + fuss
+        if laenge(post, pf) <= P["max"] or frei <= 40:
+            return post
+        frei -= laenge(post, pf) - P["max"]
 
 
 def post_woche(montag, liste, pf):
@@ -492,6 +503,32 @@ def poste_bluesky(text, schluessel):
     return r.get("uri")
 
 
+# ---- X ----
+def x_signatur(methode, url):
+    """OAuth-1.0a-Kopfzeile (HMAC-SHA1); der JSON-Rumpf zaehlt nicht zur Signatur"""
+    import base64, hashlib, hmac, secrets, time
+    q = lambda s: urllib.parse.quote(str(s), safe="~")
+    o = {"oauth_consumer_key": os.environ["X_API_KEY"], "oauth_nonce": secrets.token_hex(16),
+         "oauth_signature_method": "HMAC-SHA1", "oauth_timestamp": str(int(time.time())),
+         "oauth_token": os.environ["X_ACCESS_TOKEN"], "oauth_version": "1.0"}
+    basis = "&".join((methode, q(url), q("&".join(f"{q(k)}={q(v)}" for k, v in sorted(o.items())))))
+    key = f"{q(os.environ['X_API_SECRET'])}&{q(os.environ['X_ACCESS_SECRET'])}"
+    o["oauth_signature"] = base64.b64encode(hmac.new(key.encode(), basis.encode(), hashlib.sha1).digest()).decode()
+    return "OAuth " + ", ".join(f'{q(k)}="{q(v)}"' for k, v in sorted(o.items()))
+
+
+def poste_x(text, schluessel):
+    url = "https://api.x.com/2/tweets"
+    try:
+        r = anfrage(url, kopf={"Authorization": x_signatur("POST", url)}, json_daten={"text": text})
+    except urllib.error.HTTPError as f:
+        rumpf = f.read().decode(errors="replace")
+        if f.code == 403 and "duplicate" in rumpf.lower():   # X lehnt gleichen Text ab: zweiter Lauf
+            return "schon vorhanden"
+        raise SystemExit(f"X {f.code}: {rumpf}")
+    return f"https://x.com/i/status/{r['data']['id']}"
+
+
 # ---- Sonderpost: einmaliger Beitrag mit Bildern aus einer JSON-Datei ----
 def bildgroesse(pfad):
     with open(pfad, "rb") as f:
@@ -640,7 +677,8 @@ def sonderpost(datei, plattformen, probe):
 
 
 POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
-          "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky)}
+          "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky),
+          "x": (("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"), poste_x)}
 
 
 def dran(geplant):
@@ -663,8 +701,9 @@ def main():
     a.add_argument("--ausgabe", help="Ordner fuer die Screenshots (Standard: RUNNER_TEMP bzw. .)")
     a.add_argument("--sonderpost", help="einmaliger Post mit Bildern aus dieser JSON-Datei statt des Tageslaufs")
     x = a.parse_args()
-    if x.sonderpost:
-        pf = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
+    if x.sonderpost:   # Sonderposts mit Bildern nur Mastodon und Bluesky
+        pf = x.plattform or [p for p, (env, _) in POSTER.items()
+                             if p != "x" and (x.probe or all(os.environ.get(v) for v in env))]
         return sonderpost(x.sonderpost, pf, x.probe)
     if x.von:
         tage = [dt.date.fromisoformat(x.von) + dt.timedelta(days=i) for i in
@@ -685,7 +724,7 @@ def main():
         for tag in tage:
             # Zeitraum-Probe: nur Hoehepunkte und Wochenueberblick, ohne Abendpost und Bilder (schnell)
             plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
-                    tagesplan(tag, pf, bilder=not x.ohne_bild, ordner=ordner))
+                    tagesplan(tag, pf, bilder=not x.ohne_bild and pf != "x", ordner=ordner))
             for schluessel, text, bild in plan:
                 n += 1
                 print(f"=== {pf} {tag} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}")

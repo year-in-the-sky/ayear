@@ -138,6 +138,7 @@ def seite(vorlage: Path, ziel: Path, ort: dict, tiefe: int):
     text = vorlage.read_text(encoding="utf-8")
     text = text.replace("{{ORT_DE}}", ort["name_de"]).replace("{{ORT_EN}}", ort["name_en"])
     text = text.replace("{{PFAD}}", ort["pfad"]).replace("{{WURZEL}}", "../" * tiefe)
+    text = text.replace("{{JAHR}}", str(min(max(dt.date.today().year, 2026), 2040)))   # Navigation: Planeten
     ziel.parent.mkdir(parents=True, exist_ok=True)
     ziel.write_text(text, encoding="utf-8", newline="\n")
 

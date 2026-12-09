@@ -9,8 +9,9 @@ name: himmelsbot
 
 on:
   schedule:
-    - cron: "30 13 * * *"
-    - cron: "30 14 * * *"
+    # Autor dieser Zeilen muss ein echtes Nutzerkonto sein (nicht die Organisation), sonst startet GitHub keine geplanten Laeufe
+    - cron: "29 13 * * *"
+    - cron: "29 14 * * *"
   workflow_dispatch:
     inputs:
       probe:

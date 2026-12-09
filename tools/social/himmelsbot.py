@@ -17,8 +17,8 @@ Umgebung (Zugangsdaten nur als Secret, nie ins Repo):
   MASTODON_TOKEN        Zugriffstoken mit Recht write:statuses
   BLUESKY_HANDLE        z. B. yearinthesky.bsky.social
   BLUESKY_APP_PASSWORT  App-Passwort (nicht das Kontopasswort)
-  X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
-                        OAuth 1.0a der X-App (Zugriff Read and Write), nur Text ohne Bild
+  X_CLIENT_ID           Client-ID der X-App (OAuth 2.0, oeffentlicher Client)
+  X_TOKEN_DATEI         JSON mit Zugangs- und Erneuerungstoken (x_anmelden.py); X laeuft auf dem Wyse
 
 Aufruf:
   himmelsbot.py                     heute (Europe/Berlin), postet
@@ -504,23 +504,36 @@ def poste_bluesky(text, schluessel):
 
 
 # ---- X ----
-def x_signatur(methode, url):
-    """OAuth-1.0a-Kopfzeile (HMAC-SHA1); der JSON-Rumpf zaehlt nicht zur Signatur"""
-    import base64, hashlib, hmac, secrets, time
-    q = lambda s: urllib.parse.quote(str(s), safe="~")
-    o = {"oauth_consumer_key": os.environ["X_API_KEY"], "oauth_nonce": secrets.token_hex(16),
-         "oauth_signature_method": "HMAC-SHA1", "oauth_timestamp": str(int(time.time())),
-         "oauth_token": os.environ["X_ACCESS_TOKEN"], "oauth_version": "1.0"}
-    basis = "&".join((methode, q(url), q("&".join(f"{q(k)}={q(v)}" for k, v in sorted(o.items())))))
-    key = f"{q(os.environ['X_API_SECRET'])}&{q(os.environ['X_ACCESS_SECRET'])}"
-    o["oauth_signature"] = base64.b64encode(hmac.new(key.encode(), basis.encode(), hashlib.sha1).digest()).decode()
-    return "OAuth " + ", ".join(f'{q(k)}="{q(v)}"' for k, v in sorted(o.items()))
+# OAuth 2.0 (neue X-Apps haben kein OAuth 1.0a mehr): das Zugangstoken gilt rund 2 h, das Erneuerungstoken
+# wird bei jeder Erneuerung ersetzt. Beide liegen in X_TOKEN_DATEI (JSON, nur auf dem Wyse, nie im Repo);
+# angelegt einmalig mit x_anmelden.py.
+X_TOKEN_URL = "https://api.x.com/2/oauth2/token"
+
+
+def x_zugang():
+    import time
+    pfad = os.environ["X_TOKEN_DATEI"]
+    with open(pfad, encoding="utf-8") as f:
+        t = json.load(f)
+    if t.get("access_token") and t.get("expires_at", 0) > time.time() + 120:
+        return t["access_token"]
+    daten = urllib.parse.urlencode({"grant_type": "refresh_token", "refresh_token": t["refresh_token"],
+                                    "client_id": os.environ["X_CLIENT_ID"]}).encode()
+    r = anfrage(X_TOKEN_URL, daten, {"Content-Type": "application/x-www-form-urlencoded"})
+    neu = {"access_token": r["access_token"], "refresh_token": r.get("refresh_token", t["refresh_token"]),
+           "expires_at": int(time.time()) + int(r.get("expires_in", 7200))}
+    tmp = pfad + ".neu"   # sofort sichern: das alte Erneuerungstoken gilt ab jetzt nicht mehr
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(neu, f)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, pfad)
+    return neu["access_token"]
 
 
 def poste_x(text, schluessel):
     url = "https://api.x.com/2/tweets"
     try:
-        r = anfrage(url, kopf={"Authorization": x_signatur("POST", url)}, json_daten={"text": text})
+        r = anfrage(url, kopf={"Authorization": f"Bearer {x_zugang()}"}, json_daten={"text": text})
     except urllib.error.HTTPError as f:
         rumpf = f.read().decode(errors="replace")
         if f.code == 403 and "duplicate" in rumpf.lower():   # X lehnt gleichen Text ab: zweiter Lauf
@@ -678,7 +691,7 @@ def sonderpost(datei, plattformen, probe):
 
 POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
           "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky),
-          "x": (("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET"), poste_x)}
+          "x": (("X_CLIENT_ID", "X_TOKEN_DATEI"), poste_x)}
 
 
 def dran(geplant):

@@ -47,3 +47,5 @@ pruefung/
 tools/.claude/
 site/WERBUNG.md
 __pycache__/
+# X-Tokens des Himmelsbots (x_anmelden.py), nie ins Repo
+x_token.json*

@@ -51,18 +51,20 @@ Zugangsdaten gehören nur in GitHub-Secrets, nie in eine Datei im Repo.
 
 ### X (@yearintheskykie)
 
-Auf X postet der Bot nur Text ohne Bild, höchstens 280 Zeichen (Links zählen 23, Zeichen wie • und … doppelt). Sonderposts gehen nicht nach X. Die API kostet pro Post Guthaben.
+Auf X postet der Bot nur Text ohne Bild, höchstens 280 Zeichen (Links zählen 23, Zeichen wie • und … doppelt). Sonderposts gehen nicht nach X. Die API kostet pro Post Guthaben (console.x.com → Credits).
 
-1. Profil: Name „Year in the Sky“, Bio mit Link auf die Seite. Einstellungen → Konto → Automatisierung: als automatisiert kennzeichnen.
-2. console.x.com: Entwicklerkonto anlegen, Guthaben kaufen, App „himmelsbot“ anlegen.
-3. In der App die Benutzer-Authentifizierung einrichten mit App-Berechtigung **Read and write**. Erst danach Access Token und Secret erzeugen, sonst sind sie nur lesend.
-4. ```
-   gh secret set X_API_KEY -R year-in-the-sky/ayear
-   gh secret set X_API_SECRET -R year-in-the-sky/ayear
-   gh secret set X_ACCESS_TOKEN -R year-in-the-sky/ayear
-   gh secret set X_ACCESS_SECRET -R year-in-the-sky/ayear
+X läuft nicht in GitHub Actions, sondern auf dem Wyse im Container `himmelsbot-x` (Ordner `wyse/`). Grund: Neue X-Apps haben nur OAuth 2.0. Das Zugangstoken gilt etwa 2 Stunden, und das Erneuerungstoken wird bei jeder Erneuerung ersetzt. Der Bot muss es also selbst speichern, und das geht in einer Datei auf dem Wyse einfacher als in einem GitHub-Secret.
+
+1. Profil: Name „Year in the Sky“, Bio mit Link auf die Seite, als automatisiert kennzeichnen.
+2. console.x.com: App mit Benutzer-Authentifizierung, Typ **Native app**, Callback `http://127.0.0.1:8765/callback`. Die Client-ID steht in `~/himmelsbot-x/.env` auf dem Wyse; ein Client Secret braucht der Bot nicht.
+3. Auf dem Wyse in `~/himmelsbot-x`: `himmelsbot.py` und die Dateien aus `wyse/`, dazu `.env` mit `X_CLIENT_ID=…` und `X_PROBE=1` (Probe) bzw. `0`.
+4. Einmalig anmelden, auf dem eigenen Rechner im Ordner `tools/social` (Browser mit dem Bot-Konto angemeldet):
    ```
-   API Key und API Key Secret heißen in der Konsole auch Consumer Key und Consumer Secret.
+   python x_anmelden.py <Client-ID> x_token.json
+   scp x_token.json thomas@192.168.178.153:himmelsbot-x/daten/
+   ```
+   Danach `x_token.json` hier löschen. Wird das Token ungültig (zum Beispiel nach langem Ausfall), diesen Schritt wiederholen.
+5. `docker compose -p himmelsbot-x up -d --build`. Der Container postet täglich ab 15:30 Uhr einmal; `docker logs himmelsbot-x` zeigt die Läufe.
 
 ### Danach
 

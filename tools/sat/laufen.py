@@ -79,19 +79,30 @@ def merke(**werte):
     ZUSTAND.write_text(json.dumps(z, indent=1), encoding="utf-8", newline="\n")
 
 
-def rechnen() -> bool:
-    r = subprocess.run([sys.executable, str(HIER / "sat.py"), "--aus", str(AUS), "--daten", str(DATEN)])
-    return r.returncode == 0
+def skript(name: str, *args, zeit_s: int = 900) -> int:
+    """Teilskript mit Zeitgrenze ausfuehren; ein haengendes Skript blockiert so nie den ganzen Takt.
+    Rueckgabe: Exitcode (0 gut, 3 teilweise), -1 bei Zeitueberschreitung oder Startfehler."""
+    try:
+        return subprocess.run([sys.executable, str(HIER / name), *args], timeout=zeit_s).returncode
+    except subprocess.TimeoutExpired:
+        log(f"FEHLER: {name} nach {zeit_s} s abgebrochen")
+    except OSError as e:
+        log(f"FEHLER: {name} nicht gestartet: {e}")
+    return -1
 
 
-def wetter_rechnen() -> bool:
-    r = subprocess.run([sys.executable, str(HIER / "wetter.py"), "--aus", str(AUS), "--daten", str(DATEN)])
-    return r.returncode == 0
+def rechnen() -> int:
+    """0 alles gerechnet, 3 teilweise (einzelne Satelliten/Orte ausgelassen), sonst Fehler"""
+    return skript("sat.py", "--aus", str(AUS), "--daten", str(DATEN), zeit_s=3600)
+
+
+def wetter_rechnen() -> int:
+    """0 alle Orte, 3 nur ein Teil der Orte, sonst Fehler"""
+    return skript("wetter.py", "--aus", str(AUS), "--daten", str(DATEN))
 
 
 def polarlicht_rechnen() -> bool:
-    r = subprocess.run([sys.executable, str(HIER / "polarlicht.py"), "--aus", str(AUS)])
-    return r.returncode == 0
+    return skript("polarlicht.py", "--aus", str(AUS)) == 0
 
 
 def polarlicht_aktiv() -> bool:
@@ -130,7 +141,7 @@ def git(*args, cwd: Path):
     env["GIT_SSH_COMMAND"] = (f"ssh -i {SCHLUESSEL} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "
                               f"-o UserKnownHostsFile={KNOWN_HOSTS}")
     subprocess.run(["git", "-c", "user.name=year-in-the-sky-sat", "-c", "user.email=sat@year-in-the-sky.invalid",
-                    *args], cwd=cwd, env=env, check=True)
+                    *args], cwd=cwd, env=env, check=True, timeout=300)
 
 
 def seite(vorlage: Path, ziel: Path, ort: dict, tiefe: int):
@@ -160,6 +171,9 @@ def baue_baum(baum: Path) -> str:
         shutil.copytree(SONNE, baum / "sonne-archiv")
     orte = json.loads((AUS / "orte.json").read_text(encoding="utf-8"))["orte"]
     for o in orte:
+        if not all((AUS / o["id"] / n).exists() for n in ("satelliten.json", "transits.geojson", "ueberfluege.json", "spuren.json")):
+            log(f"WARNUNG: Ort {o['id']} unvollstaendig, nicht veroeffentlicht")   # die anderen Orte gehen trotzdem raus
+            continue
         rel = "" if o["standard"] else o["id"] + "/"
         ziel = baum / rel
         ziel.mkdir(parents=True, exist_ok=True)
@@ -183,49 +197,50 @@ def veroeffentlichen(was: str = "Satelliten") -> bool:
     baum = DATEN / "veroeffentlichung"
     try:
         stand = baue_baum(baum)
-    except OSError as e:
-        log("FEHLER beim Bauen des Seitenbaums:", e)
-        return False
-    try:
         git("init", "-q", "-b", "main", cwd=baum)
         git("add", "-A", cwd=baum)
         git("commit", "-q", "-m", f"{was}, Satelliten Stand {stand}", cwd=baum)
         git("push", "-q", "--force", REPO, "main", cwd=baum)
-    except subprocess.CalledProcessError as e:
-        log("FEHLER beim Veroeffentlichen:", e)
+    except Exception as e:  # noqa: BLE001  das Ergebnis bleibt liegen; der naechste Polarlicht-Takt pusht nach
+        log("FEHLER beim Veroeffentlichen (wird nachgeholt):", e)
+        merke(push_offen=True)
         return False
+    merke(push_offen=False)
     log("veroeffentlicht:", was, stand)
     # jeder Push nimmt weltraum.json mit: Fingerabdruck und Zeit fuer den Polarlicht-Check merken
     merke(polar_fingerabdruck=fingerabdruck(), polar_push=dt.datetime.now(dt.timezone.utc).isoformat())
     return True
 
 
-def ein_lauf(push: bool = True) -> bool:
+def ein_lauf(push: bool = True) -> str:
+    """'gut', 'teil' (einzelne Satelliten oder Orte ausgelassen, Rest veroeffentlicht) oder 'fehler'.
+    Ein fehlgeschlagener Push zaehlt nicht als Rechenfehler: er wird im Polarlicht-Takt nachgeholt."""
     log("Rechnung beginnt")
-    if not rechnen():
+    rc = rechnen()
+    if rc not in (0, 3):
         log("FEHLER in der Rechnung")
         merke(letzter_fehler=dt.datetime.now(dt.timezone.utc).isoformat())
-        return False
-    if wetter_rechnen():                     # Wetter gleich mitnehmen; Fehler hier stoppen die Satelliten nicht
+        return "fehler"
+    if wetter_rechnen() in (0, 3):           # Wetter gleich mitnehmen; Fehler hier stoppen die Satelliten nicht
         merke(wetter_erfolg=dt.datetime.now(dt.timezone.utc).isoformat())
-    if push and not veroeffentlichen():
-        merke(letzter_fehler=dt.datetime.now(dt.timezone.utc).isoformat())
-        return False
+    if push:
+        veroeffentlichen("Satelliten" if rc == 0 else "Satelliten (teilweise)")
     merke(letzter_erfolg=dt.datetime.now(dt.timezone.utc).isoformat())
-    return True
+    return "gut" if rc == 0 else "teil"
 
 
-def wetter_lauf(push: bool = True) -> bool:
+def wetter_lauf(push: bool = True) -> str:
+    """'gut', 'teil' (einige Orte fehlen, spaeter noch einmal) oder 'fehler'"""
     log("Wetter beginnt")
-    if not wetter_rechnen():
+    rc = wetter_rechnen()
+    if rc not in (0, 3):
         log("FEHLER im Wetter")
         merke(wetter_fehler=dt.datetime.now(dt.timezone.utc).isoformat())
-        return False
-    if push and not veroeffentlichen("Wetter"):
-        merke(wetter_fehler=dt.datetime.now(dt.timezone.utc).isoformat())
-        return False
+        return "fehler"
+    if push:
+        veroeffentlichen("Wetter")
     merke(wetter_erfolg=dt.datetime.now(dt.timezone.utc).isoformat())
-    return True
+    return "gut" if rc == 0 else "teil"
 
 
 def quellen_pruefen() -> list | None:
@@ -250,13 +265,11 @@ def sonnenarchiv(erzwingen: bool = False) -> bool:
     heute = jetzt.date().isoformat()
     if not erzwingen and (zustand().get("sonne_tag") == heute or (jetzt.hour, jetzt.minute) < SONNE_AB):
         return False
-    skript = HIER / "sonne_archiv.py"
-    if not skript.exists():
+    if not (HIER / "sonne_archiv.py").exists():
         return False
     idx = SONNE / "index.json"
     vorher = idx.read_bytes() if idx.exists() else b""
-    r = subprocess.run([sys.executable, str(skript), str(SONNE)])
-    if r.returncode != 0:
+    if skript("sonne_archiv.py", str(SONNE), zeit_s=600) != 0:
         log("WARNUNG im Sonnenarchiv (naechster Takt versucht es wieder)")
         return False
     neu = idx.read_bytes() if idx.exists() else b""
@@ -294,6 +307,9 @@ def polar_lauf(push: bool = True) -> bool:
         gruende.append("Quellen-Ampel")
     if ampeln is not None and (zuletzt is None or jetzt - zuletzt > dt.timedelta(minutes=QUELLEN_SPAETESTENS)):
         gruende.append("Quellen-Stand")
+    if z.get("push_offen"):
+        gruende.append("nachgeholt")
+        frueh = False
     if not gruende:
         log("Polarlicht/Weltraumwetter und Quellen unveraendert, kein Push")
     elif frueh:
@@ -332,16 +348,39 @@ def naechster_termin(jetzt: dt.datetime) -> dt.datetime:
     return ziel
 
 
+def zeitpunkt(z: dict, schluessel: str) -> dt.datetime | None:
+    try:
+        return dt.datetime.fromisoformat(z[schluessel])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+NACHRECHNEN = dt.timedelta(hours=2, minutes=10)   # nach Teilerfolg: dann sind die Bahndaten (2-h-Cache) neu
+NACHRECHNEN_MAX = 2                                # hoechstens so oft je Tag, danach erst wieder um 04:15
+
+
+def sicher(name: str, aufgabe, *args):
+    """Ein Takt darf nie den Dauerbetrieb beenden: unerwartete Fehler protokollieren und weiter."""
+    try:
+        return aufgabe(*args)
+    except Exception as e:  # noqa: BLE001
+        log(f"FEHLER (unerwartet) in {name}: {type(e).__name__}: {e}")
+        return "fehler"
+
+
 def dauerbetrieb():
     jetzt = dt.datetime.now(dt.timezone.utc)
     z = zustand()
     faellig = jetzt
-    if z.get("letzter_erfolg") and jetzt - dt.datetime.fromisoformat(z["letzter_erfolg"]) < dt.timedelta(hours=20):
+    t = zeitpunkt(z, "letzter_erfolg")
+    if t and jetzt - t < dt.timedelta(hours=20):
         faellig = naechster_termin(jetzt)
     w_faellig = jetzt
-    if z.get("wetter_erfolg") and jetzt - dt.datetime.fromisoformat(z["wetter_erfolg"]) < dt.timedelta(hours=3):
+    t = zeitpunkt(z, "wetter_erfolg")
+    if t and jetzt - t < dt.timedelta(hours=3):
         w_faellig = naechster_wettertermin(jetzt)
     p_faellig = naechster_polartermin(jetzt)
+    nachrechnungen = 0
     while True:
         log("naechster Lauf:", faellig.astimezone(ZONE).strftime("%Y-%m-%d %H:%M"),
             "| Wetter:", w_faellig.astimezone(ZONE).strftime("%Y-%m-%d %H:%M"))
@@ -351,19 +390,29 @@ def dauerbetrieb():
             time.sleep(min(600.0, max(1.0, (naechst - dt.datetime.now(dt.timezone.utc)).total_seconds())))
         jetzt = dt.datetime.now(dt.timezone.utc)
         if jetzt >= faellig:
-            if ein_lauf():                   # rechnet das Wetter mit
-                faellig = naechster_termin(dt.datetime.now(dt.timezone.utc))
-                w_faellig = naechster_wettertermin(dt.datetime.now(dt.timezone.utc))
+            planmaessig = faellig.astimezone(ZONE).hour == UHRZEIT[0] and faellig.astimezone(ZONE).minute == UHRZEIT[1]
+            if planmaessig:
+                nachrechnungen = 0
+            erg = sicher("Satelliten", ein_lauf)       # rechnet das Wetter mit
+            jetzt = dt.datetime.now(dt.timezone.utc)
+            if erg == "gut" or (erg == "teil" and nachrechnungen >= NACHRECHNEN_MAX):
+                faellig = naechster_termin(jetzt)
+            elif erg == "teil":                      # ausgelassene Teile spaeter mit neuen Bahndaten noch einmal
+                nachrechnungen += 1
+                faellig = min(jetzt + NACHRECHNEN, naechster_termin(jetzt))
             else:
-                faellig = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=1)
+                faellig = jetzt + dt.timedelta(hours=1)
+            if erg != "fehler":
+                w_faellig = naechster_wettertermin(jetzt)
         elif jetzt >= w_faellig:
-            if wetter_lauf():
-                w_faellig = naechster_wettertermin(dt.datetime.now(dt.timezone.utc))
-            else:
-                w_faellig = min(dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=45),
-                                naechster_wettertermin(dt.datetime.now(dt.timezone.utc)))
+            erg = sicher("Wetter", wetter_lauf)
+            jetzt = dt.datetime.now(dt.timezone.utc)
+            if erg == "gut":
+                w_faellig = naechster_wettertermin(jetzt)
+            else:                                    # Fehler oder fehlende Orte: in 45 min noch einmal
+                w_faellig = min(jetzt + dt.timedelta(minutes=45), naechster_wettertermin(jetzt))
         elif jetzt >= p_faellig:
-            polar_lauf()                     # Fehler: einfach zum naechsten Termin wieder
+            sicher("Polarlicht", polar_lauf)         # Fehler: einfach zum naechsten Termin wieder
         if jetzt >= p_faellig:
             p_faellig = naechster_polartermin(dt.datetime.now(dt.timezone.utc))
 
@@ -374,7 +423,7 @@ if __name__ == "__main__":
         print(baue_baum(Path(sys.argv[sys.argv.index("--baum") + 1])))
         sys.exit(0)
     if "--wetter" in sys.argv:
-        sys.exit(0 if wetter_lauf(push="--ohne-push" not in sys.argv) else 1)
+        sys.exit(0 if wetter_lauf(push="--ohne-push" not in sys.argv) != "fehler" else 1)
     if "--sonne" in sys.argv:
         sonnenarchiv(erzwingen=True)
         sys.exit(0 if (SONNE / "index.json").exists() else 1)
@@ -383,5 +432,5 @@ if __name__ == "__main__":
     if "--polarlicht" in sys.argv:
         sys.exit(0 if polar_lauf(push="--ohne-push" not in sys.argv) else 1)
     if "--einmal" in sys.argv:
-        sys.exit(0 if ein_lauf(push="--ohne-push" not in sys.argv) else 1)
+        sys.exit(0 if ein_lauf(push="--ohne-push" not in sys.argv) != "fehler" else 1)
     dauerbetrieb()

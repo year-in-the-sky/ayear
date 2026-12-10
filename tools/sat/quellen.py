@@ -183,12 +183,12 @@ def jetzt_iso():
 
 
 def pruefe(q):
-    url = q["url"]() if callable(q["url"]) else q["url"]
     erg = dict(code=None, ms=None, alter_min=None, fehler=None, unklar=None)
     methode = "HEAD" if q["art"] == "kopf" else "GET"
-    req = urllib.request.Request(url, method=methode, headers={"User-Agent": UA})
     t0 = time.monotonic()
     try:
+        url = q["url"]() if callable(q["url"]) else q["url"]   # auch das Bauen der Adresse darf scheitern
+        req = urllib.request.Request(url, method=methode, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             erg["code"] = r.status
             daten = r.read(MAX_BYTES) if methode == "GET" else b""

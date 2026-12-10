@@ -26,7 +26,6 @@ from pathlib import Path
 
 import numpy as np
 import spiceypy as sp
-from spiceypy.utils.exceptions import SpiceyError
 from sgp4 import omm
 from sgp4.api import Satrec
 from sgp4.exporter import export_tle
@@ -111,6 +110,9 @@ def lade_kernel(ordner: Path, offline: bool = False):
                 req = urllib.request.Request(NAIF + pfad, headers={"User-Agent": UA})
                 with urllib.request.urlopen(req, timeout=300) as r:
                     inhalt = r.read()
+                # nur echte Kernel uebernehmen (Binaer DAF/..., Text KPL/...), keine Fehlerseite mit Status 200
+                if not inhalt[:8].startswith((b"DAF/", b"KPL/", b"\\begintext", b"NAIF/DAF")) or len(inhalt) < 1000:
+                    raise ValueError(f"kein SPICE-Kernel ({inhalt[:16]!r}, {len(inhalt)} Bytes)")
                 tmp = z.with_name(z.name + ".neu")
                 tmp.write_bytes(inhalt)
                 tmp.replace(z)
@@ -150,23 +152,35 @@ def hole(abfrage: dict, daten: Path, max_alter_s: float = 7200.0, offline: bool 
     """OMM-Datensaetze von CelesTrak, hoechstens alle 2 h neu (CelesTrak-Regeln); bei Fehler alter Stand."""
     schluessel = "_".join(f"{k}-{v}" for k, v in sorted(abfrage.items())).replace("/", "")
     datei = daten / "omm" / f"{schluessel}.json"
+
+    def alter_stand() -> list:
+        try:
+            w = json.loads(datei.read_text(encoding="utf-8"))
+            return w if isinstance(w, list) else []
+        except Exception as e:  # noqa: BLE001  fehlender oder kaputter Zwischenstand
+            if datei.exists():
+                log(f"WARNUNG {schluessel}: Zwischenstand unlesbar ({e})")
+            return []
+
     if offline:
-        return json.loads(datei.read_text(encoding="utf-8")) if datei.exists() else []
+        return alter_stand()
     if datei.exists() and time.time() - datei.stat().st_mtime < max_alter_s:
-        return json.loads(datei.read_text(encoding="utf-8"))
+        w = alter_stand()
+        if w:
+            return w
     url = CELESTRAK + "?" + urllib.parse.urlencode({**abfrage, "FORMAT": "json"})
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=60) as r:
             werte = json.loads(r.read().decode("utf-8"))
-        if not isinstance(werte, list):
-            raise ValueError("keine Liste")
+        if not isinstance(werte, list) or not all(isinstance(x, dict) and "EPOCH" in x for x in werte):
+            raise ValueError("keine Liste von OMM-Datensaetzen")
+        if not werte and alter_stand():
+            raise ValueError("leere Antwort")   # einen guten Stand nicht mit nichts ueberschreiben
     except Exception as e:  # noqa: BLE001
-        if datei.exists():
-            log(f"WARNUNG {schluessel}: {e}; nehme den alten Stand")
-            return json.loads(datei.read_text(encoding="utf-8"))
-        log(f"WARNUNG {schluessel}: {e}; keine Daten")
-        return []
+        w = alter_stand()
+        log(f"WARNUNG {schluessel}: {e}; " + ("nehme den alten Stand" if w else "keine Daten"))
+        return w
     datei.parent.mkdir(parents=True, exist_ok=True)
     datei.write_text(json.dumps(werte), encoding="utf-8", newline="\n")
     return werte
@@ -195,6 +209,55 @@ def pruefsumme(zeile: str) -> str:
 
 def satellit(rec: dict, name: str) -> Satellit:
     return Satellit(rec, name)
+
+
+# Teile, die in diesem Lauf wegen eines Fehlers ausgelassen wurden (Satelliten, Orte); main() endet dann mit 3,
+# laufen.py veroeffentlicht den Rest und rechnet spaeter noch einmal (dann mit neuen Bahndaten)
+UEBERSPRUNGEN: list[str] = []
+
+
+def ueberspringe(was: str, grund) -> None:
+    UEBERSPRUNGEN.append(was)
+    log(f"  {was}: uebersprungen ({type(grund).__name__}: {str(grund).strip().splitlines()[0][:120] if str(grund).strip() else ''})")
+
+
+def omm_plausibel(r: dict, jetzt: dt.datetime) -> str | None:
+    """Grund, warum ein OMM-Datensatz unbrauchbar ist, oder None. Grenzen grosszuegig, nur Unsinn faellt raus."""
+    try:
+        e, n, i, b = (float(r[k]) for k in ("ECCENTRICITY", "MEAN_MOTION", "INCLINATION", "BSTAR"))
+        epoche = dt.datetime.fromisoformat(str(r["EPOCH"])).replace(tzinfo=dt.timezone.utc)
+        int(r["NORAD_CAT_ID"])
+    except (KeyError, TypeError, ValueError) as f:
+        return f"Feld fehlt oder kaputt ({f})"
+    if not all(math.isfinite(x) for x in (e, n, i, b)):
+        return "nicht endliche Werte"
+    if not 0.0 <= e < 0.9:
+        return f"Exzentrizitaet {e}"
+    if not 0.9 < n < 17.5:
+        return f"mittlere Bewegung {n} U/d"
+    if not 0.0 <= i <= 180.0:
+        return f"Neigung {i}"
+    if epoche > jetzt + dt.timedelta(days=1):
+        return f"Epoche in der Zukunft ({r['EPOCH']})"
+    return None
+
+
+def sicherer_satellit(rec: dict, name: str, jetzt: dt.datetime) -> Satellit | None:
+    """Satellit nur aus plausiblen Bahndaten, die SGP4 zur Epoche auch rechnen kann; sonst None (und vermerkt)."""
+    grund = omm_plausibel(rec, jetzt)
+    if grund:
+        ueberspringe(name, ValueError(grund))
+        return None
+    try:
+        s = Satellit(rec, name)
+        probe = Satrec.twoline2rv(*s.tle)
+        fehler, _r, _v = probe.sgp4(probe.jdsatepoch, probe.jdsatepochF)
+        if fehler:
+            raise ValueError(f"SGP4-Fehler {fehler} zur Epoche")
+        return s
+    except Exception as f:  # noqa: BLE001
+        ueberspringe(name, f)
+        return None
 
 
 def schoener_name(objekt: str) -> str:
@@ -307,15 +370,22 @@ class Umgebung:
             self.ziele.append((de.lower(), de, en, np.array(sp.radrec(1.0, math.radians(ra), math.radians(dec)))))
 
     def bahnen(self, sats: list, et_a: float, et_b: float):
-        """Alle Satelliten als SPK Typ 10 (SGP4) in eine Lauf-Datei schreiben und laden."""
+        """Alle Satelliten als SPK Typ 10 (SGP4) in eine Lauf-Datei schreiben und laden.
+        Liefert die Codes der Satelliten, deren Segment nicht geschrieben werden konnte."""
         self.weg()
         h = sp.spkopn(str(self.spk), "sat", 0)
+        kaputt = set()
         for s in sats:
-            ep, el = sp.getelm(1957, list(s.tle))
-            sp.spkw10(h, s.code, 399, "J2000", min(et_a, ep) - 3600.0, et_b + 3600.0, "SGP4",
-                      self.geophs, 1, list(el), [ep])
+            try:
+                ep, el = sp.getelm(1957, list(s.tle))
+                sp.spkw10(h, s.code, 399, "J2000", min(et_a, ep) - 3600.0, et_b + 3600.0, "SGP4",
+                          self.geophs, 1, list(el), [ep])
+            except Exception as f:  # noqa: BLE001
+                ueberspringe(s.name, f)
+                kaputt.add(s.code)
         sp.spkcls(h)
         sp.furnsh(str(self.spk))
+        return kaputt
 
     def weg(self):
         if self.spk.exists():
@@ -641,8 +711,8 @@ class Rechnung:
         frisch gestarteten Ketten) wird uebersprungen, statt die ganze Rechnung abzubrechen"""
         try:
             return list(self.durchgaenge(sat, **kw))
-        except SpiceyError as f:
-            log(f"  {sat.name}: uebersprungen, Bahnsatz unbrauchbar ({type(f).__name__})")
+        except Exception as f:  # noqa: BLE001  (meist SpiceyError, etwa SPICE(BADMECCENTRICITY))
+            ueberspringe(sat.name, f)
             return []
 
     # ---- Ketten frisch gestarteter Satelliten
@@ -684,17 +754,28 @@ class Rechnung:
             if b["eintrag"]["alter_tage"] > 14:
                 continue
             sat, info, std_mag = b["sat"], b["info"], b["eintrag"]["std_mag"]
-            n0 = len(self.ereignisse)
-            for d in self.durchgaenge_sicher(sat):
-                v = self.sichtbar(d, std_mag)
-                if v and v["mag"] <= self.s["mag_liste"]:
-                    self.ereignisse.append(self.ueberflug_ereignis(sat, info, d, v))
-                if v:
-                    self.begegnungen(sat, info, d, v, std_mag)
-                self.transits(sat, info, d)
+            n0, nt, sp0 = len(self.ereignisse), len(self.transit_features), set(self.spuren)
+            try:
+                for d in self.durchgaenge_sicher(sat):
+                    v = self.sichtbar(d, std_mag)
+                    if v and v["mag"] <= self.s["mag_liste"]:
+                        self.ereignisse.append(self.ueberflug_ereignis(sat, info, d, v))
+                    if v:
+                        self.begegnungen(sat, info, d, v, std_mag)
+                    self.transits(sat, info, d)
+            except Exception as f:  # noqa: BLE001  nur diesen Satelliten verwerfen, die anderen bleiben
+                del self.ereignisse[n0:], self.transit_features[nt:]
+                for k in set(self.spuren) - sp0:
+                    del self.spuren[k]
+                ueberspringe(sat.name, f)
+                continue
             log(f"  {sat.name}: {len(self.ereignisse) - n0} Ereignisse")
-        n0 = len(self.ereignisse)
-        self.ketten(gruppen)
+        n0, nt = len(self.ereignisse), len(self.ketten_stand)
+        try:
+            self.ketten(gruppen)
+        except Exception as f:  # noqa: BLE001
+            del self.ereignisse[n0:], self.ketten_stand[nt:]
+            ueberspringe("Ketten", f)
         log(f"  Ketten: {len(self.ereignisse) - n0} Ereignisse")
         self.ereignisse.sort(key=lambda e: e["zeiten"].get("beginn", e["zeiten"]["max"]))
 
@@ -777,7 +858,10 @@ def lade_satelliten(konfig: dict, daten: Path, t_lauf, offline: bool):
                     and " DEB" not in str(r.get("OBJECT_NAME", "")).upper()
                     and "R/B" not in str(r.get("OBJECT_NAME", "")).upper()]
         for r in recs:
-            name = eintrag.get("name") or schoener_name(r["OBJECT_NAME"])
+            name = eintrag.get("name") or schoener_name(str(r.get("OBJECT_NAME", "?")))
+            sat = sicherer_satellit(r, name, t_lauf.utc_datetime())
+            if sat is None:
+                continue
             epoche = dt.datetime.fromisoformat(r["EPOCH"]).replace(tzinfo=dt.timezone.utc)
             alter = (t_lauf.utc_datetime() - epoche).total_seconds() / 86400.0
             std_mag = eintrag["std_mag"]
@@ -790,7 +874,7 @@ def lade_satelliten(konfig: dict, daten: Path, t_lauf, offline: bool):
             bahnen.append(b)
             if alter > 14:
                 log(f"WARNUNG {name}: Bahndaten {alter:.1f} Tage alt, uebersprungen")
-            satelliten.append({"eintrag": b, "omm": r, "sat": satellit(r, name),
+            satelliten.append({"eintrag": b, "omm": r, "sat": sat,
                                "info": {"norad": b["norad"], "spanne": eintrag["spanne"]}})
     kk = konfig["ketten"]
     praefixe = tuple(kk["name_beginnt"])
@@ -803,7 +887,9 @@ def lade_satelliten(konfig: dict, daten: Path, t_lauf, offline: bool):
     for start, gruppe in sorted(starts.items()):
         if len(gruppe) >= kk["min_anzahl"]:
             praefix = gruppe[0]["OBJECT_NAME"].split()[0].split("-")[0].title()
-            gruppen.append((start, praefix, [satellit(r, r["OBJECT_NAME"]) for r in gruppe]))
+            sats = [s for s in (sicherer_satellit(r, str(r["OBJECT_NAME"]), t_lauf.utc_datetime()) for r in gruppe) if s]
+            if sats:
+                gruppen.append((start, praefix, sats))
     return satelliten, gruppen, bahnen
 
 
@@ -822,7 +908,12 @@ def lade_orte(konfig: dict, daten: Path, orte_datei: Path | None, offline: bool)
         except Exception as e:  # noqa: BLE001
             log(f"WARNUNG Ortsliste {konfig['orte_url']}: {e}")
     if werte is None and cache.exists():
-        werte = json.loads(cache.read_text(encoding="utf-8"))
+        try:
+            werte = json.loads(cache.read_text(encoding="utf-8"))
+        except Exception as e:  # noqa: BLE001
+            log(f"WARNUNG Ortsliste (Zwischenstand) unlesbar: {e}")
+    if not isinstance(werte, dict):
+        werte = None
     orte = []
     # orte_zusatz (konfig.json): Orte nur fuer /sat/ (z. B. Polarlicht in anderen Laengen), hinter der Ortsliste
     ids = {str(o.get("id")) for o in (werte or {}).get("orte", [])}
@@ -833,6 +924,10 @@ def lade_orte(konfig: dict, daten: Path, orte_datei: Path | None, offline: bool)
                          "name_en": o.get("name_en", o.get("name_de", o["id"])),
                          "lat": float(o["lat"]), "lon": float(o["lon"]), "hoehe": float(o.get("hoehe", 0)),
                          "tz": o.get("tz", "Europe/Berlin")})
+            p = orte[-1]
+            if not (-90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180 and -500 <= p["hoehe"] <= 6000):
+                orte.pop()
+                raise ValueError(f"Koordinaten unplausibel ({p['lat']}, {p['lon']}, {p['hoehe']} m)")
         except (KeyError, TypeError, ValueError) as e:
             log(f"WARNUNG Ort uebersprungen ({e}): {o!r}"[:200])
     ok = [o for o in orte if all(c.isalnum() or c == "-" for c in o["id"]) and o["id"] == o["id"].lower()]
@@ -875,34 +970,58 @@ def main(argv=None) -> int:
         log("FEHLER: keine Bahndaten, nichts geschrieben")
         return 2
     tage = a.tage or konfig["schwellen"]["tage"]
-    umg.bahnen([b["sat"] for b in satelliten] + [x for _s, _p, g in gruppen for x in g],
-               t_lauf.et - 86400.0, t_lauf.et + (tage + 1) * 86400.0)
+    kaputt = umg.bahnen([b["sat"] for b in satelliten] + [x for _s, _p, g in gruppen for x in g],
+                        t_lauf.et - 86400.0, t_lauf.et + (tage + 1) * 86400.0)
+    if kaputt:
+        satelliten = [b for b in satelliten if b["sat"].code not in kaputt]
+        gruppen = [(s, p, [x for x in g if x.code not in kaputt]) for s, p, g in gruppen]
+        gruppen = [x for x in gruppen if x[2]]
     orte = lade_orte(konfig, a.daten, a.orte, a.offline)
     schreibe(a.aus / "bahnen.json", {
         "v": 1, "erzeugt": iso(t_lauf), "quelle": "CelesTrak (celestrak.org), OMM/GP",
         "satelliten": [dict(b["eintrag"], omm=b["omm"]) for b in satelliten],
         "ketten": [{"start": s, "name": p, "anzahl": len(g)} for s, p, g in gruppen]})
     index = []
+    try:
+        alt_index = {o["id"]: o for o in json.loads((a.aus / "orte.json").read_text(encoding="utf-8"))["orte"]}
+    except Exception:  # noqa: BLE001
+        alt_index = {}
     for o in orte:
         t_ort = time.time()
         log(f"Ort {o['id']} ({o['lat']:.4f}, {o['lon']:.4f})")
-        r = Rechnung(konfig, umg, o, t_lauf, a.tage)
-        r.rechne(satelliten, gruppen)
         ziel = a.aus / o["id"]
-        schreibe(ziel / "satelliten.json", r.ergebnis(bahnen))
-        schreibe(ziel / "transits.geojson", {"type": "FeatureCollection", "features": r.transit_features})
-        schreibe(ziel / "spuren.json", {"stand": iso(t_lauf), "spuren": r.spuren})
-        schreibe(ziel / "ueberfluege.json", r.ueberfluege(konfig["schwellen"].get("gueltig_tage", 3.0)))
+        try:
+            r = Rechnung(konfig, umg, o, t_lauf, a.tage)
+            r.rechne(satelliten, gruppen)
+            ergebnis = r.ergebnis(bahnen)
+            transits = {"type": "FeatureCollection", "features": r.transit_features}
+            spuren = {"stand": iso(t_lauf), "spuren": r.spuren}
+            ueber = r.ueberfluege(konfig["schwellen"].get("gueltig_tage", 3.0))
+        except Exception as f:  # noqa: BLE001  ein Ort bricht nicht alle ab; seine alten Dateien bleiben stehen
+            ueberspringe(f"Ort {o['id']}", f)
+            if o["id"] in alt_index and (ziel / "satelliten.json").exists():
+                index.append(alt_index[o["id"]])
+            continue
+        schreibe(ziel / "satelliten.json", ergebnis)
+        schreibe(ziel / "transits.geojson", transits)
+        schreibe(ziel / "spuren.json", spuren)
+        schreibe(ziel / "ueberfluege.json", ueber)
         arten: dict[str, int] = {}
         for e in r.ereignisse:
             arten[e["art"]] = arten.get(e["art"], 0) + 1
         log(f"Ort {o['id']}: {len(r.ereignisse)} Ereignisse {arten} in {time.time() - t_ort:.0f} s")
         index.append({"id": o["id"], "name_de": o["name_de"], "name_en": o["name_en"], "standard": o["standard"],
                       "ereignisse": len(r.ereignisse)})
+    if not index:
+        log("FEHLER: kein Ort gerechnet, nichts veroeffentlicht")
+        return 2
     schreibe(a.aus / "orte.json", {"v": 1, "erzeugt": iso(t_lauf), "orte": index})
     umg.weg()
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     log(f"fertig in {time.time() - t_start:.0f} s fuer {len(orte)} Ort(e), Speicher hoechstens {rss:.0f} MB")
+    if UEBERSPRUNGEN:
+        log("TEILWEISE: uebersprungen: " + ", ".join(sorted(set(UEBERSPRUNGEN))))
+        return 3
     return 0
 
 

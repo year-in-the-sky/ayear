@@ -99,15 +99,34 @@ def hole_ort(o: dict, roh: Path | None) -> dict:
     return aus
 
 
+# plausible Wertebereiche je Feldanfang; was ausserhalb liegt, gilt als fehlender Wert
+GRENZEN = (("cloud_cover", 0, 100), ("relative_humidity", 0, 100), ("wind_speed", 0, 200), ("wind_gusts", 0, 200),
+           ("wind_direction", 0, 360), ("temperature", -100, 60), ("dew_point", -100, 60),
+           ("geopotential_height", -1000, 40000), ("visibility", 0, 1e6), ("aerosol_optical_depth", 0, 10))
+
+
 def reihe(antwort: dict | None, feld: str) -> dict:
-    """Stundenwerte als {UTC-datetime: wert}; fehlende Werte fallen weg."""
+    """Stundenwerte als {UTC-datetime: wert}; fehlende und unplausible Werte fallen weg."""
     if not antwort:
         return {}
     h = antwort.get("hourly") or {}
-    aus = {}
+    lo, hi = next(((a, b) for p, a, b in GRENZEN if feld.startswith(p)), (-math.inf, math.inf))
+    aus, weg = {}, 0
     for t, v in zip(h.get("time", []), h.get(feld, []) or []):
-        if v is not None:
-            aus[dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc)] = float(v)
+        if v is None:
+            continue
+        try:
+            x = float(v)
+            zeit = dt.datetime.fromisoformat(t).replace(tzinfo=dt.timezone.utc)
+        except (TypeError, ValueError):
+            weg += 1
+            continue
+        if math.isfinite(x) and lo <= x <= hi:
+            aus[zeit] = x
+        else:
+            weg += 1
+    if weg:
+        log(f"WARNUNG {feld}: {weg} unplausible Werte verworfen")
     return aus
 
 
@@ -457,8 +476,20 @@ def main(argv=None) -> int:
     orte = sat.lade_orte(konfig, a.daten, a.orte, a.offline or bool(a.roh))
     kp, jetzt_teile = [], {}
     try:                                                  # Polarlicht: Kp-Vorhersage, bei erhoehtem Kp auch OVATION
-        kp_roh = (json.loads((a.roh / "kp.json").read_text(encoding="utf-8")) if a.roh
-                  else polarlicht.hole(polarlicht.KP_URL))
+        kp_cache = a.daten / "kp_roh.json"
+        if a.roh:
+            kp_roh = json.loads((a.roh / "kp.json").read_text(encoding="utf-8"))
+        else:
+            try:
+                kp_roh = polarlicht.hole(polarlicht.KP_URL)
+                if not polarlicht.kp_reihe(kp_roh):
+                    raise ValueError("keine brauchbaren Kp-Werte")
+                kp_cache.write_text(json.dumps(kp_roh), encoding="utf-8", newline="\n")
+            except Exception as e:  # noqa: BLE001  letzte gute Kp-Vorhersage (bis 1 Tag alt) statt gar keiner
+                if not kp_cache.exists() or time.time() - kp_cache.stat().st_mtime > 86400:
+                    raise
+                log(f"WARNUNG Kp: {e}; nehme den Stand von {dt.datetime.fromtimestamp(kp_cache.stat().st_mtime, dt.timezone.utc):%H:%M} UTC")
+                kp_roh = json.loads(kp_cache.read_text(encoding="utf-8"))
         if a.roh_speichern:
             a.roh_speichern.mkdir(parents=True, exist_ok=True)
             (a.roh_speichern / "kp.json").write_text(json.dumps(kp_roh), encoding="utf-8", newline="\n")
@@ -491,7 +522,7 @@ def main(argv=None) -> int:
         log(f"Wetter {o['id']}: " + "; ".join(f"{n['datum']} {n['ampel']} {n['satz_de']}" for n in w["naechte"]))
         log(f"Polarlicht {o['id']}: " + "; ".join(f"{n['datum']} {n['ampel']} {n['satz_de']}" for n in pl["naechte"]))
     sp.kclear()
-    return 0 if fehler < len(orte) else 2
+    return 0 if fehler == 0 else 3 if fehler < len(orte) else 2   # 3: ein Teil der Orte, laufen.py wiederholt
 
 
 if __name__ == "__main__":

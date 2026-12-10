@@ -298,6 +298,8 @@ import functools
 def heute_seite(tag):
     """liest /heute/ fuer die Nacht ab `tag` (gleiche Rechnung wie die Seite): Ziele und Wolken"""
     dom = _chrome("--window-size=1100,1500", "--dump-dom", f"{SEITE}/heute/?datum={tag:%Y-%m-%d}")
+    if "Nacht vom" not in dom:   # Seite nicht fertig gerechnet (Chrome-Fehler, Netz): nicht als „nichts los“ werten
+        raise RuntimeError(f"/heute/ nicht geladen ({len(dom)} Zeichen DOM)")
     import html as h
     ziele = []
     for li in re.findall(r'<li id="ziel-\d+" class="heute-ziel">(.*?)</li>', dom, re.S):
@@ -538,16 +540,71 @@ def x_zugang():
     return neu["access_token"]
 
 
+# Exitcodes fuer x_lauf.py (Wyse): ob ein Fehlschlag spaeter am Tag wiederholt werden darf
+X_SPAETER = 75      # sicher nichts gepostet (Daten, Token, 429, 5xx vor Annahme): spaeter noch einmal
+X_UNKLAR = 2        # Verbindung waehrend des Postens gerissen: vielleicht gepostet, also nicht wiederholen
+X_ENDGUELTIG = 78   # Anmeldung ungueltig oder kein Guthaben: heute nicht mehr, Thomas muss handeln
+
+
+class XFehler(Exception):
+    def __init__(self, text, code):
+        super().__init__(text)
+        self.code = code
+
+
+def x_gepostet_datei():
+    return os.path.join(os.path.dirname(os.environ["X_TOKEN_DATEI"]), "x_gepostet.json")
+
+
+def x_schon_gepostet(schluessel):
+    try:
+        with open(x_gepostet_datei(), encoding="utf-8") as f:
+            return json.load(f).get(schluessel)
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def x_merke_gepostet(schluessel, url):
+    pfad = x_gepostet_datei()
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        d = {}
+    d[schluessel] = url
+    d = dict(sorted(d.items())[-60:])   # nur die letzten Wochen behalten
+    with open(pfad + ".neu", "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=1)
+    os.replace(pfad + ".neu", pfad)
+
+
 def poste_x(text, schluessel):
     url = "https://api.x.com/2/tweets"
+    vorher = x_schon_gepostet(schluessel)
+    if vorher:   # auch wenn sich der Text seitdem geaendert hat (Wolkenampel): nie zweimal je Schluessel
+        return f"schon vorhanden: {vorher}"
     try:
-        r = anfrage(url, kopf={"Authorization": f"Bearer {x_zugang()}"}, json_daten={"text": text})
+        zugang = x_zugang()
     except urllib.error.HTTPError as f:
-        rumpf = f.read().decode(errors="replace")
-        if f.code == 403 and "duplicate" in rumpf.lower():   # X lehnt gleichen Text ab: zweiter Lauf
+        rumpf = f.read().decode(errors="replace")[:300]
+        code = X_ENDGUELTIG if f.code in (400, 401) else X_SPAETER
+        raise XFehler(f"X-Anmeldung {f.code}: {rumpf}" + (" (x_anmelden.py erneut ausfuehren)" if code == X_ENDGUELTIG else ""), code)
+    except Exception as f:  # noqa: BLE001  Netz beim Erneuern: noch nichts gepostet
+        raise XFehler(f"X-Anmeldung: {f}", X_SPAETER)
+    try:
+        r = anfrage(url, kopf={"Authorization": f"Bearer {zugang}"}, json_daten={"text": text})
+    except urllib.error.HTTPError as f:   # X hat geantwortet: der Post ist sicher nicht angenommen
+        rumpf = f.read().decode(errors="replace")[:300]
+        if f.code == 403 and "duplicate" in rumpf.lower():   # X lehnt gleichen Text ab: lief schon einmal
+            x_merke_gepostet(schluessel, "duplicate")
             return "schon vorhanden"
-        raise SystemExit(f"X {f.code}: {rumpf}")
-    return f"https://x.com/i/status/{r['data']['id']}"
+        code = X_ENDGUELTIG if f.code in (401, 402, 403) else X_SPAETER
+        raise XFehler(f"X {f.code}: {rumpf}", code)
+    except Exception as f:  # noqa: BLE001  Zeitueberschreitung/Abbruch: Ausgang offen
+        raise XFehler(f"X: Verbindung beim Posten abgebrochen ({f}); vielleicht gepostet, keine Wiederholung", X_UNKLAR)
+    link = f"https://x.com/i/status/{r['data']['id']}"
+    x_merke_gepostet(schluessel, link)
+    return link
 
 
 # ---- Sonderpost: einmaliger Beitrag mit Bildern aus einer JSON-Datei ----
@@ -744,8 +801,13 @@ def main():
     for pf in plattformen:
         for tag in tage:
             # Zeitraum-Probe: nur Hoehepunkte und Wochenueberblick, ohne Abendpost und Bilder (schnell)
-            plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
-                    tagesplan(tag, pf, bilder=not x.ohne_bild and pf != "x", ordner=ordner))
+            try:
+                plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
+                        tagesplan(tag, pf, bilder=not x.ohne_bild and pf != "x", ordner=ordner))
+            except Exception as f:   # Daten oder /heute/ nicht da: fuer X (Wyse) spaeter noch einmal
+                if pf != "x":
+                    raise
+                raise XFehler(f"Daten fuer den Post fehlen: {type(f).__name__}: {f}", X_SPAETER) from f
             for schluessel, text, bild in plan:
                 if pf == "x":
                     text = ohne_link(text)
@@ -766,4 +828,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except XFehler as f:
+        print("FEHLER", f, file=sys.stderr)
+        sys.exit(f.code)

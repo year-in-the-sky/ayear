@@ -72,7 +72,7 @@ def relativzahlen():
         for x in json.loads(hole(REGIONEN)):
             tage.setdefault(x["observed_date"], []).append(x)
         for d, xs in tage.items():
-            mit = [x for x in xs if (x.get("number_spots") or 0) > 0]
+            mit = [x for x in xs if isinstance(x.get("number_spots"), int) and 0 < x["number_spots"] < 1000]
             f = sum(x["number_spots"] for x in mit)
             rz[d] = (10 * len(mit) + f, len(mit), f)
     except Exception as e:                       # noqa: BLE001 - Archiv soll auch ohne Zahlen laufen
@@ -81,7 +81,9 @@ def relativzahlen():
         for z in csv.reader(io.StringIO(hole(EISN).decode("ascii", "replace"))):
             if len(z) >= 5 and z[0].strip().isdigit():
                 d = f"{int(z[0]):04d}-{int(z[1]):02d}-{int(z[2]):02d}"
-                eisn[d] = int(float(z[4]))
+                w = float(z[4])
+                if 0 <= w < 1000:                         # SILSO schreibt -1 fuer "fehlt"
+                    eisn[d] = int(w)
     except Exception as e:                       # noqa: BLE001
         print("SILSO nicht erreichbar:", e, file=sys.stderr)
     return rz, eisn
@@ -98,7 +100,11 @@ def main():
     ziel = pathlib.Path(a.ziel)
     ziel.mkdir(parents=True, exist_ok=True)
     idx_pfad = ziel / "index.json"
-    alt = {t["datum"]: t for t in json.loads(idx_pfad.read_text("utf-8")).get("tage", [])} if idx_pfad.exists() else {}
+    try:
+        alt = {t["datum"]: t for t in json.loads(idx_pfad.read_text("utf-8")).get("tage", [])} if idx_pfad.exists() else {}
+    except (ValueError, KeyError, TypeError, AttributeError) as err:   # kaputter Index: neu aufbauen statt stehenbleiben
+        print("index.json unlesbar, baue neu:", err, file=sys.stderr)
+        alt = {}
     heute = dt.datetime.now(dt.timezone.utc).date()
     rz, eisn = relativzahlen()
     tage = []
@@ -110,12 +116,11 @@ def main():
         if not (ziel / datei).exists():
             try:
                 b = bild_holen(tag)
+                if b:                                # kaputtes Bild (z. B. Fehlerseite) scheitert hier, nicht im ganzen Lauf
+                    (ziel / datei).write_bytes(verkleinern(b[0], a.groesse, a.qualitaet))
+                    e.update(quelle=b[1], bildzeit=b[2].strftime("%Y-%m-%dT%H:%M:%SZ"))
             except Exception as err:             # noqa: BLE001 - naechster Lauf versucht es wieder
                 print(d, "SDO-Fehler:", err, file=sys.stderr)
-                b = None
-            if b:
-                (ziel / datei).write_bytes(verkleinern(b[0], a.groesse, a.qualitaet))
-                e.update(quelle=b[1], bildzeit=b[2].strftime("%Y-%m-%dT%H:%M:%SZ"))
         if not (ziel / datei).exists():
             continue
         e.update(datum=d, datei=datei)

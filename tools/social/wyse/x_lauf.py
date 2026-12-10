@@ -1,38 +1,74 @@
 #!/usr/bin/env python3
-"""Himmelsbot fuer X auf dem Wyse: wartet taeglich bis 15:30 Uhr (Europe/Berlin) und postet dann
-den Tagespost (himmelsbot.py --plattform x). Ein Versuch je Tag; der Tag des letzten Laufs steht in
-/daten/x_letzter_tag, damit ein Neustart des Containers nicht doppelt postet.
-X_PROBE=1: nur anzeigen, nichts posten."""
-import datetime as dt, os, subprocess, sys, time
+"""Himmelsbot fuer X auf dem Wyse: postet taeglich ab 15:30 Uhr (Europe/Berlin) den Tagespost
+(himmelsbot.py --plattform x). Schlaegt ein Versuch fehl, ohne dass etwas gepostet wurde (Exitcode 75),
+kommt bis 22 Uhr alle 45 Minuten ein neuer, hoechstens 4 je Tag. Nie doppelt:
+  - himmelsbot.py merkt sich gepostete Schluessel in /daten/x_gepostet.json und prueft vor jedem Post,
+  - ein Versuch mit offenem Ausgang (Exitcode 2, Verbindung riss beim Posten) wird nicht wiederholt,
+  - laeuft der Container waehrend eines Versuchs neu an, gilt der Versuch als offen.
+Zustand je Tag in /daten/x_zustand.json. X_PROBE=1: nur anzeigen, nichts posten."""
+import datetime as dt, json, os, subprocess, sys, time
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Berlin")
 VON, BIS = dt.time(15, 30), dt.time(22, 0)
-MERK = "/daten/x_letzter_tag"
+ABSTAND = dt.timedelta(minutes=45)
+MAX_VERSUCHE = 4
+ZUSTAND = "/daten/x_zustand.json"
+SPAETER, UNKLAR, ENDGUELTIG = 75, 2, 78
 
 
-def letzter():
+def lies():
     try:
-        with open(MERK, encoding="utf-8") as f:
-            return f.read().strip()
-    except FileNotFoundError:
-        return ""
+        with open(ZUSTAND, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def schreibe(z):
+    with open(ZUSTAND + ".neu", "w", encoding="utf-8") as f:
+        json.dump(z, f)
+    os.replace(ZUSTAND + ".neu", ZUSTAND)
+
+
+def log(*a):
+    print(dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), *a, flush=True)
 
 
 def main():
-    print("x_lauf bereit", "(Probe)" if os.environ.get("X_PROBE") == "1" else "", flush=True)
+    log("x_lauf bereit", "(Probe)" if os.environ.get("X_PROBE") == "1" else "")
     while True:
         jetzt = dt.datetime.now(TZ)
         heute = jetzt.date().isoformat()
-        if VON <= jetzt.time() < BIS and letzter() != heute:
-            with open(MERK, "w", encoding="utf-8") as f:   # vorher merken: lieber ein Post zu wenig als doppelt
-                f.write(heute)
+        z = lies()
+        if z.get("tag") != heute:
+            z = {"tag": heute, "versuche": 0, "fertig": False, "naechster": None, "laeuft": False}
+        if z.get("laeuft"):   # Neustart mitten im Versuch: Ausgang offen, heute nicht mehr
+            log("letzter Versuch wurde unterbrochen, Ausgang offen: heute kein weiterer")
+            z.update(laeuft=False, fertig=True)
+            schreibe(z)
+        faellig = z["naechster"] is None or jetzt >= dt.datetime.fromisoformat(z["naechster"])
+        if VON <= jetzt.time() < BIS and not z["fertig"] and faellig and z["versuche"] < MAX_VERSUCHE:
+            z.update(versuche=z["versuche"] + 1, laeuft=True)
+            schreibe(z)
             args = [sys.executable, "/app/himmelsbot.py", "--plattform", "x", "--ausgabe", "/tmp"]
             if os.environ.get("X_PROBE") == "1":
                 args.append("--probe")
-            r = subprocess.run(args)
-            print(f"{jetzt:%Y-%m-%d %H:%M} himmelsbot beendet mit {r.returncode}", flush=True)
-        time.sleep(300)
+            try:
+                rc = subprocess.run(args, timeout=900).returncode
+            except subprocess.TimeoutExpired:
+                rc = SPAETER   # haengt vor dem Posten (Chrome, Daten); der Post selbst hat ein eigenes Zeitlimit
+            z["laeuft"] = False
+            if rc == SPAETER and z["versuche"] < MAX_VERSUCHE:
+                z["naechster"] = (dt.datetime.now(TZ) + ABSTAND).isoformat()
+                log(f"Versuch {z['versuche']} fehlgeschlagen, nichts gepostet; neuer Versuch ab {z['naechster'][11:16]}")
+            else:
+                z["fertig"] = True
+                log({0: "fertig", SPAETER: f"aufgegeben nach {z['versuche']} Versuchen",
+                     UNKLAR: "Ausgang offen (vielleicht gepostet), keine Wiederholung",
+                     ENDGUELTIG: "Anmeldung oder Guthaben pruefen (x_anmelden.py / console.x.com)"}.get(rc, f"Fehler {rc}"))
+            schreibe(z)
+        time.sleep(60)
 
 
 if __name__ == "__main__":

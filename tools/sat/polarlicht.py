@@ -334,7 +334,10 @@ def kp_reihe(roh) -> list[dict]:
             z = {"time_tag": z[0], "kp": z[1], "observed": z[2]}
         try:
             t = dt.datetime.fromisoformat(str(z["time_tag"]).replace("Z", "")).replace(tzinfo=dt.timezone.utc)
-            aus.append({"t": t, "kp": float(z["kp"]), "art": art.get(z.get("observed"), "vorhergesagt")})
+            kp = float(z["kp"])
+            if not 0.0 <= kp <= 9.0:                # auch NaN faellt hier heraus
+                continue
+            aus.append({"t": t, "kp": kp, "art": art.get(z.get("observed"), "vorhergesagt")})
         except (KeyError, TypeError, ValueError):
             continue
     return sorted(aus, key=lambda x: x["t"])
@@ -360,17 +363,41 @@ def iso(t: dt.datetime | None):
     return None if t is None else t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# plausible Bereiche fuer den Sonnenwind; ausserhalb (z. B. Fuellwerte -9999) gilt der Wert als fehlend
+SW_GRENZEN = {"bz": (-200.0, 200.0), "bt": (0.0, 200.0), "v": (150.0, 3000.0), "n": (0.0, 500.0)}
+
+
+def sw_wert(art: str, w):
+    try:
+        x = float(w)
+    except (TypeError, ValueError):
+        return None
+    lo, hi = SW_GRENZEN[art]
+    return round(x, 2) if lo <= x <= hi else None
+
+
+def frisch(tag, jetzt: dt.datetime, stunden: float = 2.0) -> bool:
+    """Zeitstempel einer Messung hoechstens so alt (und nicht in der Zukunft)?"""
+    try:
+        t = dt.datetime.fromisoformat(str(tag).replace("Z", "").replace(" ", "T")[:19]).replace(tzinfo=dt.timezone.utc)
+    except ValueError:
+        return False
+    return jetzt - dt.timedelta(hours=stunden) <= t <= jetzt + dt.timedelta(hours=2)
+
+
 def sonnenwind() -> dict:
     """Bz (GSM, nT) und Geschwindigkeit (km/s) aus den Kurzfassungen von SWPC; Fehler -> leere Werte."""
     aus = {}
     try:
         m = hole(MAG_URL)[0]
-        aus.update(bz=m.get("bz_gsm"), bt=m.get("bt"), t_mag=m.get("time_tag"))
+        if frisch(m.get("time_tag"), dt.datetime.now(dt.timezone.utc)):
+            aus.update(bz=sw_wert("bz", m.get("bz_gsm")), bt=sw_wert("bt", m.get("bt")), t_mag=m.get("time_tag"))
     except Exception as e:  # noqa: BLE001
         log("WARNUNG Sonnenwind (Magnetfeld):", e)
     try:
         w = hole(WIND_URL)[0]
-        aus.update(v=w.get("proton_speed"), t_wind=w.get("time_tag"))
+        if frisch(w.get("time_tag"), dt.datetime.now(dt.timezone.utc)):
+            aus.update(v=sw_wert("v", w.get("proton_speed")), t_wind=w.get("time_tag"))
     except Exception as e:  # noqa: BLE001
         log("WARNUNG Sonnenwind (Geschwindigkeit):", e)
     return aus
@@ -385,14 +412,12 @@ def sonnenwind_stand(jetzt: dt.datetime) -> dict | None:
         i = {k: kopf.index(k) for k in ("time_tag", "propagated_time_tag", "bz", "bt", "speed", "density")}
         reihe = []
         for z in zeilen:
-            def zahl(k):
-                try:
-                    return None if z[i[k]] is None else round(float(z[i[k]]), 2)
-                except (TypeError, ValueError):
-                    return None
             reihe.append([str(z[i["time_tag"]]).replace(".000", ""), str(z[i["propagated_time_tag"]]).replace(".000", ""),
-                          zahl("bz"), zahl("bt"), zahl("speed"), zahl("density")])
+                          sw_wert("bz", z[i["bz"]]), sw_wert("bt", z[i["bt"]]), sw_wert("v", z[i["speed"]]),
+                          sw_wert("n", z[i["density"]])])
         reihe.sort(key=lambda r: r[0])
+        if reihe and not frisch(reihe[-1][0], jetzt):
+            raise ValueError(f"letzte Messung {reihe[-1][0]} zu alt")
         if reihe:
             return {"quelle": "propagiert", "geholt": iso(jetzt), "reihe": reihe}
     except Exception as e:  # noqa: BLE001
@@ -410,7 +435,14 @@ def hp_reihe(index: str, jetzt: dt.datetime, stunden: int = 24) -> list | None:
         f = "%Y-%m-%dT%H:%M:%SZ"
         roh = hole(HP_URL.format(start=(jetzt - dt.timedelta(hours=stunden)).strftime(f), ende=jetzt.strftime(f),
                                  index=index))
-        return [[t, w] for t, w in zip(roh["datetime"], roh[index]) if w is not None and w >= 0]
+        aus = []
+        for t, w in zip(roh["datetime"], roh[index]):
+            try:
+                if w is not None and 0.0 <= float(w) <= 20.0:   # Hp ist nach oben offen, aber nicht so
+                    aus.append([t, float(w)])
+            except (TypeError, ValueError):
+                continue
+        return aus or None
     except Exception as e:  # noqa: BLE001
         log(f"WARNUNG GFZ {index}:", e)
         return None
@@ -448,19 +480,30 @@ def jetzt_teil(orte: list[dict], reihe: list[dict], jetzt: dt.datetime, ov: dict
               and (kp >= KP_JETZT_AB or stufe(modell(o, min(9.0, kp + KP_JETZT_RAND), jetzt)) > 0) for o in orte}
     if kp is None or not any(dunkel.values()):
         return {o["id"]: None for o in orte}
-    if ov is None:
-        ov = hole(OVATION_URL)
+    try:
+        if ov is None:
+            ov = hole(OVATION_URL)
+        t_vorh = dt.datetime.fromisoformat(ov["Forecast Time"].replace("Z", "+00:00"))
+        t_beob = dt.datetime.fromisoformat(ov["Observation Time"].replace("Z", "+00:00"))
+        if not jetzt - dt.timedelta(hours=3) <= t_vorh <= jetzt + dt.timedelta(hours=3):
+            raise ValueError(f"OVATION-Vorhersage {ov['Forecast Time']} passt nicht zu jetzt")
+    except Exception as e:  # noqa: BLE001  ohne OVATION kein Kurzfristteil, der Rest laeuft weiter
+        log("WARNUNG OVATION:", e)
+        return {o["id"]: None for o in orte}
     if wind is None:
         wind = sonnenwind()
-    t_vorh = dt.datetime.fromisoformat(ov["Forecast Time"].replace("Z", "+00:00"))
-    t_beob = dt.datetime.fromisoformat(ov["Observation Time"].replace("Z", "+00:00"))
     aktuell = kp_zu(reihe, jetzt)
     aus = {}
     for o in orte:
         if not dunkel[o["id"]]:
             aus[o["id"]] = None
             continue
-        g = ovation(o, ov, OVATION_SCHWELLE)
+        try:
+            g = ovation(o, ov, OVATION_SCHWELLE)
+        except Exception as e:  # noqa: BLE001
+            log(f"WARNUNG OVATION {o['id']}:", e)
+            aus[o["id"]] = None
+            continue
         aus[o["id"]] = {
             "beobachtung": iso(t_beob), "vorhersage": iso(t_vorh),
             "gueltig_bis": iso(t_vorh + dt.timedelta(minutes=JETZT_GUELTIG_MIN)),
@@ -572,16 +615,22 @@ def main(argv=None) -> int:
     jetzt = (dt.datetime.fromisoformat(a.jetzt.replace("Z", "+00:00")) if a.jetzt
              else dt.datetime.now(dt.timezone.utc)).replace(microsecond=0)
     # Orte: Index aus sat.py (nur id und Namen); Koordinaten stehen in der polarlicht.json des letzten Wetterlaufs
-    index = json.loads((a.orte or a.aus / "orte.json").read_text(encoding="utf-8"))["orte"]
+    try:
+        index = json.loads((a.orte or a.aus / "orte.json").read_text(encoding="utf-8"))["orte"]
+    except (OSError, ValueError, KeyError) as e:
+        log("WARNUNG Ortsindex unlesbar:", e)
+        index = []
     daten = {}
     for o in index:
         try:
-            daten[o["id"]] = json.loads((a.aus / o["id"] / "polarlicht.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            d = json.loads((a.aus / o["id"] / "polarlicht.json").read_text(encoding="utf-8"))
+            if isinstance(d.get("ort"), dict) and "lat" in d["ort"] and "lon" in d["ort"]:
+                daten[o["id"]] = d
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue                                   # ohne Wetterlauf keine Datei; der naechste Wetterlauf legt sie an
     orte = [dict(d["ort"], id=i) for i, d in daten.items()]
     try:
-        reihe = kp_reihe(hole(KP_URL))
+        reihe = kp_reihe(hole(KP_URL)) or None       # leere Reihe zaehlt als Fehler, alte Werte bleiben stehen
     except Exception as e:  # noqa: BLE001
         log("WARNUNG Kp-Vorhersage:", e)
         reihe = None

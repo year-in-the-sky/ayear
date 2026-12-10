@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 import spiceypy as sp
+from spiceypy.utils.exceptions import SpiceyError
 from sgp4 import omm
 from sgp4.api import Satrec
 from sgp4.exporter import export_tle
@@ -635,13 +636,22 @@ class Rechnung:
             "sicherheit": self.sicherheit(t_c),
         })
 
+    def durchgaenge_sicher(self, sat, **kw) -> list:
+        """Durchgaenge eines Satelliten; ein unbrauchbarer Bahnsatz (etwa SPICE(BADMECCENTRICITY) bei
+        frisch gestarteten Ketten) wird uebersprungen, statt die ganze Rechnung abzubrechen"""
+        try:
+            return list(self.durchgaenge(sat, **kw))
+        except SpiceyError as f:
+            log(f"  {sat.name}: uebersprungen, Bahnsatz unbrauchbar ({type(f).__name__})")
+            return []
+
     # ---- Ketten frisch gestarteter Satelliten
     def ketten(self, gruppen: list):
         kk = self.k["ketten"]
         for start, praefix, sats in gruppen:
             sicht = []
             for sat in sats:
-                for d in self.durchgaenge(sat, schritt_s=5.0):
+                for d in self.durchgaenge_sicher(sat, schritt_s=5.0):
                     v = self.sichtbar(d, kk["std_mag"])
                     if v:
                         sicht.append((d["t"][v["i0"]].tt, d["t"][v["i1"]].tt, d, v))
@@ -675,7 +685,7 @@ class Rechnung:
                 continue
             sat, info, std_mag = b["sat"], b["info"], b["eintrag"]["std_mag"]
             n0 = len(self.ereignisse)
-            for d in self.durchgaenge(sat):
+            for d in self.durchgaenge_sicher(sat):
                 v = self.sichtbar(d, std_mag)
                 if v and v["mag"] <= self.s["mag_liste"]:
                     self.ereignisse.append(self.ueberflug_ereignis(sat, info, d, v))

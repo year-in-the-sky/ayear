@@ -120,6 +120,7 @@ REPO_SEITE = "https://github.com/year-in-the-sky/year-in-the-sky.github.io"
 MASTODON = "https://academiccloud.social/@thomasrinder"   # rel="me": Verifikation im Mastodon-Profil
 BLUESKY = "https://bsky.app/profile/year-in-the-sky.github.io"
 X_KONTO = "https://x.com/yearintheskykie"
+INDEXNOW_KEY = "2baab12fbafea303a9f59be36390d8a6"   # oeffentlich, kein Geheimnis (Protokoll IndexNow)
 
 # Impressum und Lizenzen: (Name, Link, Verwendung de, Verwendung en, Lizenz/Bedingungen de, en)
 QUELLEN = [
@@ -2785,6 +2786,9 @@ def sitemap(repo):
     (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8", newline="\n")
     (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8",
                                      newline="\n")
+    # IndexNow (Bing, Seznam, Yandex u. a.): oeffentlicher Schluessel als Datei im Wurzelverzeichnis;
+    # tools/indexnow.py meldet damit die Adressen aus sitemap.xml
+    (repo / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY + "\n", encoding="utf-8", newline="\n")
 
 
 def schreibe_text(p, s):

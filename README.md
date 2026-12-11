@@ -7,6 +7,16 @@ als PDF und KML, deutsch und englisch. Ergebnisse und Karten: <https://year-in-t
 *Computation and analysis for **Year in the Sky**, the yearly sky events for amateur astronomers in Northern Germany.
 Results and maps: <https://year-in-the-sky.github.io>. Documentation below is in German.*
 
+Auf der Seite / On the site:
+[Heute Nacht am Himmel](https://year-in-the-sky.github.io/heute/) ·
+[Himmelsjahr 2026](https://year-in-the-sky.github.io/2026/) ·
+[Himmelsjahr 2027](https://year-in-the-sky.github.io/2027/) ·
+[Geminiden 2026](https://year-in-the-sky.github.io/2026/geminiden/) ·
+[Satelliten, ISS und Polarlicht](https://year-in-the-sky.github.io/sat/) ·
+[Himmelsansicht](https://year-in-the-sky.github.io/himmel/) ·
+[English: tonight's sky](https://year-in-the-sky.github.io/en/heute/) ·
+[Sky year 2026](https://year-in-the-sky.github.io/2026/en/)
+
 Lizenz: Code MIT (`LICENSE`), Ergebnisse (PDF, KML, Karten) CC BY 4.0. Verwendete Werkzeuge und Daten mit ihren
 Lizenzen: <https://year-in-the-sky.github.io/impressum/>.
 

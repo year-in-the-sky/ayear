@@ -578,7 +578,24 @@ def x_merke_gepostet(schluessel, url):
     os.replace(pfad + ".neu", pfad)
 
 
-def poste_x(text, schluessel):
+def x_bild(zugang, bild):
+    """Bild hochladen (braucht den Bereich media.write) und Alt-Text setzen; liefert die Media-ID.
+    Scheitert das, postet der Aufrufer ohne Bild: ein Post ohne Bild ist besser als keiner."""
+    kopf = {"Authorization": f"Bearer {zugang}"}
+    rumpf, typ = multipart({"media_category": "tweet_image"}, "media", bild["pfad"])
+    r = anfrage("https://api.x.com/2/media/upload", rumpf, dict(kopf, **{"Content-Type": typ}))
+    mid = (r.get("data") or {}).get("id") or r.get("media_id_string")
+    if not mid:
+        raise ValueError(f"keine Media-ID: {str(r)[:200]}")
+    try:
+        anfrage("https://api.x.com/2/media/metadata", kopf=kopf,
+                json_daten={"id": mid, "metadata": {"alt_text": {"text": bild["alt"][:1000]}}})
+    except Exception as f:  # noqa: BLE001  Bild ohne Alt-Text ist noch brauchbar
+        print("X-Alt-Text fehlgeschlagen:", f)
+    return mid
+
+
+def poste_x(text, schluessel, bilder=()):
     url = "https://api.x.com/2/tweets"
     vorher = x_schon_gepostet(schluessel)
     if vorher:   # auch wenn sich der Text seitdem geaendert hat (Wolkenampel): nie zweimal je Schluessel
@@ -591,8 +608,17 @@ def poste_x(text, schluessel):
         raise XFehler(f"X-Anmeldung {f.code}: {rumpf}" + (" (x_anmelden.py erneut ausfuehren)" if code == X_ENDGUELTIG else ""), code)
     except Exception as f:  # noqa: BLE001  Netz beim Erneuern: noch nichts gepostet
         raise XFehler(f"X-Anmeldung: {f}", X_SPAETER)
+    post = {"text": text}
+    if bilder:
+        try:
+            post["media"] = {"media_ids": [x_bild(zugang, bilder[0])]}
+        except urllib.error.HTTPError as f:
+            hinweis = " (Token ohne media.write? x_anmelden.py erneut ausfuehren)" if f.code in (401, 403) else ""
+            print(f"X-Bild fehlgeschlagen ({f.code}: {f.read().decode(errors='replace')[:200]}){hinweis}; poste ohne Bild")
+        except Exception as f:  # noqa: BLE001
+            print(f"X-Bild fehlgeschlagen ({f}); poste ohne Bild")
     try:
-        r = anfrage(url, kopf={"Authorization": f"Bearer {zugang}"}, json_daten={"text": text})
+        r = anfrage(url, kopf={"Authorization": f"Bearer {zugang}"}, json_daten=post)
     except urllib.error.HTTPError as f:   # X hat geantwortet: der Post ist sicher nicht angenommen
         rumpf = f.read().decode(errors="replace")[:300]
         if f.code == 403 and "duplicate" in rumpf.lower():   # X lehnt gleichen Text ab: lief schon einmal
@@ -803,7 +829,7 @@ def main():
             # Zeitraum-Probe: nur Hoehepunkte und Wochenueberblick, ohne Abendpost und Bilder (schnell)
             try:
                 plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
-                        tagesplan(tag, pf, bilder=not x.ohne_bild and pf != "x", ordner=ordner))
+                        tagesplan(tag, pf, bilder=not x.ohne_bild, ordner=ordner))
             except Exception as f:   # Daten oder /heute/ nicht da: fuer X (Wyse) spaeter noch einmal
                 if pf != "x":
                     raise
@@ -819,7 +845,9 @@ def main():
                 if laenge(text, pf) > PLATTFORM[pf]["max"]:
                     sys.exit(f"zu lang: {pf} {schluessel}")
                 if not x.probe:
-                    if bild:
+                    if bild and pf == "x":
+                        print("gepostet:", poste_x(text, schluessel, bild))
+                    elif bild:
                         poster = sonder_mastodon if pf == "mastodon" else sonder_bluesky
                         print("gepostet:", poster(text, bild, "de", schluessel))
                     else:

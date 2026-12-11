@@ -10,7 +10,7 @@ werden nie angezeigt. Die Datei danach auf den Wyse kopieren und hier loeschen.
 import base64, hashlib, http.server, json, os, secrets, sys, time, urllib.parse, urllib.request, webbrowser
 
 RUECK = "http://127.0.0.1:8765/callback"
-BEREICH = "tweet.read tweet.write users.read offline.access"
+BEREICH = "tweet.read tweet.write users.read media.write offline.access"
 
 
 def main():

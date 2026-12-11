@@ -51,7 +51,7 @@ Zugangsdaten gehören nur in GitHub-Secrets, nie in eine Datei im Repo.
 
 ### X (@yearintheskykie)
 
-Auf X postet der Bot nur Text ohne Bild, höchstens 280 Zeichen (Links zählen 23, Zeichen wie • und … doppelt). Sonderposts gehen nicht nach X. Die API kostet pro Post Guthaben (console.x.com → Credits).
+Auf X postet der Bot Text mit einem Bild (wie bei Mastodon und Bluesky, ohne Link), höchstens 280 Zeichen (Links zählen 23, Zeichen wie • und … doppelt). Sonderposts gehen nicht nach X. Die API kostet pro Post Guthaben (console.x.com → Credits).
 
 X läuft nicht in GitHub Actions, sondern auf dem Wyse im Container `himmelsbot-x` (Ordner `wyse/`). Grund: Neue X-Apps haben nur OAuth 2.0. Das Zugangstoken gilt etwa 2 Stunden, und das Erneuerungstoken wird bei jeder Erneuerung ersetzt. Der Bot muss es also selbst speichern, und das geht in einer Datei auf dem Wyse einfacher als in einem GitHub-Secret.
 

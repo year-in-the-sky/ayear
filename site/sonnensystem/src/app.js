@@ -994,7 +994,8 @@ function marken() {
   for (const k of K) {
     let zeigen = k.aktiv && (!ebene(k) || ebenen[ebene(k)]);
     let rpx = 0;
-    if (zeigen) {
+    k.vorn = false;
+    if (zeigen || k.typ === 'planet' || k.typ === 'mond' || k.typ === 'sonne') {
       tmpV.copy(k.sz).sub(kamera.position);
       const dist = tmpV.length();
       if (tmpV.dot(blick) <= 0) zeigen = false;
@@ -1002,6 +1003,7 @@ function marken() {
         tmpV.copy(k.sz).project(kamera);
         k.px = (tmpV.x + 1) / 2 * Wd; k.py = (1 - tmpV.y) / 2 * H;
         rpx = Math.max(k.radius, k.anzeigeR || 0) / (dist * tanF) * H / 2;
+        k.vorn = true; k.dist = dist; k.rKoerper = k.radius / (dist * tanF) * H / 2;
         if (k.px < -50 || k.px > Wd + 50 || k.py < -50 || k.py > H + 50) zeigen = false;
         // Mond oder Sonde dicht am Planeten: ausblenden
         const z = k.typ === 'mond' ? k.eltern : k.typ === 'erdsat' ? NACH_ID.erde : k.typ === 'mission' ? NACH_ID[NAIF_PLANET[(B.missionAbschnitt(k.m, d) || {}).zentrum]] : null;
@@ -1009,11 +1011,11 @@ function marken() {
       }
     }
     k.rpx = rpx;
-    if (zeigen) { k.dist = k.sz.distanceTo(kamera.position); k.rKoerper = k.radius / (k.dist * tanF) * H / 2; liste.push(k); }
+    if (zeigen) liste.push(k);
     else if (k.mZeigen !== false) { k.marke.style.display = 'none'; k.mZeigen = false; }
   }
   // was hinter einer grossen Kugel (Planet, Mond, Sonne) liegt, wird verdeckt
-  const kugeln = liste.filter(v => v.typ !== 'mission' && v.typ !== 'erdsat' && v.rKoerper > 6);
+  const kugeln = K.filter(v => v.vorn && (v.typ === 'planet' || v.typ === 'mond' || v.typ === 'sonne') && v.rKoerper > 6);
   for (let i = liste.length - 1; i >= 0; i--) {
     const k = liste[i];
     let weg = false;

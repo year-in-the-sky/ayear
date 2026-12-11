@@ -55,3 +55,6 @@ x_token.json*
 polar_stand.json*
 x_gepostet.json*
 x_zustand.json*
+
+# Sonnensystem-Explorer: npm-Pakete (Bau mit npm run bau in site/sonnensystem)
+node_modules/

@@ -1,0 +1,13 @@
+{
+  "name": "ayear-sonnensystem",
+  "private": true,
+  "description": "Sonnensystem-Explorer fuer year-in-the-sky.github.io/sonnensystem/ (Bau: npm install && npm run bau)",
+  "scripts": {
+    "bau": "esbuild src/app.js --bundle --minify --format=esm --target=es2020 --legal-comments=eof --outfile=sonnensystem.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "satellite.js": "^7.2.0",
+    "three": "0.187.0"
+  }
+}

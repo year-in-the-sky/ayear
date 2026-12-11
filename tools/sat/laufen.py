@@ -18,6 +18,11 @@
   Tagesarchiv der Sonnenbilder nach /daten/sonne-archiv; es geht als /sat/sonne-archiv/ mit dem naechsten Push raus
   (die Seite /sonne/ liest es dort). Bei Fehlern neuer Versuch im naechsten Takt.
 
+- Einmal in der Woche (erster Polarlicht-Takt ab SONNE_AB UTC, SSYS_TAGE nach dem letzten Erfolg) holt
+  sonnensystem.py (= tools/sonnensystem/sonnensystem.py) Bahnen von Raumsonden, Monden und Kleinkoerpern bei JPL
+  nach /daten/sonnensystem; sie gehen als /sat/sonnensystem/ raus (der Explorer /sonnensystem/ nimmt die neuere
+  Fassung von dort oder von der Hauptseite). Teilerfolg (Exitcode 3) oder Fehler: neuer Versuch am naechsten Tag.
+
 - Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
 - Nach einem Fehler neuer Versuch nach einer Stunde.
 - Veroeffentlicht wird nur, wenn SAT_REPO gesetzt ist und /schluessel/id_ed25519 existiert: ein einzelner
@@ -27,6 +32,7 @@ Aufruf: python3 laufen.py            (Dauerbetrieb)
         python3 laufen.py --einmal   (einmal rechnen und veroeffentlichen)
         python3 laufen.py --einmal --ohne-push
         python3 laufen.py --wetter [--ohne-push]  (nur das Beobachtungswetter rechnen und veroeffentlichen)
+        python3 laufen.py --sonnensystem   (Sonnensystem-Bahnen sofort neu holen, ohne Push)
         python3 laufen.py --polarlicht [--ohne-push]  (Polarlicht-Kurzfristteil und Quellen-Monitor, Push nur bei Bedarf)
         python3 laufen.py --quellen   (nur den Quellen-Monitor, ohne Push)
         python3 laufen.py --sonne     (Sonnen-Tagesarchiv jetzt schreiben, ohne Push)
@@ -58,6 +64,8 @@ POLAR_MIN = (25, 55)          # Minuten jeder Stunde (UTC) fuer den Polarlicht-C
 POLAR_ABSTAND = 25            # Minuten mindestens zwischen zwei Polarlicht-Veroeffentlichungen (Pages-Builds schonen)
 QUELLEN_SPAETESTENS = 90      # Minuten: spaetestens dann wieder pushen, damit quellen-status.json frisch bleibt
 SONNE = DATEN / "sonne-archiv"
+SSYS = DATEN / "sonnensystem"
+SSYS_TAGE = 7                 # Abstand der Sonnensystem-Laeufe in Tagen
 SONNE_AB = (0, 40)            # UTC: Bild von 00:00 UTC ist dann bei SDO
 KNOWN_HOSTS = HIER / "known_hosts"
 
@@ -169,6 +177,10 @@ def baue_baum(baum: Path) -> str:
             shutil.copy2(AUS / name, baum / name)
     if (SONNE / "index.json").exists():
         shutil.copytree(SONNE, baum / "sonne-archiv")
+    if sonnensystem_gut():
+        (baum / "sonnensystem").mkdir()
+        for name in ("missionen.json", "koerper.json"):
+            shutil.copy2(SSYS / name, baum / "sonnensystem" / name)
     orte = json.loads((AUS / "orte.json").read_text(encoding="utf-8"))["orte"]
     for o in orte:
         if not all((AUS / o["id"] / n).exists() for n in ("satelliten.json", "transits.geojson", "ueberfluege.json", "spuren.json")):
@@ -283,6 +295,45 @@ def sonnenarchiv(erzwingen: bool = False) -> bool:
     return neu != vorher
 
 
+def sonnensystem_gut() -> bool:
+    """Beide Sonnensystem-Dateien da, lesbar und plausibel (sonst wird nichts davon veroeffentlicht)."""
+    try:
+        m = json.loads((SSYS / "missionen.json").read_text(encoding="utf-8"))
+        k = json.loads((SSYS / "koerper.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (m.get("v") == 1 and k.get("v") == 1 and len(m.get("missionen", [])) >= 5
+            and len(k.get("planeten", [])) == 8 and len(k.get("monde", [])) >= 10)
+
+
+def sonnensystem(erzwingen: bool = False) -> bool:
+    """Sonnensystem-Bahnen einmal pro Woche; True, wenn sich eine der Dateien geaendert hat."""
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    heute = jetzt.date().isoformat()
+    z = zustand()
+    if not erzwingen:
+        if (jetzt.hour, jetzt.minute) < SONNE_AB or z.get("ssys_versuch") == heute:
+            return False
+        try:
+            if jetzt.date() - dt.date.fromisoformat(z.get("ssys_tag", "")) < dt.timedelta(days=SSYS_TAGE):
+                return False
+        except ValueError:
+            pass
+    if not (HIER / "sonnensystem.py").exists():
+        return False
+    merke(ssys_versuch=heute)                 # hoechstens ein Versuch pro Tag, auch wenn JPL hakt
+    namen = ("missionen.json", "koerper.json")
+    vorher = [(SSYS / n).read_bytes() if (SSYS / n).exists() else b"" for n in namen]
+    rc = skript("sonnensystem.py", str(SSYS), zeit_s=900)
+    if rc == 0 and sonnensystem_gut():
+        merke(ssys_tag=heute)
+        log("Sonnensystem: Bahnen neu")
+    else:
+        log(f"WARNUNG im Sonnensystem-Lauf (Exitcode {rc}, morgen neuer Versuch)")
+    nachher = [(SSYS / n).read_bytes() if (SSYS / n).exists() else b"" for n in namen]
+    return nachher != vorher and sonnensystem_gut()
+
+
 def polar_lauf(push: bool = True) -> bool:
     """Weltraumwetter, Kurzfristteil und Quellen-Monitor neu; veroeffentlicht nur bei Aenderungen und nicht zu oft."""
     z = zustand()
@@ -291,6 +342,7 @@ def polar_lauf(push: bool = True) -> bool:
         log("WARNUNG im Polarlicht-Check (Teile fehlen)")
     ampeln = quellen_pruefen()
     sonne_neu = sonnenarchiv()
+    ssys_neu = sonnensystem()
     jetzt = dt.datetime.now(dt.timezone.utc)
     fa = fingerabdruck()
     try:
@@ -303,6 +355,8 @@ def polar_lauf(push: bool = True) -> bool:
         gruende.append("Weltraumwetter")
     if sonne_neu:
         gruende.append("Sonnenarchiv")
+    if ssys_neu:
+        gruende.append("Sonnensystem")
     if ampeln is not None and ampeln != z.get("quellen_ampeln"):
         gruende.append("Quellen-Ampel")
     if ampeln is not None and (zuletzt is None or jetzt - zuletzt > dt.timedelta(minutes=QUELLEN_SPAETESTENS)):
@@ -427,6 +481,9 @@ if __name__ == "__main__":
     if "--sonne" in sys.argv:
         sonnenarchiv(erzwingen=True)
         sys.exit(0 if (SONNE / "index.json").exists() else 1)
+    if "--sonnensystem" in sys.argv:
+        sonnensystem(erzwingen=True)
+        sys.exit(0 if sonnensystem_gut() else 1)
     if "--quellen" in sys.argv:
         sys.exit(0 if quellen_pruefen() is not None else 1)
     if "--polarlicht" in sys.argv:

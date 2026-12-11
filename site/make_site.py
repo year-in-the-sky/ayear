@@ -136,6 +136,22 @@ QUELLEN = [
     ("JPL Horizons", "https://ssd.jpl.nasa.gov/horizons/",
      "Bahnen (SPK) von Kleinplaneten und Kometen", "orbits (SPK) of asteroids and comets",
      "NASA/JPL Solar System Dynamics", "NASA/JPL Solar System Dynamics"),
+    ("JPL Horizons API, Small-Body Database, Approximate Positions of the Planets", "https://ssd.jpl.nasa.gov/",
+     "Sonnensystem-Explorer: Flugbahnen der Raumsonden, Monde, Planetenelemente (Standish), Zwergplaneten, Asteroiden, "
+     "Kometen und Punktwolken von Hauptgürtel, Trojanern und Kuipergürtel",
+     "Solar System explorer: spacecraft trajectories, moons, planetary elements (Standish), dwarf planets, asteroids, "
+     "comets and point clouds of the main belt, Trojans and Kuiper belt",
+     "NASA/JPL Solar System Dynamics, frei nutzbar", "NASA/JPL Solar System Dynamics, free to use"),
+    ("Solar System Scope Textures", "https://www.solarsystemscope.com/textures/",
+     "Texturen von Sonne, Planeten, Mond, Saturnringen und Milchstraße im Sonnensystem-Explorer (verkleinert)",
+     "textures of the Sun, planets, Moon, Saturn's rings and the Milky Way in the Solar System explorer (downscaled)",
+     "CC BY 4.0, Quelle Solar System Scope (INOVE)", "CC BY 4.0, credit Solar System Scope (INOVE)"),
+    ("satellite.js", "https://github.com/shashwatak/satellite-js",
+     "SGP4-Bahnrechnung der Erdsatelliten im Sonnensystem-Explorer", "SGP4 orbits of Earth satellites in the Solar System explorer",
+     "MIT-Lizenz", "MIT licence"),
+    ("three.js", "https://threejs.org/",
+     "3D-Darstellung des Sonnensystem-Explorers", "3D rendering of the Solar System explorer",
+     "MIT-Lizenz", "MIT licence"),
     ("Minor Planet Center", "https://www.minorplanetcenter.net/",
      "Kometen- und Kleinplanetendaten", "comet and asteroid data", "IAU Minor Planet Center",
      "IAU Minor Planet Center"),
@@ -299,13 +315,14 @@ def sat_url(tiefe, lang):
 
 
 def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None, planeten_jahr=None):
-    """Start · Jahre · Himmel · Planeten · Satelliten · Neues · Sonne · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
+    """Start · Jahre · Himmel · Planeten · Satelliten · Neues · Sonne · Sonnensystem · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
     des Orts (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
     start = ort_start(tiefe, lang, op)
     himmel = "../" * tiefe + ("en/" if lang == "en" else "") + "himmel/"
     sat = sat_url(tiefe, lang)                   # eigene Project Page year-in-the-sky/sat (nicht im Bau)
     neues = "../" * tiefe + ("en/" if lang == "en" else "") + "news/"
     sonne = "../" * tiefe + ("en/" if lang == "en" else "") + "sonne/"
+    sonnensystem = "../" * tiefe + ("en/" if lang == "en" else "") + "sonnensystem/"
     # Planeten: interaktive Sichtbarkeit des laufenden Jahres (seite.js stellt im Browser auf das aktuelle Jahr um)
     jahre = jahre_von(ZIEL.parent) if ZIEL else []
     heute_j = str(dt.date.today().year)
@@ -314,7 +331,8 @@ def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None, planeten_jahr=None):
     pz = f' data-planeten="{jahre[0]} {jahre[-1]}"' if jahre and not planeten_jahr else ""
     punkte = [("start", t["start"], start or "./", ""), ("jahre", t["jahre"], f"{start}#jahre", ""),
               ("himmel", t["himmel"], himmel, ""), ("planeten", S_T(lang, "Planeten", "Planets"), planeten, pz),
-              ("sat", t["sat"], sat, ""), ("neues", t["neues"], neues, ""), ("sonne", t["sonne"], sonne, "")]
+              ("sat", t["sat"], sat, ""), ("neues", t["neues"], neues, ""), ("sonne", t["sonne"], sonne, ""),
+              ("sonnensystem", S_T(lang, "Sonnensystem", "Solar system"), sonnensystem, "")]
     a = "".join(f'<a href="{u}"{z}{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u, z in punkte)
     a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
           f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
@@ -556,7 +574,7 @@ OG_ALT = {"de": "Logo von Year in the Sky (Mondphasen über der Förde) mit dem 
 def og_typ(pfad_de):
     """Seitentyp fuer das Vorschaubild aus der Adresse"""
     for k, n in (("monde/", "monde"), ("himmel/", "himmel"), ("heute/", "heute"),
-                 ("sonne/", "sonne"), ("news/", "news")):
+                 ("sonnensystem/", "sonnensystem"), ("sonne/", "sonne"), ("news/", "news")):
         if k in "/" + pfad_de:
             return n
     return "jahr" if re.search(r"(^|/)\d{4}/$", pfad_de) else "start"
@@ -2750,6 +2768,185 @@ def sonnenseite(lang):
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
 
 
+# ---------- Sonnensystem-Explorer /sonnensystem/ und /en/sonnensystem/ ----------
+SS = HIER / "sonnensystem"                                   # JS-Buendel, CSS, Texturen (Quelltext in SS/src)
+SS_DATEN = HIER.parent.parent / "data" / "sonnensystem"      # tools/sonnensystem/sonnensystem.py <ordner>
+SS_DATEIEN = ("sonnensystem.js", "sonnensystem.css")
+SS_V = {n: hashlib.md5((SS / n).read_bytes()).hexdigest()[:8] if (SS / n).exists() else "0" for n in SS_DATEIEN}
+
+
+def ss_daten(repo=None):
+    """(missionen, koerper) aus data/sonnensystem, sonst aus dem schon veroeffentlichten Stand im Klon"""
+    for q in (SS_DATEN, repo / "sonnensystem" / "daten" if repo else None):
+        if q and (q / "missionen.json").exists() and (q / "koerper.json").exists():
+            return (json.loads((q / "missionen.json").read_text(encoding="utf-8")),
+                    json.loads((q / "koerper.json").read_text(encoding="utf-8")), q)
+    return None, None, None
+
+
+def sonnensystemseite(lang, repo=None):
+    """3D-Explorer (Three.js) mit Tabelle der Missionen (beim Bau gerechnet, im Browser laufend neu) und Fragen"""
+    sys.path.insert(0, str(HIER.parent / "tools" / "sonnensystem"))
+    import stand
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    andere = "../../sonnensystem/" if lang == "en" else "../en/sonnensystem/"
+    MD, KD, q = ss_daten(repo)
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    ab = stand.abstaende(MD, KD, jetzt) if MD else {}
+    datum = (f"{jetzt.day}. {MON['de'][jetzt.month - 1]} {jetzt.year}" if lang == "de"
+             else f"{jetzt.day} {MON['en'][jetzt.month - 1]} {jetzt.year}")
+    dv = hashlib.md5(b"".join((q / n).read_bytes() for n in ("missionen.json", "koerper.json"))).hexdigest()[:8] if q else "0"
+    titel = S_T(lang, "Sonnensystem 3D: Planeten, Monde und Raumsonden live", "Solar System 3D: planets, moons and spacecraft live")
+    intro = S_T(lang, "Fliegen Sie durch das Sonnensystem: Planeten mit Texturen und Schatten, große Monde, Zwergplaneten, "
+                      "Asteroiden und Kometen auf ihren Bahnen, dazu die aktuelle Position und Flugbahn von James Webb, "
+                      "Parker Solar Probe, Juno, Europa Clipper, Voyager und weiteren Raumsonden. Alles aus frei "
+                      "verfügbaren Daten von NASA/JPL.",
+                "Fly through the Solar System: textured planets with real shadows, large moons, dwarf planets, asteroids "
+                "and comets on their orbits, plus the current position and trajectory of James Webb, Parker Solar Probe, "
+                "Juno, Europa Clipper, Voyager and other spacecraft. All from freely available NASA/JPL data.")
+    hilfe = S_T(lang, "Ziehen dreht die Ansicht, Mausrad oder zwei Finger zoomen. Ein Klick auf einen Namen fliegt hin, "
+                      "„Durchflug“ startet eine Reise von der Sonne bis zu Voyager 1. Unten läuft die Zeit: ⏪ und ⏩ "
+                      "ändern das Tempo (auch rückwärts), der Regler springt zwischen 1977 und 2045. Unter „Ebenen“ lassen "
+                      "sich Bahnen, Namen und Objektgruppen ausblenden.",
+                "Drag to turn the view, use the mouse wheel or two fingers to zoom. Click a name to fly there; "
+                "“Fly-through” takes you on a journey from the Sun to Voyager 1. Time runs at the bottom: ⏪ and ⏩ "
+                "change the speed (backwards too), the slider jumps between 1977 and 2045. “Layers” hides orbits, "
+                "labels and groups of objects.")
+    zeilen = []
+    for m in (MD or {}).get("missionen", []):
+        a = ab.get(m["id"])
+        e, s_ = (stand.text(a[0], lang), stand.text(a[1], lang)) if a else (S_T(lang, "keine Bahndaten", "no trajectory data"),) * 2
+        art = S_T(lang, "Weltraumteleskop", "Space telescope") if m["art"] == "teleskop" else S_T(lang, "Raumsonde", "Spacecraft")
+        zeilen.append(f'<tr data-id="{m["id"]}"><th scope="row"><a href="#{m["id"]}">{e_(m["name"])}</a>'
+                      f'<span class="art">{art}</span></th><td class="erde">{e}</td><td class="sonne">{s_}</td></tr>')
+    tabelle = (f'<table class="ss-tabelle" id="ss-tabelle"><thead><tr><th scope="col">{S_T(lang, "Mission", "Mission")}</th>'
+               f'<th scope="col">{S_T(lang, "Abstand zur Erde", "Distance from Earth")}</th>'
+               f'<th scope="col">{S_T(lang, "Abstand zur Sonne", "Distance from the Sun")}</th></tr></thead>'
+               f'<tbody>{"".join(zeilen)}</tbody></table>')
+    w_ = lambda i, k: stand.text(ab[i][k], lang) if ab.get(i) else "–"
+    licht = lambda i: (f"{ab[i][1] * stand.AU_KM / 299792.458 / 3600:.1f}".replace(".", "," if lang == "de" else ".")
+                       if ab.get(i) else "–")
+    fragen = S_T(lang, [
+        ("Wo ist das James-Webb-Teleskop jetzt?",
+         f"JWST umkreist den Lagrange-Punkt L2 auf einer großen Halobahn, rund 1,5 Millionen km von der Erde entfernt "
+         f"auf der Nachtseite. Am {datum} betrug der Abstand zur Erde {w_('jwst', 0)}. Die Bahn läuft mit der Erde "
+         f"einmal im Jahr um die Sonne. <a href=\"#jwst\">JWST im Explorer anfliegen</a>."),
+        ("Wo ist Voyager 1 jetzt?",
+         f"Voyager 1 ist das fernste von Menschen gebaute Objekt: am {datum} {w_('voyager1', 1)} von der Sonne entfernt. "
+         f"Ein Funksignal braucht dafür rund {licht('voyager1')} Stunden. <a href=\"#voyager1\">Voyager 1 anfliegen</a>."),
+        ("Wie nah kommt Parker Solar Probe der Sonne?",
+         "Im sonnennächsten Punkt knapp 7 Millionen km vom Sonnenmittelpunkt, alle 88 Tage. Dort ist sie fast 200 km/s "
+         "schnell. Im Explorer zeigt das Infofeld die Geschwindigkeit, mit ⏩ lässt sich ein Umlauf im Zeitraffer "
+         "verfolgen. <a href=\"#parker\">Parker Solar Probe anfliegen</a>."),
+        ("Wie sind die Sonden ausgerichtet?",
+         "Nach den festen Betriebsregeln der Missionen, nicht nach gemessenen Lagedaten: Sonnenschild bzw. Hitzeschild "
+         "zeigen zur Sonne (JWST, Euclid, SOHO, Parker Solar Probe, Solar Orbiter), die Solarflügel von Europa Clipper, "
+         "JUICE, Psyche, Lucy, Hera und OSIRIS-APEX ebenfalls; Voyager, New Horizons und Juno richten ihre große "
+         "Antenne auf die Erde. ISS, Tiangong, Hubble und die BlueBird-Satelliten fliegen erdorientiert in Flugrichtung. "
+         "Die Modelle sind vereinfacht und stark vergrößert, damit man sie sieht."),
+        ("Welche Schatten sind zu sehen?",
+         "Die Sonne beleuchtet alle Körper; Tag- und Nachtseite stimmen also zum gewählten Zeitpunkt. Dazu kommen "
+         "Finsternisschatten mit Halbschatten: Die großen Monde werfen ihre Schatten auf Jupiter, Saturn wirft seinen "
+         "Schatten auf die Ringe und die Ringe auf Saturn, der Erdmond wird bei einer Mondfinsternis rot."),
+        ("Wie genau sind die Positionen?",
+         "Die Bahnen der Raumsonden stammen aus JPL Horizons, für die Zukunft aus den geplanten Flugbahnen; "
+         "Kursänderungen kommen mit der nächsten Aktualisierung hinzu. Die Planeten laufen auf Keplerbahnen nach "
+         "Standish (JPL), auf Bogenminuten genau. Monde, Asteroiden und Kometen folgen ungestörten Keplerbahnen aus "
+         "aktuellen Bahnelementen; über Jahre weichen sie deshalb ab. Für Beobachtungen am Himmel ist die "
+         "<a href=\"../himmel/\">Himmelsansicht</a> genauer."),
+    ], [
+        ("Where is the James Webb Space Telescope now?",
+         f"JWST orbits the Lagrange point L2 on a large halo orbit, about 1.5 million km from Earth on the night side. "
+         f"On {datum} it was {w_('jwst', 0)} from Earth. The orbit travels around the Sun with Earth once a year. "
+         f"<a href=\"#jwst\">Fly to JWST in the explorer</a>."),
+        ("Where is Voyager 1 now?",
+         f"Voyager 1 is the most distant human-made object: on {datum} it was {w_('voyager1', 1)} from the Sun. A radio "
+         f"signal takes about {licht('voyager1')} hours to cover that distance. <a href=\"#voyager1\">Fly to Voyager 1</a>."),
+        ("How close does Parker Solar Probe get to the Sun?",
+         "At its closest, just under 7 million km from the centre of the Sun, every 88 days, at almost 200 km/s. In the "
+         "explorer the info box shows its speed; use ⏩ to follow an orbit in time-lapse. "
+         "<a href=\"#parker\">Fly to Parker Solar Probe</a>."),
+        ("How are the spacecraft oriented?",
+         "By the fixed operating rules of each mission, not by measured attitude data: the sunshield or heat shield "
+         "faces the Sun (JWST, Euclid, SOHO, Parker Solar Probe, Solar Orbiter), as do the solar arrays of Europa "
+         "Clipper, JUICE, Psyche, Lucy, Hera and OSIRIS-APEX; Voyager, New Horizons and Juno point their large antenna "
+         "at Earth. ISS, Tiangong, Hubble and the BlueBird satellites fly Earth-pointing along their direction of "
+         "travel. The models are simplified and greatly enlarged so that they can be seen."),
+        ("Which shadows can I see?",
+         "The Sun lights every body, so day and night sides match the chosen moment. On top of that there are eclipse "
+         "shadows with penumbra: the large moons cast their shadows on Jupiter, Saturn casts its shadow on the rings "
+         "and the rings on Saturn, and the Moon turns red during a lunar eclipse."),
+        ("How accurate are the positions?",
+         "Spacecraft trajectories come from JPL Horizons, for the future from the planned trajectories; course "
+         "corrections arrive with the next update. Planets follow Keplerian orbits after Standish (JPL), accurate to "
+         "arcminutes. Moons, asteroids and comets follow unperturbed Keplerian orbits from current elements, so they "
+         "drift over the years. For observing the sky, the <a href=\"../himmel/\">sky view</a> is more precise."),
+    ])
+    faq = "".join(f"<h3>{e_(f)}</h3><p>{a}</p>" for f, a in fragen)
+    quellen = S_T(
+        lang,
+        'Bahnen der Raumsonden, Monde und Planetenelemente: <a href="https://ssd.jpl.nasa.gov/horizons/">NASA/JPL '
+        'Horizons</a> und <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">Approximate Positions of the '
+        'Planets</a> (E. M. Standish); Zwergplaneten, Asteroiden, Kometen und die Punktwolken von Hauptgürtel, '
+        'Trojanern und Kuipergürtel: <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html">JPL Small-Body '
+        'Database</a>. Daten von NASA/JPL, frei nutzbar. Texturen: <a href="https://www.solarsystemscope.com/textures/">'
+        'Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, verkleinert; '
+        'diese beruhen auf Aufnahmen von NASA-Missionen. Pol und Drehung der Körper nach IAU/WGCCRE. '
+        'Erdsatelliten: Bahnelemente von <a href="https://celestrak.org/">CelesTrak</a>, täglich über /sat/, gerechnet mit '
+        '<a href="https://github.com/shashwatak/satellite-js">satellite.js</a> (SGP4, MIT-Lizenz). '
+        'Darstellung mit <a href="https://threejs.org/">three.js</a> (MIT-Lizenz). Die Sondenmodelle sind eigene, '
+        'vereinfachte Nachbildungen. Datenstand der Bahnen: <span class="ss-datenstand">'
+        + (e_(MD["erzeugt"][:10]) if MD else "–") + '</span>. Ohne Gewähr.',
+        'Trajectories of spacecraft, moons and planetary elements: <a href="https://ssd.jpl.nasa.gov/horizons/">'
+        'NASA/JPL Horizons</a> and <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html">Approximate Positions of '
+        'the Planets</a> (E. M. Standish); dwarf planets, asteroids, comets and the point clouds of the main belt, '
+        'Trojans and Kuiper belt: <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html">JPL Small-Body Database</a>. '
+        'Data by NASA/JPL, free to use. Textures: <a href="https://www.solarsystemscope.com/textures/">Solar System '
+        'Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, downscaled; they are based on '
+        'NASA mission imagery. Body poles and rotation after IAU/WGCCRE. Earth satellites: orbital elements from '
+        '<a href="https://celestrak.org/">CelesTrak</a>, daily via /sat/, computed with <a href="https://github.com/'
+        'shashwatak/satellite-js">satellite.js</a> (SGP4, MIT licence). Rendering with <a href="https://threejs.org/">'
+        'three.js</a> (MIT licence). The spacecraft models are our own simplified replicas. Trajectory data as of: '
+        '<span class="ss-datenstand">' + (e_(MD["erzeugt"][:10]) if MD else "–") + '</span>. No warranty.')
+    noscript = S_T(lang, "Die 3D-Ansicht braucht JavaScript und WebGL. Die Tabelle unten nennt die Positionen trotzdem.",
+                   "The 3D view needs JavaScript and WebGL. The table below still lists the positions.")
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "sonnensystem", andere, op="")}<h1>{e_(titel)}</h1>'
+              f'<p>{e_(intro)}</p></div></header><main id="inhalt">'
+              f'<div id="ss" class="ss" data-lang="{lang}" data-basis="{w(tiefe)}sonnensystem/" '
+              f'data-sat="{w(tiefe)}sat/sonnensystem/" data-satbahnen="{w(tiefe)}sat/bahnen.json" data-v="{dv}"><noscript><p>{noscript}</p></noscript></div>'
+              f'<p class="leise">{e_(hilfe)}</p>'
+              f'<h2>{S_T(lang, "Wo sind die Raumsonden gerade?", "Where are the spacecraft right now?")}</h2>'
+              f'<p class="leise">{S_T(lang, "Stand", "As of")}: <time id="ss-stand">{datum}</time>. '
+              f'{S_T(lang, "Ein Klick auf den Namen fliegt im Explorer hin.", "Click a name to fly there in the explorer.")}</p>'
+              f'{tabelle}<section class="ss-faq"><h2>{S_T(lang, "Fragen und Antworten", "Questions and answers")}</h2>{faq}</section>'
+              f'<h2>{S_T(lang, "Quellen", "Sources")}</h2><p class="ss-quellen">{quellen}</p></main>' + fusszeile(t, lang, tiefe))
+    beschr = S_T(lang, "Sonnensystem 3D live: Wo ist JWST jetzt? Position und Flugbahn von James Webb, Parker Solar Probe, "
+                       "Voyager, Juno, Europa Clipper und mehr, dazu Planeten, Monde, Asteroiden und Kometen mit Texturen.",
+                 "Solar System 3D live: where is JWST now? Position and trajectory of James Webb, Parker Solar Probe, "
+                 "Voyager, Juno, Europa Clipper and more, plus planets, moons, asteroids and comets with textures.")
+    meta = kopf_meta(beschr, "sonnensystem/", "en/sonnensystem/", lang)
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}sonnensystem/sonnensystem.css?v={SS_V["sonnensystem.css"]}">\n'
+    js = f'<script type="module" src="{w(tiefe)}sonnensystem/sonnensystem.js?v={SS_V["sonnensystem.js"]}"></script>'
+    return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+
+
+def sonnensystem_dateien(repo):
+    """Buendel, CSS, Texturen und Daten nach /sonnensystem/, Seiten nach /sonnensystem/ und /en/sonnensystem/"""
+    z = repo / "sonnensystem"
+    (z / "tex").mkdir(parents=True, exist_ok=True)
+    (z / "daten").mkdir(exist_ok=True)
+    for n in SS_DATEIEN:
+        shutil.copy2(SS / n, z / n)
+    for p in (SS / "tex").iterdir():
+        shutil.copy2(p, z / "tex" / p.name)
+    if (SS_DATEN / "missionen.json").exists():
+        for n in ("missionen.json", "koerper.json"):
+            shutil.copy2(SS_DATEN / n, z / "daten" / n)
+    for lang, ordner in (("de", z), ("en", repo / "en" / "sonnensystem")):
+        schreibe_text(ordner / "index.html", sonnensystemseite(lang, repo))
+
+
 def sitemap(repo):
     """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     # alle index.html der Seite (Jahre, Orte, Monde, Ereignisseiten, gemeinsame Seiten), ohne noindex-Seiten
@@ -3021,6 +3218,8 @@ def main():
         shutil.copy2(HIER / n, repo / "sonne" / n)
     for lang, ordner in (("de", repo / "sonne"), ("en", repo / "en" / "sonne")):
         schreibe_text(ordner / "index.html", sonnenseite(lang))
+    if (SS / "sonnensystem.js").exists():
+        sonnensystem_dateien(repo)
     (repo / ".nojekyll").write_text("", encoding="utf-8")
     if OG.exists():                                # Vorschaubilder 1200x630 (og_bilder.py)
         shutil.copytree(OG, repo / "og", dirs_exist_ok=True)

@@ -33,6 +33,8 @@ TEXTE = {
               "en": ("What's worth seeing tonight?", "Moon, planets and deep-sky objects")},
     "sonne": {"de": ("Sonnenflecken verfolgen", "Aktuelles Bild mit den NOAA-Gruppen"),
               "en": ("Follow the sunspots", "Today's Sun with the NOAA regions")},
+    "sonnensystem": {"de": ("Sonnensystem in 3D", "Planeten, Monde und Raumsonden live"),
+                     "en": ("Solar System in 3D", "Planets, moons and spacecraft live")},
     "news": {"de": ("Neues aus dem All", "Meldungen von NASA und ESA"),
              "en": ("News from space", "Stories from NASA and ESA")},
 }

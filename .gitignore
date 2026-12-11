@@ -49,3 +49,9 @@ site/WERBUNG.md
 __pycache__/
 # X-Tokens des Himmelsbots (x_anmelden.py), nie ins Repo
 x_token.json*
+# Zugangsdaten und Zustaende des Himmelsbots (nur auf dem Wyse, nie ins Repo)
+.env
+*.env
+polar_stand.json*
+x_gepostet.json*
+x_zustand.json*

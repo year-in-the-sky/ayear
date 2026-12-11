@@ -1,4 +1,4 @@
-# Himmelsbot fuer X (Projekt "himmelsbot-x", keine Ports). Mastodon und Bluesky postet GitHub Actions.
+# Himmelsbot fuer X und Polarlicht-Alarm (Projekt "himmelsbot-x", keine Ports). Tagesposts Mastodon/Bluesky: GitHub Actions.
 # Auf dem Wyse in ~/himmelsbot-x: diese Dateien plus himmelsbot.py, daten/x_token.json (x_anmelden.py),
 # .env mit X_CLIENT_ID=... und X_PROBE=1 (Probe) bzw. 0.
 name: himmelsbot-x
@@ -13,6 +13,11 @@ services:
       X_CLIENT_ID: ${X_CLIENT_ID:-}
       X_TOKEN_DATEI: /daten/x_token.json
       X_PROBE: ${X_PROBE:-1}
+      # Polarlicht-Alarm auch auf Mastodon/Bluesky, sobald diese in .env stehen (Tagesposts dort: GitHub Actions)
+      MASTODON_INSTANZ: ${MASTODON_INSTANZ:-}
+      MASTODON_TOKEN: ${MASTODON_TOKEN:-}
+      BLUESKY_HANDLE: ${BLUESKY_HANDLE:-}
+      BLUESKY_APP_PASSWORT: ${BLUESKY_APP_PASSWORT:-}
     volumes:
       - ./daten:/daten
     mem_limit: 1g

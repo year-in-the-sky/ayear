@@ -5,7 +5,10 @@ kommt bis 22 Uhr alle 45 Minuten ein neuer, hoechstens 4 je Tag. Nie doppelt:
   - himmelsbot.py merkt sich gepostete Schluessel in /daten/x_gepostet.json und prueft vor jedem Post,
   - ein Versuch mit offenem Ausgang (Exitcode 2, Verbindung riss beim Posten) wird nicht wiederholt,
   - laeuft der Container waehrend eines Versuchs neu an, gilt der Versuch als offen.
-Zustand je Tag in /daten/x_zustand.json. X_PROBE=1: nur anzeigen, nichts posten."""
+Zustand je Tag in /daten/x_zustand.json. X_PROBE=1: nur anzeigen, nichts posten.
+
+Dazu alle 10 Minuten der Polarlicht-Alarm (himmelsbot.py --polarlicht) auf X und, wenn in .env deren
+Zugangsdaten stehen, auch auf Mastodon und Bluesky; Stand je Nacht in /daten/polar_stand.json."""
 import datetime as dt, json, os, subprocess, sys, time
 from zoneinfo import ZoneInfo
 
@@ -35,9 +38,31 @@ def log(*a):
     print(dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), *a, flush=True)
 
 
+POLAR_TAKT = dt.timedelta(minutes=10)
+
+
+def polar():
+    """Polarlicht-Alarm; Fehler nur melden, der naechste Takt versucht es wieder (Stand verhindert Doppelposts)"""
+    args = [sys.executable, "/app/himmelsbot.py", "--polarlicht"]
+    if os.environ.get("X_PROBE") == "1":
+        args.append("--probe")
+    try:
+        r = subprocess.run(args, timeout=300, capture_output=True, text=True,
+                           env=dict(os.environ, POLAR_STAND="/daten/polar_stand.json"))
+    except subprocess.TimeoutExpired:
+        return log("Polarlicht-Alarm: Zeitueberschreitung")
+    aus = (r.stdout + r.stderr).strip()
+    if r.returncode or "gepostet" in aus:
+        log("Polarlicht-Alarm:", aus[-1500:])
+
+
 def main():
     log("x_lauf bereit", "(Probe)" if os.environ.get("X_PROBE") == "1" else "")
+    naechster_polar = dt.datetime.now(TZ)
     while True:
+        if dt.datetime.now(TZ) >= naechster_polar:
+            naechster_polar = dt.datetime.now(TZ) + POLAR_TAKT
+            polar()
         jetzt = dt.datetime.now(TZ)
         heute = jetzt.date().isoformat()
         z = lies()

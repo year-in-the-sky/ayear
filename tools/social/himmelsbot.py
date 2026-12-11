@@ -34,11 +34,31 @@ SEITE = "https://year-in-the-sky.github.io"
 TZ = ZoneInfo("Europe/Berlin")
 # je Plattform: Zeichengrenze, Laenge eines Links (None = volle Laenge), Eintraege im Wochenpost, Hashtags
 PLATTFORM = {
-    "mastodon": dict(max=500, link=23, woche_max=6, tags="#Astronomie #Sternenhimmel #Kiel"),
-    "bluesky": dict(max=300, link=None, woche_max=4, tags="#Astronomie #Kiel"),
-    "x": dict(max=280, link=23, woche_max=4, tags="#Astronomie #Kiel"),   # X: nur Text (Bilder kosten extra)
+    "mastodon": dict(max=500, link=23, woche_max=6, tags="#Astronomie #Sternenhimmel #Kiel",
+                     tags_en="#Astronomy #Stargazing #Astrodon #Kiel"),
+    "bluesky": dict(max=300, link=None, woche_max=4, tags="#Astronomie #Kiel", tags_en="#Astronomy #Stargazing #Kiel"),
+    "x": dict(max=280, link=23, woche_max=4, tags="#Astronomie #Kiel", tags_en="#Astronomy #Stargazing"),
 }
+SPRACHEN = ("de", "en")   # jeder Tagespost auch auf Englisch, als eigener Post kurz danach
 WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+WOCHENTAG_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+MONAT_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+            "October", "November", "December"]
+
+
+def tags(pf, spr):
+    return PLATTFORM[pf]["tags_en" if spr == "en" else "tags"]
+
+
+def nacht_text(tag, spr):
+    """'11./12. Dezember' bzw. '11/12 December' (ueber den Monatswechsel mit beiden Monaten)"""
+    folge = tag + dt.timedelta(days=1)
+    M = MONAT_EN if spr == "en" else MONAT
+    if spr == "en":
+        return (f"{tag.day}/{folge.day} {M[folge.month - 1]}" if tag.month == folge.month else
+                f"{tag.day} {M[tag.month - 1]}/{folge.day} {M[folge.month - 1]}")
+    return (f"{tag.day}./{folge.day}. {M[folge.month - 1]}" if tag.month == folge.month else
+            f"{tag.day}. {M[tag.month - 1]}/{folge.day}. {M[folge.month - 1]}")
 MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
          "Oktober", "November", "Dezember"]
 # Hoehepunkt: von der Seite als solcher markiert, oder hoher Rang, oder seltene Art
@@ -133,8 +153,9 @@ def ereignisse(ort, von, bis):
             t, b = ortszeit(e), beobachtung(e)
             if t is None or not (von <= b.date() <= bis):
                 continue
-            eigene = seiten(ort, jahr).get(e["id"], {}).get("de")
-            e = dict(e, _t=t, _b=b, _link=eigene or f"{SEITE}{pfad}#e-{e['id']}",
+            eigene = seiten(ort, jahr).get(e["id"], {})
+            e = dict(e, _t=t, _b=b, _link=eigene.get("de") or f"{SEITE}{pfad}#e-{e['id']}",
+                     _link_en=eigene.get("en") or f"{SEITE}{pfad}en/#e-{e['id']}",
                      _hp=e["id"] in hp or e.get("rang", 0) >= RANG_ART.get(e.get("typ"), RANG_HOEHEPUNKT))
             out.append(e)
     return sorted(out, key=lambda e: e["_b"])
@@ -153,6 +174,7 @@ def laenge(text, pf):
 def ohne_link(text):
     """X: ein Post mit Link kostet ein Vielfaches; die Seite steht dort im Profil"""
     text = re.sub(r"^Alle Ereignisse: https?://\S+$", "Alle Ereignisse: Link im Profil", text, flags=re.M)
+    text = re.sub(r"^All events: https?://\S+$", "All events: link in bio", text, flags=re.M)
     text = re.sub(r"^https?://\S+\n?", "", text, flags=re.M)
     text = re.sub(r"\s*https?://\S+", "", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
@@ -164,27 +186,53 @@ def kuerze(satz, frei):
         return satz
     teil = satz[:frei - 1]
     p = teil.rfind(". ")
-    return teil[:p + 1] if p >= 12 else teil.rstrip() + "…"   # lieber ein ganzer kurzer Satz als ein abgerissener
+    if p >= 12:
+        return teil[:p + 1]          # lieber ein ganzer kurzer Satz als ein abgerissener
+    k = teil.rfind(", ")
+    return teil[:k] + "." if k >= 30 else teil.rstrip() + "…"   # sonst am letzten Komma
 
 
-def zeit_kurz(t):
-    return f"{WOCHENTAG[t.weekday()]} {t:%H:%M}"
+def zeit_kurz(t, spr="de"):
+    return f"{(WOCHENTAG_EN if spr == 'en' else WOCHENTAG)[t.weekday()]} {t:%H:%M}"
 
 
-def nominell(e):
+def nominell(e, spr="de"):
     """Nebeninfo zum nominellen Zeitpunkt, wenn er deutlich von der Beobachtungszeit abweicht"""
     t, b = e["_t"], e["_b"]
     if abs((t - b).total_seconds()) < 45 * 60:
         return ""
+    if spr == "en":
+        name = ("calculated peak" if e.get("typ") == "met" else
+                "exact opposition" if "-opp" in e["id"] else "exact time")
+        return f" ({name}: {WOCHENTAG_EN[t.weekday()]} {t.day} {MONAT_EN[t.month - 1]}, {t:%H:%M})"
     name = ("rechnerisches Maximum" if e.get("typ") == "met" else
             "genaue Opposition" if "-opp" in e["id"] else "genauer Zeitpunkt")
     return f" ({name}: {WOCHENTAG[t.weekday()]} {t.day}. {MONAT[t.month - 1]}, {t:%H:%M} Uhr)"
 
 
-def post_hoehepunkt(e, pf):
+def post_hoehepunkt(e, pf, spr="de"):
     b, P = e["_b"], PLATTFORM[pf]
     art, tag = fenster(e)
     folge = tag + dt.timedelta(days=1)
+    if spr == "en":
+        if art == "nacht":
+            wann = f"Tonight ({nacht_text(tag, 'en')}), best around {b:%H:%M}"
+        elif art == "abend":
+            wann = f"This evening at {b:%H:%M}"
+        else:
+            wann = (f"Tomorrow{' morning' if b.hour < 9 else ''}, {WOCHENTAG_EN[b.weekday()]} {b.day} "
+                    f"{MONAT_EN[b.month - 1]}, {b:%H:%M}")
+        kopf = f"{wann}, in the sky over Kiel (northern Germany):\n{e['titel_en']}{nominell(e, 'en')}"
+        fuss = f"\n\n{e['_link_en']}\n{tags(pf, 'en')}"
+        text = e.get("text_en", "")
+        if e.get("typ") == "met":
+            text = re.sub(r"^Best time: [^,]*, around [\d:]+, ", "", text)
+            text = re.sub(r"Zenithal hourly rate \d+; under a dark sky then at most about (\d+) per hour\.",
+                          r"Up to about \1 meteors per hour under an ideally dark sky, fewer in town.", text)
+            text = vorne(text[:1].upper() + text[1:], r"Up to about \d+ meteors[^.]*\.")
+        if e.get("hinweis_en"):
+            text = f"{text} {e['hinweis_en']}".strip()
+        return _gekuerzt(kopf, text, fuss, pf)
     if art == "nacht":
         if tag.month == folge.month:
             wann = f"Heute Nacht ({tag.day}./{folge.day}. {MONAT[folge.month - 1]}), am besten gegen {b:%H:%M} Uhr"
@@ -196,33 +244,52 @@ def post_hoehepunkt(e, pf):
         wann = f"Morgen{' früh' if b.hour < 9 else ''}, {WOCHENTAG[b.weekday()]} {b.day}. {MONAT[b.month - 1]}, {b:%H:%M} Uhr"
     kopf = f"{wann}, am Himmel über Kiel:\n{e['titel_de']}{nominell(e)}"
     fuss = f"\n\n{e['_link']}\n{P['tags']}"
-    frei = P["max"] - laenge(kopf + fuss, pf) - 2
     text = e.get("text_de", "")
     if e.get("typ") == "met":
         # die beste Zeit steht schon in der Kopfzeile; die Rate allgemeinverstaendlich
         text = re.sub(r"^Beste Zeit: [^,]*, etwa \d+ Uhr, ", "", text)
         text = re.sub(r"Zenitstundenrate \d+; unter dunklem Himmel dann höchstens etwa (\d+) je Stunde\.",
-                      r"Unter ideal dunklem Himmel bis zu etwa \1 Meteore pro Stunde, in der Stadt deutlich weniger.", text)
-        text = text[:1].upper() + text[1:]
+                      r"Bis zu etwa \1 Meteore pro Stunde unter ideal dunklem Himmel, in der Stadt weniger.", text)
+        text = vorne(text[:1].upper() + text[1:], r"Bis zu etwa \d+ Meteore[^.]*\.")
     if e.get("hinweis_de"):
         text = f"{text} {e['hinweis_de']}".strip()
+    return _gekuerzt(kopf, text, fuss, pf)
+
+
+def vorne(text, muster):
+    """den Satz zu muster an den Anfang ziehen (beim Kuerzen bleibt das Wichtigste)"""
+    m = re.search(muster, text)
+    return f"{m.group()} {(text[:m.start()] + text[m.end():]).strip()}".replace("  ", " ").strip() if m else text
+
+
+def _gekuerzt(kopf, text, fuss, pf):
+    P = PLATTFORM[pf]
+    # X postet ohne Link (ohne_link): der dadurch frei werdende Platz geht an den Text
+    lang = (lambda s: laenge(ohne_link(s), pf)) if pf == "x" else (lambda s: laenge(s, pf))
+    frei = P["max"] - lang(kopf + fuss) - 2
     while True:   # X zaehlt manche Zeichen doppelt: notfalls weiter kuerzen
         post = kopf + ("\n\n" + kuerze(text, frei) if text and frei > 40 else "") + fuss
-        if laenge(post, pf) <= P["max"] or frei <= 40:
+        if lang(post) <= P["max"] or frei <= 40:
             return post
-        frei -= laenge(post, pf) - P["max"]
+        frei -= lang(post) - P["max"]
 
 
-def post_woche(montag, liste, pf):
+def post_woche(montag, liste, pf, spr="de"):
     P = PLATTFORM[pf]
     sonntag = montag + dt.timedelta(days=6)
-    if montag.month == sonntag.month:
-        spanne = f"{montag.day}.–{sonntag.day}. {MONAT[sonntag.month - 1]}"
-    else:
-        spanne = f"{montag.day}. {MONAT[montag.month - 1]} – {sonntag.day}. {MONAT[sonntag.month - 1]}"
-    kopf = f"Diese Woche am Himmel über Kiel ({spanne}):\n"
     jahr = sonntag.year if sonntag.year != montag.year and sonntag.day >= 4 else montag.year
-    fuss = f"\nAlle Ereignisse: {SEITE}/{jahr}/\n{P['tags']}"
+    if spr == "en":
+        spanne = (f"{montag.day}–{sonntag.day} {MONAT_EN[sonntag.month - 1]}" if montag.month == sonntag.month else
+                  f"{montag.day} {MONAT_EN[montag.month - 1]} – {sonntag.day} {MONAT_EN[sonntag.month - 1]}")
+        kopf = f"This week in the sky over Kiel, northern Germany ({spanne}):\n"
+        fuss = f"\nAll events: {SEITE}/{jahr}/en/\n{tags(pf, 'en')}"
+    else:
+        if montag.month == sonntag.month:
+            spanne = f"{montag.day}.–{sonntag.day}. {MONAT[sonntag.month - 1]}"
+        else:
+            spanne = f"{montag.day}. {MONAT[montag.month - 1]} – {sonntag.day}. {MONAT[sonntag.month - 1]}"
+        kopf = f"Diese Woche am Himmel über Kiel ({spanne}):\n"
+        fuss = f"\nAlle Ereignisse: {SEITE}/{jahr}/\n{P['tags']}"
     start = dt.datetime.combine(montag, dt.time(8, 0), TZ)    # was vor dem Post (07:15) liegt, ist vorbei
     kandidaten = sorted((e for e in liste if e["_b"] >= start and (e.get("rang", 0) >= RANG_WOCHE or e["_hp"])
                          and not (e.get("typ") == "bed" and (e.get("mag") or 0) > 6.5)),
@@ -237,9 +304,14 @@ def post_woche(montag, liste, pf):
         wahl.append(e)
     zeilen = []
     for e in sorted(wahl, key=lambda e: e["_b"]):
-        z = f"• {zeit_kurz(e['_b'])} {e['titel_de']}"
-        m = re.match(r"(.*) und (\d+) weiteres? Ereignis(?:se)?$", e["titel_de"])
-        if e.get("typ") == "trab" and m and e.get("beginn") and e.get("ende"):
+        titel = e["titel_en" if spr == "en" else "titel_de"]
+        z = f"• {zeit_kurz(e['_b'], spr)} {titel}"
+        m = re.match(r"(.*) \+ (\d+) more events?$" if spr == "en" else r"(.*) und (\d+) weiteres? Ereignis(?:se)?$", titel)
+        if e.get("typ") == "trab" and m and e.get("beginn") and e.get("ende") and spr == "en":
+            n = int(m.group(2))
+            z = (f"• {zeit_kurz(lokal(e['beginn']), 'en')}–{lokal(e['ende']):%H:%M} {m.group(1)} "
+                 f"(plus {n} more moon event{'' if n == 1 else 's'} that night)")
+        elif e.get("typ") == "trab" and m and e.get("beginn") and e.get("ende"):
             # Sammeleintrag einer Nacht: Zeitspanne statt einer Uhrzeit, die nur fuers erste Ereignis gilt
             n = int(m.group(2))
             z = (f"• {zeit_kurz(lokal(e['beginn']))}–{lokal(e['ende']):%H:%M} {m.group(1)} "
@@ -252,22 +324,23 @@ def post_woche(montag, liste, pf):
     return kopf + "\n".join(zeilen) + "\n" + fuss
 
 
-def posts_fuer(tag, pf, ort="kiel"):
-    """(schluessel, text) aller Posts, die an diesem Tag faellig sind"""
-    out = []
+def posts_fuer(tag, pf, ort="kiel", spr="de"):
+    """(schluessel, text) aller Posts, die an diesem Tag faellig sind; englische Schluessel enden auf -en"""
+    out, s = [], ("-en" if spr == "en" else "")
     for e in ereignisse(ort, tag, tag + dt.timedelta(days=1)):
         if e["_hp"] and fenster(e)[1] == tag:
-            out.append((f"hp-{ort}-{tag:%Y-%m-%d}-{e['id']}", post_hoehepunkt(e, pf)))
+            out.append((f"hp-{ort}-{tag:%Y-%m-%d}-{e['id']}{s}", post_hoehepunkt(e, pf, spr)))
     if tag.weekday() == 0:
-        p = post_woche(tag, ereignisse(ort, tag, tag + dt.timedelta(days=6)), pf)
+        p = post_woche(tag, ereignisse(ort, tag, tag + dt.timedelta(days=6)), pf, spr)
         if p:
-            out.append((f"woche-{ort}-{tag:%Y-%m-%d}", p))
+            out.append((f"woche-{ort}-{tag:%Y-%m-%d}{s}", p))
     return out
 
 
 # ---- Abendpost „Heute Nacht lohnt sich“ und Bilder der Seite (headless Chrome) ----
 _bilder_lauf = {}
 GERAET_TEXT = "eines Dobson-Teleskops 200/1200 mit 25-mm-Okular"   # Standardgeraet von /heute/ (v_dob)
+GERAET_TEXT_EN = "of a 200/1200 Dobsonian with a 25 mm eyepiece"
 
 
 def chrome():
@@ -295,10 +368,11 @@ import functools
 
 
 @functools.lru_cache(maxsize=None)
-def heute_seite(tag):
-    """liest /heute/ fuer die Nacht ab `tag` (gleiche Rechnung wie die Seite): Ziele und Wolken"""
-    dom = _chrome("--window-size=1100,1500", "--dump-dom", f"{SEITE}/heute/?datum={tag:%Y-%m-%d}")
-    if "Nacht vom" not in dom:   # Seite nicht fertig gerechnet (Chrome-Fehler, Netz): nicht als „nichts los“ werten
+def heute_seite(tag, spr="de"):
+    """liest /heute/ (bzw. /en/heute/) fuer die Nacht ab `tag` (gleiche Rechnung wie die Seite): Ziele und Wolken"""
+    basis = f"{SEITE}/en/heute/" if spr == "en" else f"{SEITE}/heute/"
+    dom = _chrome("--window-size=1100,1500", "--dump-dom", f"{basis}?datum={tag:%Y-%m-%d}")
+    if ("Night of" if spr == "en" else "Nacht vom") not in dom:   # Seite nicht fertig gerechnet (Chrome-Fehler, Netz): nicht als „nichts los“ werten
         raise RuntimeError(f"/heute/ nicht geladen ({len(dom)} Zeichen DOM)")
     import html as h
     ziele = []
@@ -306,8 +380,8 @@ def heute_seite(tag):
         m = re.search(r'<h3><a href="([^"]+)">(.*?)</a> <small class="leise">(.*?)</small>', li, re.S)
         z = re.search(r"<p><b>(.*?)</b>, (.*?) ·", li, re.S)
         if m and z:
-            ziele.append(dict(link=urllib.parse.urljoin(f"{SEITE}/heute/", h.unescape(m.group(1))), name=_text(m.group(2)), typ=_text(m.group(3)),
-                              zeit=_text(z.group(1)).replace("beste Zeit ", ""), hoch=_text(z.group(2))))
+            ziele.append(dict(link=urllib.parse.urljoin(basis, h.unescape(m.group(1))), name=_text(m.group(2)), typ=_text(m.group(3)),
+                              zeit=re.sub(r"^(beste Zeit|best at|best time) ", "", _text(z.group(1))), hoch=_text(z.group(2))))
     w = re.search(r'<span class="ampel (\w+)"><span class="punkt"[^>]*>.*?</span>(.*?)</span>', dom, re.S)
     wetter = (w.group(1), _text(w.group(2))) if w else None
     return ziele, wetter
@@ -353,14 +427,25 @@ def karten_bild(url, pfad):
     return pfad
 
 
-def datum_lang(t):
-    return f"{t.day}. {MONAT[t.month - 1]} {t.year}"
+def datum_lang(t, spr="de"):
+    return f"{t.day} {MONAT_EN[t.month - 1]} {t.year}" if spr == "en" else f"{t.day}. {MONAT[t.month - 1]} {t.year}"
 
 
-def post_abend(tag, ziele, wetter, pf):
-    P, folge = PLATTFORM[pf], tag + dt.timedelta(days=1)
-    nacht = (f"{tag.day}./{folge.day}. {MONAT[folge.month - 1]}" if tag.month == folge.month else
-             f"{tag.day}. {MONAT[tag.month - 1]}/{folge.day}. {MONAT[folge.month - 1]}")
+def post_abend(tag, ziele, wetter, pf, spr="de"):
+    P = PLATTFORM[pf]
+    if spr == "en":
+        kopf = f"Worth a look tonight ({nacht_text(tag, 'en')}) in the sky over Kiel, northern Germany:"
+        wolken = ("" if not wetter else f"\nCloud forecast (DWD): {wetter[1]}." if wetter[0] == "gruen" else
+                  f"\nCloud forecast (DWD): {wetter[1]}. If it clears up, it's still worth a look.")
+        fuss = f"\n\n{SEITE}/en/heute/\n{tags(pf, 'en')}"
+        for n, mit_hoehe in ((3, True), (3, False), (2, False), (1, False)):
+            zeilen = [f"• {z['name']} ({z['typ']}), best at {z['zeit']}" + (f", {z['hoch']}" if mit_hoehe else "")
+                      for z in ziele[:n]]
+            text = kopf + "\n" + "\n".join(zeilen) + wolken + fuss
+            if laenge(text, pf) <= P["max"]:
+                return text
+        return text
+    nacht = nacht_text(tag, "de")
     kopf = f"Heute Nacht ({nacht}) lohnt sich am Himmel über Kiel:"
     if not wetter:
         wolken = ""
@@ -378,27 +463,34 @@ def post_abend(tag, ziele, wetter, pf):
     return text
 
 
-def tagesplan(tag, pf, ort="kiel", bilder=True, ordner="."):
-    """hoechstens ein Post je Tag und Plattform: Hoehepunkt vor Wochenueberblick vor Abendpost.
+def tagesplan(tag, pf, ort="kiel", bilder=True, ordner=".", spr="de"):
+    """hoechstens ein Post je Tag, Plattform und Sprache: Hoehepunkt vor Wochenueberblick vor Abendpost.
     Liefert [(schluessel, text, [bild])] mit bild = {"pfad", "alt"} (leer, wenn kein Bild)."""
-    faellig = posts_fuer(tag, pf, ort)
-    ziele, wetter = heute_seite(tag) if (bilder or not faellig) else ([], None)
+    en = spr == "en"
+    faellig = posts_fuer(tag, pf, ort, spr)
+    ziele, wetter = heute_seite(tag, spr) if (bilder or not faellig) else ([], None)
+    himmel = f"{SEITE}/en/himmel/" if en else f"{SEITE}/himmel/"
     bild_url, alt = None, None
     if faellig:
         schluessel, text = faellig[0]
         if schluessel.startswith("hp-"):
-            e = next(x for x in ereignisse(ort, tag, tag + dt.timedelta(days=2)) if schluessel.endswith(x["id"]))
+            e = next(x for x in ereignisse(ort, tag, tag + dt.timedelta(days=2))
+                     if schluessel.removesuffix("-en").endswith(x["id"]))
             b = e["_b"]
-            bild_url = (f"{SEITE}/himmel/?ansicht=ganzhimmel&t={b:%Y-%m-%dT%H}:{b.minute // 10 * 10:02d}")
-            alt = (f"Ganzhimmelskarte von Year in the Sky für Kiel, {datum_lang(b)}, {b:%H:%M} Uhr, "
+            bild_url = (f"{himmel}?ansicht=ganzhimmel&t={b:%Y-%m-%dT%H}:{b.minute // 10 * 10:02d}")
+            alt = (f"All-sky chart from Year in the Sky for Kiel, {datum_lang(b, 'en')}, {b:%H:%M}, best viewing time "
+                   f"({e['titel_en']})." if en else
+                   f"Ganzhimmelskarte von Year in the Sky für Kiel, {datum_lang(b)}, {b:%H:%M} Uhr, "
                    f"beste Beobachtungszeit ({e['titel_de']}).")
         else:   # Wochenueberblick: der Himmel am Montagabend
-            bild_url = f"{SEITE}/himmel/?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00"
-            alt = f"Ganzhimmelskarte von Year in the Sky für Kiel, Montag, {datum_lang(tag)}, 22 Uhr."
+            bild_url = f"{himmel}?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00"
+            alt = (f"All-sky chart from Year in the Sky for Kiel, Monday, {datum_lang(tag, 'en')}, 22:00." if en else
+                   f"Ganzhimmelskarte von Year in the Sky für Kiel, Montag, {datum_lang(tag)}, 22 Uhr.")
     else:
         if not ziele:
             return []
-        schluessel, text = f"abend-{ort}-{tag:%Y-%m-%d}", post_abend(tag, ziele, wetter, pf)
+        schluessel = f"abend-{ort}-{tag:%Y-%m-%d}" + ("-en" if en else "")
+        text = post_abend(tag, ziele, wetter, pf, spr)
     if not bild_url and ziele:
         # Bild: das beste Ziel mit Foto (Galaxie, Sternhaufen, Nebel); Planeten zeichnet die Karte
         # nur als Scheibchen, dann lieber der ganze Himmel um 22 Uhr
@@ -406,11 +498,14 @@ def tagesplan(tag, pf, ort="kiel", bilder=True, ordner="."):
         if z:
             bild_url = re.sub(r"&hinweis=[^&]*", "", z["link"])   # ohne Hinweisblase ueber der Karte
             wann = tag + dt.timedelta(days=1) if int(z["zeit"][:2]) < 12 else tag
-            alt = (f"Ausschnitt der Himmelskarte von Year in the Sky mit eingeblendeter Aufnahme (DSS) von "
+            alt = (f"Detail of the sky chart from Year in the Sky with a photo (DSS) of {z['name']} ({z['typ']}), "
+                   f"field of view {GERAET_TEXT_EN}, Kiel, {datum_lang(wann, 'en')}, {z['zeit']}." if en else
+                   f"Ausschnitt der Himmelskarte von Year in the Sky mit eingeblendeter Aufnahme (DSS) von "
                    f"{z['name']} ({z['typ']}), Gesichtsfeld {GERAET_TEXT}, Kiel, {datum_lang(wann)}, {z['zeit']} Uhr.")
         else:
-            bild_url = f"{SEITE}/himmel/?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00"
-            alt = f"Ganzhimmelskarte von Year in the Sky für Kiel am {datum_lang(tag)} um 22 Uhr."
+            bild_url = f"{himmel}?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00"
+            alt = (f"All-sky chart from Year in the Sky for Kiel on {datum_lang(tag, 'en')} at 22:00." if en else
+                   f"Ganzhimmelskarte von Year in the Sky für Kiel am {datum_lang(tag)} um 22 Uhr.")
     bild = []
     if bilder and bild_url:
         try:
@@ -434,9 +529,9 @@ def anfrage(url, daten=None, kopf=None, json_daten=None):
 
 
 # ---- Mastodon ----
-def poste_mastodon(text, schluessel):
+def poste_mastodon(text, schluessel, sprache="de"):
     instanz = os.environ["MASTODON_INSTANZ"].rstrip("/")
-    daten = urllib.parse.urlencode({"status": text, "visibility": "public", "language": "de"}).encode()
+    daten = urllib.parse.urlencode({"status": text, "visibility": "public", "language": sprache}).encode()
     r = anfrage(f"{instanz}/api/v1/statuses", daten, {
         "Authorization": f"Bearer {os.environ['MASTODON_TOKEN']}", "Idempotency-Key": schluessel})
     return r.get("url")
@@ -489,13 +584,13 @@ def bsky_anmelden():
         return anfrage(f"{BSKY}/com.atproto.server.createSession", json_daten={"identifier": BSKY_DID, "password": pw})
 
 
-def poste_bluesky(text, schluessel):
+def poste_bluesky(text, schluessel, sprache="de"):
     global _bsky_sitzung
     if _bsky_sitzung is None:
         _bsky_sitzung = bsky_anmelden()
     s = _bsky_sitzung
     link = next(iter(re.findall(r"https?://\S+", text)), None)
-    post = {"$type": "app.bsky.feed.post", "text": text, "langs": ["de"], "facets": facetten(text),
+    post = {"$type": "app.bsky.feed.post", "text": text, "langs": [sprache], "facets": facetten(text),
             "createdAt": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z")}
     if link:
         post["embed"] = {"$type": "app.bsky.embed.external", "external": {
@@ -595,7 +690,7 @@ def x_bild(zugang, bild):
     return mid
 
 
-def poste_x(text, schluessel, bilder=()):
+def poste_x(text, schluessel, bilder=(), sprache="de"):
     url = "https://api.x.com/2/tweets"
     vorher = x_schon_gepostet(schluessel)
     if vorher:   # auch wenn sich der Text seitdem geaendert hat (Wolkenampel): nie zweimal je Schluessel
@@ -780,6 +875,92 @@ def sonderpost(datei, plattformen, probe):
     print("Sonderpost" + (" (Probe, nichts gepostet)" if probe else " fertig"))
 
 
+# ---- Polarlicht-Alarm (laeuft auf dem Wyse alle 10 min) ----
+# Quelle: /sat/polarlicht.json fuer Kiel, Teil "jetzt" (OVATION-Kurzfrist, nur bei Dunkelheit und erhoehtem Kp).
+# stufe 1: tief im Norden, meist nur auf Fotos; stufe 2: mit blossem Auge. Hoechstens ein Alarm je Nacht
+# und Plattform, ein zweiter nur, wenn es von Stufe 1 auf Stufe 2 steigt. Stand in POLAR_STAND (JSON).
+POLAR_URL = os.environ.get("POLAR_URL") or f"{SEITE}/sat/polarlicht.json"   # Test: anderer Ort
+
+
+def polar_texte(j, pf):
+    """(de, en) fuer den Alarm aus dem jetzt-Teil"""
+    bis = lokal(j["gueltig_bis"]).strftime("%H:%M")
+    kp = f"Kp {j['kp']:.0f}" if isinstance(j.get("kp"), (int, float)) else ""
+    gross = lambda s: s[:1].upper() + s[1:]
+    if j["stufe"] >= 2:
+        de = (f"Polarlicht-Alarm für Kiel: Jetzt lohnt der Blick nach Norden, auch mit bloßem Auge.\n"
+              f"{gross(j['text_de'])}.")
+        en = (f"Aurora alert for Kiel, northern Germany: look north now, naked-eye visible.\n"
+              f"{gross(j['text_en'])}.")
+    else:
+        de = f"Polarlicht möglich über Kiel, tief im Norden, meist nur auf Fotos.\n{gross(j['text_de'])}."
+        en = f"Aurora possible over Kiel, northern Germany, low in the north, mostly on camera.\n{gross(j['text_en'])}."
+    de += ("\nDunkler Ort, freie Sicht nach Norden" if j["stufe"] >= 2 else "\nKamera lang belichten, Blick nach Norden")
+    en += ("\nDark spot, clear view north" if j["stufe"] >= 2 else "\nLong exposure, facing north")
+    de += f", gilt bis etwa {bis} Uhr" + (f", {kp}." if kp else ".")
+    en += f", until about {bis} local time" + (f", {kp}." if kp else ".")
+    de += f"\n\n{SEITE}/sat/\n#Polarlicht #Nordlicht #Kiel"
+    en += f"\n\n{SEITE}/sat/en/\n#Aurora #NorthernLights #Germany"
+    return {"de": de, "en": en}
+
+
+def polarlicht_alarm(plattformen, sprachen, probe):
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    url = POLAR_URL + (f"?nc={int(jetzt.timestamp())}" if POLAR_URL.startswith("http") else "")
+    with urllib.request.urlopen(url, timeout=30) as r:
+        d = json.load(r)
+    j = d.get("jetzt")
+    if not j or not j.get("stufe"):
+        return print("kein Polarlicht ueber Kiel")
+    # Plausibel und frisch? Sonst lieber kein Alarm (ein Fehlalarm um 2 Uhr nachts aergert mehr als ein verpasster)
+    if (j["stufe"] not in (1, 2) or not j.get("text_de") or not j.get("text_en")
+            or lokal(j["gueltig_bis"]) < jetzt or lokal(d["jetzt_erzeugt"]) < jetzt - dt.timedelta(minutes=50)):
+        return print("Polarlicht-Daten veraltet oder unvollstaendig, kein Alarm:", d.get("jetzt_erzeugt"))
+    nacht = (jetzt.astimezone(TZ) - dt.timedelta(hours=12)).date().isoformat()   # 0-12 Uhr gehoert zur Vornacht
+    pfad = os.environ.get("POLAR_STAND", "polar_stand.json")
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            stand = json.load(f)
+    except (OSError, ValueError):
+        stand = {}
+    stand = {k: v for k, v in stand.items() if k >= (dt.date.fromisoformat(nacht) - dt.timedelta(days=7)).isoformat()}
+    heute = stand.setdefault(nacht, {})
+    fehler = []
+    for pf in plattformen:
+        texte = polar_texte(j, pf)
+        for spr in sprachen:
+            schon = heute.get(f"{pf}-{spr}", 0)
+            if schon >= j["stufe"]:
+                continue
+            text = ohne_link(texte[spr]) if pf == "x" else texte[spr]
+            if laenge(text, pf) > PLATTFORM[pf]["max"]:   # lange Richtungsangabe: lieber ohne Link als gar nicht
+                text = ohne_link(text)
+            schluessel = f"polar-kiel-{nacht}-s{j['stufe']}" + ("-en" if spr == "en" else "")
+            print(f"=== {pf} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}\n")
+            if laenge(text, pf) > PLATTFORM[pf]["max"]:
+                fehler.append(f"zu lang: {pf} {spr}")
+                continue
+            if probe:
+                continue
+            try:
+                print("gepostet:", POSTER[pf][1](text, schluessel, sprache=spr) if pf != "x"
+                      else poste_x(text, schluessel))
+            except XFehler as f:
+                fehler.append(f"{pf} {spr}: {f}")
+                if f.code == X_UNKLAR:   # vielleicht gepostet: nicht wiederholen
+                    heute[f"{pf}-{spr}"] = j["stufe"]
+                continue
+            except Exception as f:  # noqa: BLE001  naechster Takt versucht es wieder
+                fehler.append(f"{pf} {spr}: {type(f).__name__}: {f}")
+                continue
+            heute[f"{pf}-{spr}"] = j["stufe"]
+            with open(pfad + ".neu", "w", encoding="utf-8") as f:   # nach jedem Post sichern
+                json.dump(stand, f, indent=1)
+            os.replace(pfad + ".neu", pfad)
+    if fehler:
+        sys.exit("Polarlicht-Alarm unvollstaendig: " + "; ".join(fehler))
+
+
 POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
           "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky),
           "x": (("X_CLIENT_ID", "X_TOKEN_DATEI"), poste_x)}
@@ -804,11 +985,16 @@ def main():
     a.add_argument("--ohne-bild", action="store_true", help="Tageslauf ohne Screenshot")
     a.add_argument("--ausgabe", help="Ordner fuer die Screenshots (Standard: RUNNER_TEMP bzw. .)")
     a.add_argument("--sonderpost", help="einmaliger Post mit Bildern aus dieser JSON-Datei statt des Tageslaufs")
+    a.add_argument("--sprache", choices=SPRACHEN, action="append", help="nur diese Sprache(n); Standard: alle")
+    a.add_argument("--polarlicht", action="store_true", help="Polarlicht-Alarm pruefen und ggf. posten (Wyse, alle 10 min)")
     x = a.parse_args()
     if x.sonderpost:   # Sonderposts mit Bildern nur Mastodon und Bluesky
         pf = x.plattform or [p for p, (env, _) in POSTER.items()
                              if p != "x" and (x.probe or all(os.environ.get(v) for v in env))]
         return sonderpost(x.sonderpost, pf, x.probe)
+    if x.polarlicht:
+        pf = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
+        return polarlicht_alarm(pf, x.sprache or SPRACHEN, x.probe)
     if x.von:
         tage = [dt.date.fromisoformat(x.von) + dt.timedelta(days=i) for i in
                 range((dt.date.fromisoformat(x.bis) - dt.date.fromisoformat(x.von)).days + 1)]
@@ -825,11 +1011,11 @@ def main():
     os.makedirs(ordner, exist_ok=True)
     n = 0
     for pf in plattformen:
-        for tag in tage:
+        for tag, spr in ((t, s) for t in tage for s in (x.sprache or SPRACHEN)):
             # Zeitraum-Probe: nur Hoehepunkte und Wochenueberblick, ohne Abendpost und Bilder (schnell)
             try:
-                plan = ([(k, t, []) for k, t in posts_fuer(tag, pf)] if len(tage) > 1 else
-                        tagesplan(tag, pf, bilder=not x.ohne_bild, ordner=ordner))
+                plan = ([(k, t, []) for k, t in posts_fuer(tag, pf, spr=spr)] if len(tage) > 1 else
+                        tagesplan(tag, pf, bilder=not x.ohne_bild, ordner=ordner, spr=spr))
             except Exception as f:   # Daten oder /heute/ nicht da: fuer X (Wyse) spaeter noch einmal
                 if pf != "x":
                     raise
@@ -849,9 +1035,9 @@ def main():
                         print("gepostet:", poste_x(text, schluessel, bild))
                     elif bild:
                         poster = sonder_mastodon if pf == "mastodon" else sonder_bluesky
-                        print("gepostet:", poster(text, bild, "de", schluessel))
+                        print("gepostet:", poster(text, bild, spr, schluessel))
                     else:
-                        print("gepostet:", POSTER[pf][1](text, schluessel))
+                        print("gepostet:", POSTER[pf][1](text, schluessel, spr))
     print(f"{n} Posts" + (" (Probe, nichts gepostet)" if x.probe else ""))
 
 

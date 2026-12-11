@@ -10,6 +10,12 @@
 
 Von Dezember 2026 bis Ende 2027 sind das je Plattform 72 Posts, also gut einer pro Woche.
 
+Jeder Tagespost erscheint zweimal: erst auf Deutsch, gleich danach auf Englisch (Schlüssel mit `-en`, Sprache als `en` markiert, Text aus den englischen Feldern und `/en/heute/`, Bild aus `/en/himmel/`, englische Hashtags). `--sprache de` bzw. `--sprache en` beschränkt einen Lauf auf eine Sprache.
+
+## Polarlicht-Alarm
+
+`himmelsbot.py --polarlicht` liest den Kurzfristteil (`jetzt`) von `/sat/polarlicht.json` für Kiel (OVATION, nur bei Dunkelheit und erhöhtem Kp). Stufe 1 („möglich, meist nur auf Fotos“) oder 2 („mit bloßem Auge“) löst einen Post auf Deutsch und Englisch aus, ohne Bild. Je Nacht und Plattform höchstens einer, ein zweiter nur beim Sprung von Stufe 1 auf 2. Veraltete oder unvollständige Daten lösen keinen Alarm aus. Der Stand liegt in `POLAR_STAND` (JSON). Er läuft im Wyse-Container alle 10 Minuten auf X und, sobald deren Zugangsdaten in `~/himmelsbot-x/.env` stehen (`MASTODON_INSTANZ`, `MASTODON_TOKEN`, `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORT`), auch auf Mastodon und Bluesky. Probe mit anderer Quelle: `POLAR_URL=…/sat/calgary/polarlicht.json himmelsbot.py --probe --polarlicht`.
+
 Datenquelle ist die veröffentlichte Seite (`/<Jahr>/daten/ereignisse_kiel_<Jahr>.json`). Das Skript hat keinen Zustand. Doppelposts bei einem wiederholten Lauf verhindern ein `Idempotency-Key` (Mastodon) und ein fester Record-Schlüssel (Bluesky). Auf Bluesky sind Links und Hashtags als Facetten anklickbar, dazu kommt eine Linkkarte.
 
 ## Probe

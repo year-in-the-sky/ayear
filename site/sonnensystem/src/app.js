@@ -613,10 +613,76 @@ function baueWolken(KD) {
 }
 
 // ---------- Marken (HTML) ----------
-const ebenen = { bahnen: true, namen: true, erdsat: true, mond: true, zwerg: true, asteroid: true, komet: true, mission: true, wolken: true };
-const EBENEN_TEXT = [['bahnen', T('Bahnen', 'Orbits')], ['namen', T('Namen', 'Labels')], ['mission', T('Missionen', 'Missions')], ['erdsat', T('Erdsatelliten', 'Earth satellites')],
+const ebenen = { koord: true, bahnen: true, namen: true, erdsat: true, mond: true, zwerg: true, asteroid: true, komet: true, mission: true, wolken: true };
+const EBENEN_TEXT = [['koord', T('Koordinatensystem', 'Coordinate system')], ['bahnen', T('Bahnen', 'Orbits')], ['namen', T('Namen', 'Labels')], ['mission', T('Missionen', 'Missions')], ['erdsat', T('Erdsatelliten', 'Earth satellites')],
   ['mond', T('Monde', 'Moons')], ['zwerg', T('Zwergplaneten', 'Dwarf planets')], ['asteroid', T('Asteroiden', 'Asteroids')],
   ['komet', T('Kometen', 'Comets')], ['wolken', T('Asteroidengürtel, Trojaner, Kuipergürtel', 'Asteroid belt, Trojans, Kuiper belt')]];
+// ---------- Solares Koordinatensystem: heliozentrisch-ekliptikal (J2000), Ringe in AE, Laenge ab Fruehlingspunkt ----------
+const GITTER_R = [1, 2, 5, 10, 20, 50, 100];
+const gitter = new THREE.Group(); szene.add(gitter);
+const gMat = (farbe, op) => new THREE.LineBasicMaterial({ color: farbe, transparent: true, opacity: op, depthWrite: false });
+const strahlMat = gMat(0x8fa6d8, 0.3), nullMat = gMat(0xffc46b, 0.7), polMat = gMat(0x9fd4ff, 0.6);
+const gLinie = (pkte, mat, schleife) => {
+  const g = new THREE.BufferGeometry().setFromPoints(pkte.map(p => SZ(p)));
+  const l = new (schleife ? THREE.LineLoop : THREE.Line)(g, mat); l.frustumCulled = false; gitter.add(l); return l;
+};
+const ringMats = GITTER_R.map(r => new THREE.LineDashedMaterial({ color: 0x8fa6d8, transparent: true, opacity: 0.6, depthWrite: false, dashSize: r * 0.035, gapSize: r * 0.025 }));
+GITTER_R.forEach((r, i) => gLinie(Array.from({ length: 361 }, (_, j) => [r * Math.cos(j * Math.PI / 180), r * Math.sin(j * Math.PI / 180), 0]), ringMats[i], false).computeLineDistances());
+for (let l = 0; l < 360; l += 30) {
+  const c = Math.cos(l * Math.PI / 180), s_ = Math.sin(l * Math.PI / 180);
+  gLinie([[0.25 * c, 0.25 * s_, 0], [100 * c, 100 * s_, 0]], l === 0 ? nullMat : strahlMat);
+}
+const polAchse = gLinie([[0, 0, 0], [0, 0, 1]], polMat);
+const GITTER_MAT = [...ringMats, strahlMat, nullMat, polMat].map(m => [m, m.opacity]);
+const gMarken = [];
+const gMarke = (text, cls) => { const e = document.createElement('span'); e.className = 'ss-g ' + cls; e.textContent = text; e.style.display = 'none'; markenBox.appendChild(e); gMarken.push(e); return e; };
+const ringMarken = GITTER_R.map(r => gMarke(`${zahl(r)} ${T('AE', 'au')}`, 'ss-g-r'));
+const laengenMarken = [0, 90, 180, 270].map(l => gMarke(l === 0 ? T('0° Frühlingspunkt ♈\uFE0E', '0° vernal equinox ♈\uFE0E') : `${l}°`, l === 0 ? 'ss-g-0' : 'ss-g-l'));
+const polMarke = gMarke(T('Ekliptik-Nordpol', 'Ecliptic north pole'), 'ss-g-p');
+const gV = new THREE.Vector3(), gBlick = new THREE.Vector3();
+function setzeG(e, ecl, zeigen) {
+  if (zeigen) {
+    SZ(ecl, gV);
+    const vorn = gV.clone().sub(kamera.position).dot(gBlick) > 0;
+    gV.project(kamera);
+    const x = (gV.x + 1) / 2 * groesse[0], y = (1 - gV.y) / 2 * groesse[1];
+    zeigen = vorn && x > 4 && x < groesse[0] - 4 && y > (groesse[0] < 600 ? 150 : 58) && y < groesse[1] - 78;   // nicht unter die Bedienleisten
+    if (zeigen) {
+      const b = e.gB || (e.style.display = '', e.gB = e.offsetWidth + 6);       // Textbreite einmal messen
+      const tx = x + b > groesse[0] - 2 ? x - b : x;                              // am rechten Rand links vom Punkt
+      zeigen = tx > 2;
+      if (zeigen) e.style.transform = `translate(${Math.round(tx)}px,${Math.round(y)}px)`;
+    }
+  }
+  const d_ = zeigen ? '' : 'none';
+  if (e.style.display !== d_) e.style.display = d_;
+  return zeigen;
+}
+function gitterSchritt() {
+  // beim Heranfliegen an Planeten, Monde und Sonden ausblenden; im Ueberblick voll
+  const abst = kamera.position.distanceTo(steuer.target);
+  const f = ebenen.koord ? Math.min(1, Math.max(0, (Math.log10(abst) - Math.log10(0.004)) / (Math.log10(0.12) - Math.log10(0.004)))) : 0;
+  gitter.visible = f > 0.02;
+  for (const [m, op] of GITTER_MAT) m.opacity = op * f;
+  const schrift = f > 0.5 && ebenen.namen;
+  kamera.getWorldDirection(gBlick);
+  // Massstab: der groesste Ring, der noch gut ins Bild passt, traegt die Gradzahlen und die Polachse
+  const dSonne = Math.max(kamera.position.length(), 1e-6), tanF = Math.tan(kamera.fov * Math.PI / 360);
+  const rpx = r => r / (dSonne * tanF) * groesse[1] / 2;
+  let rL = GITTER_R[0];
+  for (const r of GITTER_R) if (rpx(r) < 0.6 * Math.max(groesse[0], groesse[1])) rL = r;
+  const polL = rL * (groesse[0] < 600 ? 0.3 : 0.6);
+  polAchse.scale.setScalar(polL);
+  GITTER_R.forEach((r, i) => { const p = rpx(r); setzeG(ringMarken[i], [r * Math.cos(-1.25), r * Math.sin(-1.25), 0], schrift && p > 28 && p < 2 * groesse[1]); });
+  // Gradzahlen am Massstabsring; liegt die Stelle ausserhalb des Bildes, rutscht sie auf dem Strahl zur Sonne hin
+  [0, 90, 180, 270].forEach((l, i) => {
+    for (let r = rL * 1.04; r > 0.3; r *= 0.85) {
+      if (setzeG(laengenMarken[i], [r * Math.cos(l * Math.PI / 180), r * Math.sin(l * Math.PI / 180), 0], schrift) || !schrift) break;
+    }
+  });
+  setzeG(polMarke, [0, 0, polL], schrift);
+}
+
 ebenenBox.innerHTML = EBENEN_TEXT.map(([k, t]) => `<label><input type="checkbox" data-e="${k}" checked> ${t}</label>`).join('');
 ebenenBox.onchange = e => { ebenen[e.target.dataset.e] = e.target.checked; };
 $('.ss-ebenenknopf').onclick = () => { const b = $('.ss-ebenenknopf'), o = ebenenBox.hidden; ebenenBox.hidden = !o; b.setAttribute('aria-expanded', o); };
@@ -1061,6 +1127,7 @@ function schritt() {
   versatz();
   if (fokus) steuer.minDistance = Math.max(fokus.radius * 1.15, fokus.typ === 'mission' ? 3e-9 : 1e-9);
   steuer.update();
+  gitterSchritt();
   renderer.render(szene, kamera);
   marken();
   const jetzt = performance.now();

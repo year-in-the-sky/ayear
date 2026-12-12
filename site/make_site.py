@@ -2808,11 +2808,15 @@ def sonnensystemseite(lang, repo=None):
     hilfe = S_T(lang, "Ziehen dreht die Ansicht, Mausrad oder zwei Finger zoomen. Ein Klick auf einen Namen fliegt hin, "
                       "„Durchflug“ startet eine Reise von der Sonne bis zu Voyager 1. Unten läuft die Zeit: ⏪ und ⏩ "
                       "ändern das Tempo (auch rückwärts), der Regler springt zwischen 1977 und 2045. Unter „Ebenen“ lassen "
-                      "sich Bahnen, Namen und Objektgruppen ausblenden.",
+                      "sich Bahnen, Namen, Objektgruppen und das Koordinatensystem ausblenden. Das Gitter ist heliozentrisch-"
+                      "ekliptikal: Die Ringe zeigen den Abstand zur Sonne in Astronomischen Einheiten (1 AE = 149,6 Mio. km), "
+                      "die Strahlen die ekliptikale Länge in 30°-Schritten, gezählt ab dem Frühlingspunkt (♈\ufe0e, 0°).",
                 "Drag to turn the view, use the mouse wheel or two fingers to zoom. Click a name to fly there; "
                 "“Fly-through” takes you on a journey from the Sun to Voyager 1. Time runs at the bottom: ⏪ and ⏩ "
                 "change the speed (backwards too), the slider jumps between 1977 and 2045. “Layers” hides orbits, "
-                "labels and groups of objects.")
+                "labels, groups of objects and the coordinate system. The grid is heliocentric ecliptic: the rings show the "
+                "distance from the Sun in astronomical units (1 au = 149.6 million km), the spokes ecliptic longitude in "
+                "30° steps, counted from the vernal equinox (♈\ufe0e, 0°).")
     zeilen = []
     for m in (MD or {}).get("missionen", []):
         a = ab.get(m["id"])

@@ -15,6 +15,7 @@
     "mag_liste": 3.5,
     "mag_heute": 1.5,
     "begegnung_grad": 1.0,
+    "begegnung_grad_hell": {"mond": 3.0, "venus": 3.0, "jupiter": 3.0},
     "transit_radius_km": 100.0,
     "transit_koerper_min_hoehe": 10.0,
     "transit_gut_tage": 2.0,

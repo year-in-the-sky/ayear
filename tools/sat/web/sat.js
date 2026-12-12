@@ -32,7 +32,7 @@
     himLesen: "The chart shows the whole sky: centre = straight overhead (90°), rim = horizon (0°). Hold it so that the direction you are facing is at the bottom; that is why east is on the left. Thick line = visible part, arrow = direction of motion, thin dashed line = sunlit, but too low or the sky still too bright. Stars as at the highest point.",
     richtLang: ["north", "north-northeast", "northeast", "east-northeast", "east", "east-southeast", "southeast", "south-southeast",
       "south", "south-southwest", "southwest", "west-southwest", "west", "west-northwest", "northwest", "north-northwest"],
-    impressum: "Legal notice and licences", mag: "mag", ca: "approx.",
+    impressum: "Legal notice and licences", mag: "mag", ca: "approx.", morgen: "tomorrow",
     bbZeigen: "show BlueBird passes individually", bbZusammen: "+ {n} BlueBird passes (hidden, see the checkbox above the list)", ab: "brighter than", dt: "en-GB"
   } : {
     heute: "Heute Nacht über {o}", nichts: "Heute Nacht keine hellen Überflüge.", stand: "Bahndaten vom", gerechnet: "gerechnet",
@@ -57,7 +57,7 @@
     himLesen: "Die Karte zeigt den ganzen Himmel: Mitte = senkrecht über dir (90°), Rand = Horizont (0°). Halte sie so, dass die Himmelsrichtung, in die du schaust, unten ist; deshalb liegt Osten links. Dicke Linie = sichtbarer Teil, Pfeil = Flugrichtung, dünn gestrichelt = von der Sonne beschienen, aber zu tief oder der Himmel noch zu hell. Sterne zum höchsten Punkt.",
     richtLang: ["Norden", "Nordnordost", "Nordosten", "Ostnordost", "Osten", "Ostsüdost", "Südosten", "Südsüdost",
       "Süden", "Südsüdwest", "Südwesten", "Westsüdwest", "Westen", "Westnordwest", "Nordwesten", "Nordnordwest"],
-    impressum: "Impressum und Lizenzen", mag: "mag", ca: "ca.",
+    impressum: "Impressum und Lizenzen", mag: "mag", ca: "ca.", morgen: "morgen",
     bbZeigen: "BlueBird-Überflüge einzeln zeigen", bbZusammen: "+ {n} BlueBird-Überflüge (ausgeblendet, siehe Häkchen über der Liste)", ab: "heller als", dt: "de-DE"
   };
   var RICHT = EN ? ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
@@ -129,11 +129,11 @@
     return m < t.getTime() ? m + 86400e3 : m;
   }
 
-  function zeile(e, kurz, mitTag) {
+  function zeile(e, kurz, mitTag, vorWort) {
     var li = el("li", {"class": "sat-" + (istTransit(e) ? "transit" : e.art)});
     var t0 = new Date(e.zeiten.beginn || e.zeiten.max);
     var kopf = el("span", {"class": "sat-zeit"});
-    var vorne = mitTag ? fWochentag.format(t0) + NBSP : "";
+    var vorne = mitTag ? fWochentag.format(t0) + NBSP : (vorWort ? vorWort + NBSP : "");
     if (e.art === "ueberflug" || e.art === "kette") {
       kopf.textContent = vorne + (kurz ? fUhrKurz : fUhr).format(t0) + "–" + (kurz ? fUhrKurz : fUhr).format(new Date(e.zeiten.ende));
     } else {
@@ -452,7 +452,9 @@
     var nacht = liste.filter(function (e) { return !istTransit(e); });
     var durch = liste.filter(istTransit);
     var ul = el("ul", {"class": "sat-liste"});
-    nacht.forEach(function (e) { ul.appendChild(zeile(e, true)); });
+    // nach Mitternacht liegende Einträge als „morgen“ kennzeichnen, sonst liest man 07:27 als gleich
+    var heuteTag = fSchl.format(jetzt);
+    nacht.forEach(function (e) { ul.appendChild(zeile(e, true, false, fSchl.format(zeit(e)) !== heuteTag ? T.morgen : "")); });
     box.appendChild(nacht.length ? ul : el("p", {text: T.nichts}));
     if (durch.length) {
       // Durchgänge können tagsüber und am Folgetag liegen: mit Wochentag

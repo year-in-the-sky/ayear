@@ -27,7 +27,7 @@ unter `/sat/<ort>/`. Entscheidungen und Begründung stehen in
   - Der Satellit steht in der Sonne, die Sonne in Kiel unter −6°, der Satellit über 10° Höhe.
   - In die Liste kommen Überflüge bis 3,5 mag, in die Box „Heute Nacht“ bis 1,5 mag. Die Box zeigt höchstens 8
     Einträge: alle besonderen Ereignisse und dazu die hellsten Überflüge.
-- **Begegnungen**: Mond, Merkur bis Saturn und 16 Sterne bis 1,6 mag, mit Abstand unter 1° während eines
+- **Begegnungen**: Mond, Merkur bis Saturn und 16 Sterne bis 1,6 mag, mit Abstand unter 1° (Mond, Venus, Jupiter: unter 3°, `begegnung_grad_hell`) während eines
   sichtbaren Überflugs.
 - **Transits** vor Sonne und Mond:
   - Der Strahl vom Körper durch den Satelliten wird bis zum Ellipsoid verfolgt. Aufgeführt wird ein Transit, wenn

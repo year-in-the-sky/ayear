@@ -559,20 +559,22 @@ class Rechnung:
         t_mitte = d["t"][v["im"]]
         R_mitte = d["R"][v["im"]:v["im"] + 1]
         richt = d["topo"][:, i0:i1 + 1]
+        weit = self.s.get("begegnung_grad_hell", {})   # Mond, Venus, Jupiter: lohnende Fotomotive auch etwas weiter weg
         for key, de, en, koerper in self.ziele:
+            grenze = max(self.s["begegnung_grad"], weit.get(key, 0.0))
             zv = self.richtung(koerper, t_mitte.et)[:, None]
             if self.altaz(zv, R_mitte)[0][0] < 0:
                 continue
             grob = winkel_grad(richt, zv)
             j = int(np.argmin(grob))
-            if grob[j] > self.s["begegnung_grad"] + 3.0:
+            if grob[j] > grenze + 3.0:
                 continue
             tj = d["t"][i0 + j].tt
             tf = self.gitter(tj - 4.0 / 86400, tj + 4.0 / 86400, 0.05)
             topo, s, R = self.topo(sat, tf.et)
             fein = winkel_grad(topo, zv)
             m = int(np.argmin(fein))
-            if fein[m] > self.s["begegnung_grad"]:
+            if fein[m] > grenze:
                 continue
             if key == "mond" and fein[m] < 0.3:
                 continue  # Durchgang vor dem Mond: steht als Transit in der Liste

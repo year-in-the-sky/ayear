@@ -2281,7 +2281,7 @@ def startseite(repo, lang, gebaut):
                         "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
                   "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
                   "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
-              + heute_kachel(tiefe, lang) + news_kachel(tiefe, lang) +
+              + geminiden_kachel(repo, tiefe, lang, pre) + heute_kachel(tiefe, lang) + news_kachel(tiefe, lang) +
               f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'
@@ -2333,6 +2333,32 @@ def news_css(tiefe):
 
 def news_js(tiefe):
     return f'<script src="{w(tiefe)}news/news.js?v={NEWS_V["news.js"]}"></script>'
+
+
+def geminiden_kachel(repo, tiefe, lang, pre):
+    """Startseite: Hinweis auf die Geminiden-Animation im Sonnensystem-Explorer, vom 1. bis 20. Dezember
+    (beim Bau gesetzt; ein kleines Skript blendet ihn nach dem 20. aus, falls die Seite nicht neu gebaut wird)"""
+    heute = dt.date.today()
+    if heute.month != 12 or heute.day > 20:
+        return ""
+    g = geminiden_info(repo, lang, OP).get(str(heute.year))
+    if not g:
+        return ""
+    ss = geteilt(tiefe, lang, "sonnensystem/") + "#geminiden"
+    seite = (f' · <a href="{pre}{g["seite"][len(OP):]}">' + S_T(lang, f"Beobachtungstipps für {ORT['name_de']} →",
+                                                               f"Viewing tips for {ORT['name_en']} →") + '</a>') if g["seite"] else ""
+    nacht = S_T(lang, f"in der Nacht {g['nacht']}", f"on the night of {g['nacht']}") if g["nacht"] else ""
+    return (f'<section class="flaeche gem-start" id="gem-start" aria-labelledby="h-gem-start">'
+            f'<h2 id="h-gem-start" style="margin-top:0">' + S_T(lang, "Geminiden: So zieht die Erde durch den Strom",
+                                                                 "Geminids: how the Earth passes through the stream") + '</h2>'
+            '<p style="margin:.3rem 0">' + S_T(
+                lang, f"Die Geminiden haben {nacht} ihr Maximum. Der Sonnensystem-Explorer zeigt als Animation, wie die "
+                      "Erde durch den Staubstrom des Asteroiden 3200 Phaethon zieht.",
+                f"The Geminids peak {nacht}. An animation in the Solar System explorer shows the Earth passing through "
+                "the dust stream of the asteroid 3200 Phaethon.") + '</p>'
+            f'<p style="margin:.4rem 0 0;font-size:.92rem"><a href="{ss}"><b>' + S_T(lang, "Animation ansehen →", "Watch the animation →")
+            + f'</b></a>{seite}</p></section>'
+            f'<script>if(Date.now()>Date.UTC({heute.year},11,21))document.getElementById("gem-start").hidden=true</script>')
 
 
 def news_kachel(tiefe, lang):
@@ -2784,7 +2810,31 @@ def ss_daten(repo=None):
     return None, None, None
 
 
-def sonnensystemseite(lang, repo=None):
+def geminiden_info(repo, lang, op=""):
+    """Geminiden-Maximum je Jahr aus den Ereignisdateien des Orts (fuer Explorer-Animation und Startseiten-Hinweis):
+    {jahr: {utc, zhr, rate, text, nacht, seite}}; seite ab Repo-Wurzel, leer wenn es keine Ereignisseite gibt"""
+    aus = {}
+    if not repo:
+        return aus
+    oid = ORT["id"] if op else STANDARD
+    for ordner in sorted((repo / op).glob("20[0-9][0-9]")) if (repo / op).exists() else []:
+        j = ordner.name
+        q = ordner / "daten" / f"ereignisse_{oid}_{j}.json"
+        if not q.exists():
+            continue
+        try:
+            e = next((x for x in json.loads(q.read_text(encoding="utf-8"))["ereignisse"] if x.get("id") == "met-gem"), None)
+        except (ValueError, KeyError):
+            continue
+        if not e:
+            continue
+        seite = f"{op}{j}/" + ("en/geminids/" if lang == "en" else "geminiden/")
+        aus[j] = {"utc": e["utc"], "zhr": e.get("zhr"), "rate": e.get("rate_ort"), "text": e.get("text_" + lang, ""),
+                  "nacht": nacht_lang(e, lang) if e.get("nacht") else "", "seite": seite if (repo / seite).exists() else ""}
+    return aus
+
+
+def sonnensystemseite(lang, repo=None, ereignisse=None):
     """3D-Explorer (Three.js) mit Tabelle der Missionen (beim Bau gerechnet, im Browser laufend neu) und Fragen"""
     sys.path.insert(0, str(HIER.parent / "tools" / "sonnensystem"))
     import stand
@@ -2812,7 +2862,8 @@ def sonnensystemseite(lang, repo=None):
                       "ekliptikal: Die Ringe zeigen den Abstand zur Sonne in Astronomischen Einheiten (1 AE = 149,6 Mio. km), "
                       "die Strahlen die ekliptikale Länge in 30°-Schritten, gezählt ab dem Frühlingspunkt (♈\ufe0e, 0°). Die Längen sind von der Sonne aus gemessen: Um den 22./23. September "
                       "steht die Erde auf der 0°-Linie, weil wir die Sonne dann bei 180° sehen. Im März sehen wir die Sonne "
-                      "im Frühlingspunkt, und die Erde steht bei 180°.",
+                      "im Frühlingspunkt, und die Erde steht bei 180°. In der Objektliste zeigt „Geminiden“, wie die Erde Mitte "
+                      "Dezember durch den Staubstrom des Asteroiden Phaethon zieht (Link: #geminiden).",
                 "Drag to turn the view, use the mouse wheel or two fingers to zoom. Click a name to fly there; "
                 "“Fly-through” takes you on a journey from the Sun to Voyager 1. Time runs at the bottom: ⏪ and ⏩ "
                 "change the speed (backwards too), the slider jumps between 1977 and 2045. “Layers” hides orbits, "
@@ -2820,7 +2871,8 @@ def sonnensystemseite(lang, repo=None):
                 "distance from the Sun in astronomical units (1 au = 149.6 million km), the spokes ecliptic longitude in "
                 "30° steps, counted from the vernal equinox (♈\ufe0e, 0°). Longitudes are measured from the Sun: around "
                 "22/23 September the Earth sits on the 0° line, because we then see the Sun at 180°. In March we see the "
-                "Sun in the vernal equinox, and the Earth is at 180°.")
+                "Sun in the vernal equinox, and the Earth is at 180°. In the object list, “Geminids” shows how the Earth passes "
+                "through the dust stream of the asteroid Phaethon in mid-December (link: #geminiden).")
     zeilen = []
     for m in (MD or {}).get("missionen", []):
         a = ab.get(m["id"])
@@ -2922,7 +2974,7 @@ def sonnensystemseite(lang, repo=None):
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "sonnensystem", andere, op="")}<h1>{e_(titel)}</h1>'
               f'<p>{e_(intro)}</p></div></header><main id="inhalt">'
               f'<div id="ss" class="ss" data-lang="{lang}" data-basis="{w(tiefe)}sonnensystem/" '
-              f'data-sat="{w(tiefe)}sat/sonnensystem/" data-satbahnen="{w(tiefe)}sat/bahnen.json" data-v="{dv}"><noscript><p>{noscript}</p></noscript></div>'
+              f'data-sat="{w(tiefe)}sat/sonnensystem/" data-satbahnen="{w(tiefe)}sat/bahnen.json" data-v="{dv}" data-wurzel="{w(tiefe)}" data-gem="{e_(json.dumps(geminiden_info(ereignisse or repo, lang), ensure_ascii=False))}"><noscript><p>{noscript}</p></noscript></div>'
               f'<p class="leise">{e_(hilfe)}</p>'
               f'<h2>{S_T(lang, "Wo sind die Raumsonden gerade?", "Where are the spacecraft right now?")}</h2>'
               f'<p class="leise">{S_T(lang, "Stand", "As of")}: <time id="ss-stand">{datum}</time>. '
@@ -2939,7 +2991,7 @@ def sonnensystemseite(lang, repo=None):
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
 
 
-def sonnensystem_dateien(repo):
+def sonnensystem_dateien(repo, ereignisse=None):
     """Buendel, CSS, Texturen und Daten nach /sonnensystem/, Seiten nach /sonnensystem/ und /en/sonnensystem/"""
     z = repo / "sonnensystem"
     (z / "tex").mkdir(parents=True, exist_ok=True)
@@ -2952,7 +3004,7 @@ def sonnensystem_dateien(repo):
         for n in ("missionen.json", "koerper.json"):
             shutil.copy2(SS_DATEN / n, z / "daten" / n)
     for lang, ordner in (("de", z), ("en", repo / "en" / "sonnensystem")):
-        schreibe_text(ordner / "index.html", sonnensystemseite(lang, repo))
+        schreibe_text(ordner / "index.html", sonnensystemseite(lang, repo, ereignisse))
 
 
 def sitemap(repo):

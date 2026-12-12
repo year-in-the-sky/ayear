@@ -101,7 +101,7 @@ const canvas = $('.ss-canvas'), markenBox = $('.ss-marken'), infoBox = $('.ss-in
 const TEMPI = [[-365.25, T('−1 Jahr/s', '−1 year/s')], [-30, T('−1 Monat/s', '−1 month/s')], [-7, T('−1 Woche/s', '−1 week/s')],
   [-1, T('−1 Tag/s', '−1 day/s')], [1 / 86400, T('Echtzeit', 'Real time')], [1 / 24, T('1 Stunde/s', '1 hour/s')],
   [1, T('1 Tag/s', '1 day/s')], [7, T('1 Woche/s', '1 week/s')], [30, T('1 Monat/s', '1 month/s')], [365.25, T('1 Jahr/s', '1 year/s')]];
-let tempo = 4, laeuft = true;
+let tempo = 4, laeuft = true, gem = null;            // gem: laufender Geminiden-Ablauf
 let d = B.dJetzt();
 const D_MIN = B.datumZuD(Date.UTC(1977, 7, 21)), D_MAX = B.datumZuD(Date.UTC(2045, 0, 1));
 const regler = $('.ss-regler');
@@ -110,15 +110,15 @@ const fmt = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateSty
 const fmtTag = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium' });
 
 function zeigeTempo() {
-  $('.ss-tempo').textContent = TEMPI[tempo][1];
+  $('.ss-tempo').textContent = gem && gem.zeit ? T('Geminiden', 'Geminids') : TEMPI[tempo][1];
   $('.ss-play').innerHTML = laeuft ? ICON.pause : ICON.play;
   $('.ss-play').setAttribute('aria-label', laeuft ? T('Anhalten', 'Pause') : T('Abspielen', 'Play'));
 }
-$('.ss-lang').onclick = () => { tempo = Math.max(0, tempo - 1); laeuft = true; zeigeTempo(); };
-$('.ss-schnell').onclick = () => { tempo = Math.min(TEMPI.length - 1, tempo + 1); laeuft = true; zeigeTempo(); };
-$('.ss-play').onclick = () => { laeuft = !laeuft; zeigeTempo(); };
-$('.ss-jetzt').onclick = () => { d = B.dJetzt(); tempo = 4; laeuft = true; zeigeTempo(); };
-regler.oninput = () => { d = +regler.value + (d % 1 + 1) % 1; };
+$('.ss-lang').onclick = () => { gemZeitAus(); tempo = Math.max(0, tempo - 1); laeuft = true; zeigeTempo(); };
+$('.ss-schnell').onclick = () => { gemZeitAus(); tempo = Math.min(TEMPI.length - 1, tempo + 1); laeuft = true; zeigeTempo(); };
+$('.ss-play').onclick = () => { if (gem && gem.zeit && !laeuft && d >= gem.ende - 1e-6) d = GEM.d - 10; laeuft = !laeuft; zeigeTempo(); };
+$('.ss-jetzt').onclick = () => { gemStopp(); d = B.dJetzt(); tempo = 4; laeuft = true; zeigeTempo(); };
+regler.oninput = () => { gemZeitAus(); d = +regler.value + (d % 1 + 1) % 1; };
 zeigeTempo();
 
 // ---------- Renderer, Szene, Kamera ----------
@@ -612,11 +612,154 @@ function baueWolken(KD) {
   }
 }
 
+// ---------- Geminiden: Meteoroidenstrom von 3200 Phaethon (schematisch) ----------
+// Mittlere Strombahn nach IAU-MDC/Jenniskens (q 0,140 au, e 0,896, i 23,6°); der absteigende Knoten wird auf den Ort der
+// Erde beim Maximum gelegt (Laenge und Abstand), w folgt daraus (~324,6°). Streuung: Knotenlaenge asymmetrisch
+// (Aktivitaetsprofil B+ 0,39, B- 0,81 je Grad), dazu kleine Streuung in i, q, e, w. Teilchen gleichmaessig in der
+// mittleren Anomalie, also wie ein dauerhafter Strom entlang der ganzen Bahn. Lage stimmt, Teilchen stark vergroessert.
+const GEM_DATEN = (() => { try { return JSON.parse(W.dataset.gem || '{}'); } catch (e) { return {}; } })();
+const WURZEL = W.dataset.wurzel || '../';
+let GEM = null, gemWolke = null;
+function gemJahr() {
+  const j = B.dZuDatum(d).getUTCFullYear(), dez = B.dZuDatum(d).getUTCMonth() === 11 && B.dZuDatum(d).getUTCDate() > 25;
+  return dez ? j + 1 : j;
+}
+function erdeLaenge(dd) { const p = posBei(NACH_ID.erde, dd, [0, 0, 0]); return (Math.atan2(p[1], p[0]) / B.RAD + 360) % 360; }
+function gemMaximum(jahr) {
+  const g = GEM_DATEN[jahr];
+  if (g && g.utc) return { d: B.datumZuD(Date.parse(g.utc)), g };
+  let lo = B.datumZuD(Date.UTC(jahr, 11, 10)), hi = lo + 8;     // Sonnenlaenge 262,2° = Erde bei 82,2°
+  for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (erdeLaenge(m) < 82.2) lo = m; else hi = m; }
+  return { d: lo, g: null };
+}
+function gemZufall(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function baueGeminiden(jahr) {
+  const mx = gemMaximum(jahr);
+  const p = posBei(NACH_ID.erde, mx.d, [0, 0, 0]), r = Math.hypot(p[0], p[1]), lon = Math.atan2(p[1], p[0]) / B.RAD;
+  const q0 = 0.140, e0 = 0.896, i0 = 23.6, om0 = (lon + 180 + 360) % 360;
+  const w0 = 360 - Math.acos((1 - q0 * (1 + e0) / r) / e0) / B.RAD;
+  const zuf = gemZufall(1213 + jahr), gauss = () => Math.sqrt(-2 * Math.log(zuf() + 1e-12)) * Math.cos(2 * Math.PI * zuf());
+  const n = HANDY ? 26000 : 42000, e1 = new Float32Array(3 * n), e2 = new Float32Array(3 * n), hell = new Float32Array(n);
+  for (let j = 0; j < n; j++) {
+    let dOm = gauss() * (zuf() < 0.55 ? 0.8 : 3.2);
+    dOm *= dOm < 0 ? 1.35 : 0.7;                                 // vor dem Maximum flacher Anstieg, danach steiler Abfall
+    const q = q0 + gauss() * 0.003, e = Math.min(0.97, e0 + gauss() * 0.003);
+    e1[3 * j] = q / (1 - e); e1[3 * j + 1] = e; e1[3 * j + 2] = i0 + gauss() * 0.7;
+    e2[3 * j] = om0 + dOm; e2[3 * j + 1] = w0 + gauss() * 0.35; e2[3 * j + 2] = zuf() * 360;
+    hell[j] = 0.35 + 0.65 * zuf() * zuf();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * n), 3));
+  g.setAttribute('el1', new THREE.BufferAttribute(e1, 3)); g.setAttribute('el2', new THREE.BufferAttribute(e2, 3));
+  g.setAttribute('hell', new THREE.BufferAttribute(hell, 1));
+  if (gemWolke) { szene.remove(gemWolke); gemWolke.geometry.dispose(); gemWolke.material.dispose(); }
+  gemWolke = new THREE.Points(g, stromMaterial('#ffd9a0', 1.9 * Math.min(devicePixelRatio || 1, 2)));
+  gemWolke.frustumCulled = false; szene.add(gemWolke);
+  // Kreuzungsstelle (Szene) und Bahnrichtung der Erde fuer die Kamera
+  const pv = posBei(NACH_ID.erde, mx.d + 0.5, [0, 0, 0]), pz = posBei(NACH_ID.erde, mx.d - 0.5, [0, 0, 0]);
+  const strom = (nu) => { const rr = q0 * (1 + e0) / (1 + e0 * Math.cos(nu * B.RAD));
+    return B.dreheBahn(rr * Math.cos(nu * B.RAD), rr * Math.sin(nu * B.RAD), i0 * B.RAD, om0 * B.RAD, w0 * B.RAD, [0, 0, 0]); };
+  GEM = { jahr, d: mx.d, g: mx.g, epoche: mx.d, ziel: SZ(p), vor: SZ([pv[0] - pz[0], pv[1] - pz[1], pv[2] - pz[2]]).normalize(),
+    marke: strom(180 - w0 - 14) };
+}
+function stromMaterial(farbe, groesse) {
+  return new THREE.ShaderMaterial({
+    uniforms: { dt: { value: 0 }, farbe: { value: new THREE.Color(farbe) }, groesse: { value: groesse }, dimm: { value: 1 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: LOG_V + `attribute vec3 el1; attribute vec3 el2; attribute float hell; uniform float dt; uniform float groesse; varying float vH;
+      void main(){
+        float a = el1.x, e = el1.y, i = radians(el1.z), om = radians(el2.x), w = radians(el2.y);
+        float M = radians(mod(el2.z + 0.9856076686 / (a * sqrt(a)) * dt, 360.0));
+        if (M > 3.14159265) M -= 6.28318531;
+        float E = M + 0.85 * e * sign(M);
+        for (int k = 0; k < 12; k++) E = E - (E - e * sin(E) - M) / (1.0 - e * cos(E));
+        float xp = a * (cos(E) - e), yp = a * sqrt(1.0 - e * e) * sin(E);
+        float cO = cos(om), sO = sin(om), ci = cos(i), si = sin(i), cw = cos(w), sw = sin(w);
+        vec3 p = vec3((cO * cw - sO * sw * ci) * xp + (-cO * sw - sO * cw * ci) * yp,
+                      (sO * cw + cO * sw * ci) * xp + (-sO * sw + cO * cw * ci) * yp,
+                      (sw * si) * xp + (cw * si) * yp);
+        vH = hell;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x, p.z, -p.y, 1.0);
+        gl_PointSize = groesse;
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: LOG_F + `uniform vec3 farbe; uniform float dimm; varying float vH;
+      void main(){ vec2 q = gl_PointCoord - 0.5; float r = dot(q, q); if (r > 0.25) discard;
+        gl_FragColor = vec4(farbe * (1.0 - r * 3.0) * 0.8 * vH * dimm, 1.0);
+        #include <logdepthbuf_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+// Zenitstundenrate nach dem Aktivitaetsprofil (Jenniskens 1994): Spitze ZHR * 10^(-B |dLaenge|) mit B+ 0,39 / B- 0,81,
+// dazu ein flacher Grundanteil (ZHR 20, B 0,12 / 0,4), damit die Aktivitaet ab etwa dem 4.12. sichtbar ansteigt.
+// Breite Kuppe: 0,5° vor bis 0,25° nach dem Maximum volle Rate (passt zur Ortsrate der Ereignisseite in der Nacht davor)
+function gemZhr(dd) {
+  const dl0 = (dd - GEM.d) * 1.02, dl = dl0 < 0 ? Math.min(0, dl0 + 0.5) : Math.max(0, dl0 - 0.25);
+  const zhr = (GEM.g && GEM.g.zhr) || 150, a = Math.abs(dl);
+  return (zhr - 20) * Math.pow(10, -(dl < 0 ? 0.39 : 0.81) * a) + 20 * Math.pow(10, -(dl < 0 ? 0.12 : 0.4) * a);
+}
+
+// ---------- Geminiden-Ablauf (#geminiden): Zeit vom ~4. bis ~20.12., am Maximum langsam, Kamera an der Kreuzungsstelle ----------
+const gemPunkt = { id: 'geminiden', typ: 'punkt', sz: new THREE.Vector3(), radius: 2e-4 };
+const gemMarke = (() => { const e = document.createElement('span'); e.className = 'ss-g ss-g-gem'; e.textContent = T('Geminiden-Strom', 'Geminid stream'); e.style.display = 'none'; markenBox.appendChild(e); return e; })();
+const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function gemRate(dd) { const x = (dd - GEM.d) / 1.1; return 0.14 + 1.3 * (1 - Math.exp(-x * x)); }
+function gemZeitAus() { if (gem && gem.zeit) { gem.zeit = false; zeigeTempo(); } }
+function gemStart() {
+  if (!NACH_ID.erde) return;
+  if (!GEM || GEM.jahr !== gemJahr()) baueGeminiden(gemJahr());
+  tourStopp(); gewaehlt = null; sel.value = '';
+  ebenen.geminiden = true; const cb = ebenenBox.querySelector('[data-e="geminiden"]'); if (cb) cb.checked = true;
+  d = GEM.d - 10; laeuft = true; gem = { zeit: true, ende: GEM.d + 6 };
+  zeigeTempo(); aktualisiere();
+  if (location.hash !== '#geminiden') history.replaceState(null, '', location.pathname + location.search + '#geminiden');
+  zeigeGem();
+  gemPunkt.sz.copy(GEM.ziel).addScaledVector(GEM.vor, -0.05);   // Mitte des Weges 4.–20.12.
+  const hoch = Math.max(1, 0.85 * groesse[1] / Math.max(1, groesse[0]));
+  fliege(gemPunkt, 0.5 * hoch, 4.5);
+  flug.dirZu = GEM.ziel.clone().normalize().multiplyScalar(-0.55).addScaledVector(GEM.vor, -0.6).add(new THREE.Vector3(0, 0.55, 0)).normalize();
+}
+function gemStopp() {
+  if (!gem) return;
+  gem = null; zeigeTempo();
+  if (!gewaehlt) infoBox.hidden = true;
+  if (location.hash === '#geminiden') history.replaceState(null, '', location.pathname + location.search);
+}
+function zeigeGem() {
+  const g = GEM.g, j = GEM.jahr;
+  const seite = g && g.seite ? `<a href="${WURZEL}${g.seite}">${T(`Geminiden ${j} in Kiel →`, `Geminids ${j} from Kiel →`)}</a>` : '';
+  infoBox.innerHTML = `<button type="button" class="ss-zu" aria-label="${T('Schließen', 'Close')}">×</button>
+    <h3 style="--f:#ffd9a0">${T(`Geminiden ${j}`, `Geminids ${j}`)}</h3>
+    <p class="ss-art">${T('Die Erde zieht durch den Staubstrom von 3200 Phaethon', 'The Earth passes through the dust stream of 3200 Phaethon')}</p>
+    <dl><dt>${T('Zeitpunkt', 'Time')}</dt><dd class="gem-t"></dd><dt>${T('Zenitstundenrate', 'Zenithal hourly rate')}</dt><dd class="gem-z"></dd>
+    <dt>${T('Maximum', 'Peak')}</dt><dd>${fmt.format(B.dZuDatum(GEM.d))}</dd></dl>
+    ${HANDY ? '' : `<p>${T('Die Körnchen treffen mit 35 km/s auf die Lufthülle und verglühen als Sternschnuppen. Sie scheinen aus dem Sternbild Zwillinge zu kommen.',
+      'The grains hit the atmosphere at 35 km/s and burn up as shooting stars. They seem to come from the constellation Gemini.')}</p>`}
+    ${g && g.text ? `<p class="ss-klein"><b>Kiel:</b> ${escH(g.text)}</p>` : ''}
+    <p class="ss-klein">${HANDY ? T('Schematisch, Teilchen stark vergrößert; Strom modelliert.', 'Schematic, particles greatly enlarged; stream modelled.') : T('Schematisch, Teilchen stark vergrößert. Strom aus der mittleren Bahn und dem Aktivitätsprofil modelliert. Phaethons heutige Bahn kreuzt die Ekliptik an dieser Stelle etwas innerhalb der Erdbahn; der ältere Staub hat sich so verteilt, dass die Erde ihn trifft.',
+      'Schematic, particles greatly enlarged. Stream modelled from the mean orbit and the activity profile. Phaethon\'s present orbit crosses the ecliptic here a little inside the Earth\'s orbit; the older dust has spread out so that the Earth meets it.')}</p>
+    <p class="gem-knoepfe"><button type="button" class="gem-nochmal">${T('Noch einmal', 'Play again')}</button> ${seite}</p>`;
+  infoBox.hidden = false;
+  infoBox.querySelector('.ss-zu').onclick = () => gemStopp();
+  infoBox.querySelector('.gem-nochmal').onclick = () => gemStart();
+  gemInfo();
+}
+function gemInfo() {
+  const t = infoBox.querySelector('.gem-t'), z = infoBox.querySelector('.gem-z');
+  if (!t || !z) return;
+  t.textContent = fmt.format(B.dZuDatum(d));
+  const n = gemZhr(d);
+  z.textContent = n < 1 ? T('unter 1 je Stunde', 'below 1 per hour') : `${T('etwa', 'about')} ${zahl(n >= 20 ? Math.round(n / 5) * 5 : Math.round(n))} ${T('je Stunde', 'per hour')}`;
+}
+
 // ---------- Marken (HTML) ----------
-const ebenen = { koord: true, bahnen: true, namen: true, erdsat: true, mond: true, zwerg: true, asteroid: true, komet: true, mission: true, wolken: true };
+const ebenen = { koord: true, bahnen: true, namen: true, erdsat: true, mond: true, zwerg: true, asteroid: true, komet: true, mission: true, wolken: true,
+  geminiden: (() => { const t = new Date(); return t.getMonth() === 11 && t.getDate() <= 20; })() };
 const EBENEN_TEXT = [['koord', T('Koordinatensystem', 'Coordinate system')], ['bahnen', T('Bahnen', 'Orbits')], ['namen', T('Namen', 'Labels')], ['mission', T('Missionen', 'Missions')], ['erdsat', T('Erdsatelliten', 'Earth satellites')],
   ['mond', T('Monde', 'Moons')], ['zwerg', T('Zwergplaneten', 'Dwarf planets')], ['asteroid', T('Asteroiden', 'Asteroids')],
-  ['komet', T('Kometen', 'Comets')], ['wolken', T('Asteroidengürtel, Trojaner, Kuipergürtel', 'Asteroid belt, Trojans, Kuiper belt')]];
+  ['komet', T('Kometen', 'Comets')], ['wolken', T('Asteroidengürtel, Trojaner, Kuipergürtel', 'Asteroid belt, Trojans, Kuiper belt')],
+  ['geminiden', T('Geminiden-Strom (Dezember)', 'Geminid stream (December)')]];
 // ---------- Solares Koordinatensystem: heliozentrisch-ekliptikal (J2000), Ringe in AE, Laenge ab Fruehlingspunkt ----------
 const GITTER_R = [1, 2, 5, 10, 20, 50, 100];
 const gitter = new THREE.Group(); szene.add(gitter);
@@ -686,7 +829,7 @@ function gitterSchritt() {
   setzeG(polMarke, [0, 0, polL], schrift);
 }
 
-ebenenBox.innerHTML = EBENEN_TEXT.map(([k, t]) => `<label><input type="checkbox" data-e="${k}" checked> ${t}</label>`).join('');
+ebenenBox.innerHTML = EBENEN_TEXT.map(([k, t]) => `<label><input type="checkbox" data-e="${k}"${ebenen[k] ? ' checked' : ''}> ${t}</label>`).join('');
 ebenenBox.onchange = e => { ebenen[e.target.dataset.e] = e.target.checked; };
 $('.ss-ebenenknopf').onclick = () => { const b = $('.ss-ebenenknopf'), o = ebenenBox.hidden; ebenenBox.hidden = !o; b.setAttribute('aria-expanded', o); };
 const ebene = k => k.typ === 'erdsat' ? 'erdsat' : k.typ === 'mission' ? 'mission' : k.typ === 'mond' ? 'mond' : k.typ === 'klein' ? k.art : null;
@@ -713,9 +856,10 @@ function auswahlListe() {
     [T('Erdsatelliten', 'Earth satellites'), k => k.typ === 'erdsat'], [T('Monde', 'Moons'), k => k.typ === 'mond'],
     [T('Zwergplaneten', 'Dwarf planets'), k => k.art === 'zwerg'], [T('Asteroiden', 'Asteroids'), k => k.art === 'asteroid'],
     [T('Kometen', 'Comets'), k => k.art === 'komet']];
-  sel.innerHTML = `<option value="">${T('Objekt wählen …', 'Choose object …')}</option>` + gruppen.map(([n, f]) =>
+  sel.innerHTML = `<option value="">${T('Objekt wählen …', 'Choose object …')}</option>`
+    + `<optgroup label="${T('Ereignisse', 'Events')}"><option value="#geminiden">${T('Geminiden: Erde im Staubstrom', 'Geminids: Earth in the dust stream')}</option></optgroup>` + gruppen.map(([n, f]) =>
     `<optgroup label="${n}">${K.filter(f).map(k => `<option value="${k.id}">${k[LANG]}</option>`).join('')}</optgroup>`).join('');
-  sel.onchange = () => { const k = NACH_ID[sel.value]; if (k) waehle(k, true); };
+  sel.onchange = () => { if (sel.value === '#geminiden') { gemStart(); return; } const k = NACH_ID[sel.value]; if (k) waehle(k, true); };
 }
 
 function zielAbstand(k) {
@@ -736,6 +880,7 @@ function waehle(k, fliegen) {
     d = Math.min(Math.max(B.dJetzt(), k.start + 0.01), k.ende - 0.01);
     aktualisiere();
   }
+  gemStopp();
   gewaehlt = k;
   steuer.autoRotate = false; tourStopp();
   sel.value = k.id;
@@ -797,6 +942,7 @@ function tourSchritt() {
 }
 $('.ss-tour').onclick = () => {
   if (tour) { tourStopp(); return; }
+  gemStopp();
   tour = { i: 0 }; $('.ss-tour').setAttribute('aria-pressed', 'true'); $('.ss-tour').textContent = T('Durchflug stoppen', 'Stop fly-through');
   if (TEMPI[tempo][0] < 1 / 24) { tempo = 5; laeuft = true; zeigeTempo(); }
   tourSchritt();
@@ -1029,6 +1175,7 @@ function aktualisiere() {
     if (k.bahn.visible && (Math.abs(d - k.bahnD) > k.periode / 30 || !k.bahnD)) satBahn(k);
   }
   for (const w of WOLKEN) { w.visible = ebenen.wolken; w.material.uniforms.dt.value = d - w.userData.epoche; }
+  if (gemWolke) { gemWolke.visible = ebenen.geminiden; gemWolke.material.uniforms.dt.value = d - GEM.epoche; }
   // Himmel um die Kamera
   himmel.position.copy(kamera.position);
 }
@@ -1117,7 +1264,8 @@ function schritt() {
   if (!sichtbar || document.hidden) return;
   passeGroesse();
   if (laeuft) {
-    d += TEMPI[tempo][0] * dt;
+    if (gem && gem.zeit) { d += gemRate(d) * dt; if (d >= gem.ende) { d = gem.ende; laeuft = false; zeigeTempo(); } }
+    else d += TEMPI[tempo][0] * dt;
     if (d > D_MAX) { d = D_MAX; laeuft = false; zeigeTempo(); }
     if (d < D_MIN) { d = D_MIN; laeuft = false; zeigeTempo(); }
   }
@@ -1131,6 +1279,7 @@ function schritt() {
   if (fokus) steuer.minDistance = Math.max(fokus.radius * 1.15, fokus.typ === 'mission' ? 3e-9 : 1e-9);
   steuer.update();
   gitterSchritt();
+  if (GEM) setzeG(gemMarke, GEM.marke, ebenen.geminiden && ebenen.namen && kamera.position.distanceTo(steuer.target) < 6);
   renderer.render(szene, kamera);
   marken();
   const jetzt = performance.now();
@@ -1140,6 +1289,7 @@ function schritt() {
     $('.ss-datum').textContent = fmt.format(B.dZuDatum(d)) + (echt ? T(' · jetzt', ' · now') : '');
     regler.value = Math.floor(d);
     if (gewaehlt && !infoBox.hidden) aktualisiereInfo();
+    else if (gem && !infoBox.hidden) gemInfo();
   }
 }
 function aktualisiereInfo() {
@@ -1193,8 +1343,10 @@ Promise.all([ladeJson('koerper.json'), ladeJson('missionen.json'), satLaden]).th
   $('.ss-laden').remove();
   aktualisiere();
   kamera.position.set(0, 2.4, 3.9);
+  baueGeminiden(gemJahr());
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h && NACH_ID[h]) setTimeout(() => waehle(NACH_ID[h], true), 300);
+  if (h === 'geminiden' || /[?&]geminiden\b/.test(location.search)) setTimeout(() => { W.scrollIntoView({ block: 'start' }); gemStart(); }, 300);
+  else if (h && NACH_ID[h]) setTimeout(() => waehle(NACH_ID[h], true), 300);
   tabelle(); setInterval(tabelle, 2000);
   requestAnimationFrame(schritt);
   if (location.search.includes('debug')) window.ss = { K, NACH_ID, kamera, steuer, szene, setD: x => { d = x; } };
@@ -1207,6 +1359,8 @@ Promise.all([ladeJson('koerper.json'), ladeJson('missionen.json'), satLaden]).th
 });
 
 addEventListener('hashchange', () => {
+  if (location.hash === '#geminiden') { gemStart(); W.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  gemStopp();
   const k = NACH_ID[decodeURIComponent(location.hash.slice(1))];
   if (k) { waehle(k, true); W.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });

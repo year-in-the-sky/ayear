@@ -2810,13 +2810,17 @@ def sonnensystemseite(lang, repo=None):
                       "ändern das Tempo (auch rückwärts), der Regler springt zwischen 1977 und 2045. Unter „Ebenen“ lassen "
                       "sich Bahnen, Namen, Objektgruppen und das Koordinatensystem ausblenden. Das Gitter ist heliozentrisch-"
                       "ekliptikal: Die Ringe zeigen den Abstand zur Sonne in Astronomischen Einheiten (1 AE = 149,6 Mio. km), "
-                      "die Strahlen die ekliptikale Länge in 30°-Schritten, gezählt ab dem Frühlingspunkt (♈\ufe0e, 0°).",
+                      "die Strahlen die ekliptikale Länge in 30°-Schritten, gezählt ab dem Frühlingspunkt (♈\ufe0e, 0°). Die Längen sind von der Sonne aus gemessen: Um den 22./23. September "
+                      "steht die Erde auf der 0°-Linie, weil wir die Sonne dann bei 180° sehen. Im März sehen wir die Sonne "
+                      "im Frühlingspunkt, und die Erde steht bei 180°.",
                 "Drag to turn the view, use the mouse wheel or two fingers to zoom. Click a name to fly there; "
                 "“Fly-through” takes you on a journey from the Sun to Voyager 1. Time runs at the bottom: ⏪ and ⏩ "
                 "change the speed (backwards too), the slider jumps between 1977 and 2045. “Layers” hides orbits, "
                 "labels, groups of objects and the coordinate system. The grid is heliocentric ecliptic: the rings show the "
                 "distance from the Sun in astronomical units (1 au = 149.6 million km), the spokes ecliptic longitude in "
-                "30° steps, counted from the vernal equinox (♈\ufe0e, 0°).")
+                "30° steps, counted from the vernal equinox (♈\ufe0e, 0°). Longitudes are measured from the Sun: around "
+                "22/23 September the Earth sits on the 0° line, because we then see the Sun at 180°. In March we see the "
+                "Sun in the vernal equinox, and the Earth is at 180°.")
     zeilen = []
     for m in (MD or {}).get("missionen", []):
         a = ab.get(m["id"])

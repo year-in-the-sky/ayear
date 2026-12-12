@@ -637,7 +637,8 @@ const GITTER_MAT = [...ringMats, strahlMat, nullMat, polMat].map(m => [m, m.opac
 const gMarken = [];
 const gMarke = (text, cls) => { const e = document.createElement('span'); e.className = 'ss-g ' + cls; e.textContent = text; e.style.display = 'none'; markenBox.appendChild(e); gMarken.push(e); return e; };
 const ringMarken = GITTER_R.map(r => gMarke(`${zahl(r)} ${T('AE', 'au')}`, 'ss-g-r'));
-const laengenMarken = [0, 90, 180, 270].map(l => gMarke(l === 0 ? T('0° Frühlingspunkt ♈\uFE0E', '0° vernal equinox ♈\uFE0E') : `${l}°`, l === 0 ? 'ss-g-0' : 'ss-g-l'));
+const laengenMarken = [0, 90, 180, 270].map(l => gMarke(l === 0 ? T('0° Richtung Frühlingspunkt ♈\uFE0E', '0° toward vernal equinox ♈\uFE0E') : `${l}°`, l === 0 ? 'ss-g-0' : 'ss-g-l'));
+{ const u = document.createElement('span'); u.className = 'ss-g-u'; u.textContent = T('(von der Sonne aus)', '(from the Sun)'); laengenMarken[0].appendChild(u); }   // zweizeilig, steht ueber dem Strahl
 const polMarke = gMarke(T('Ekliptik-Nordpol', 'Ecliptic north pole'), 'ss-g-p');
 const gV = new THREE.Vector3(), gBlick = new THREE.Vector3();
 function setzeG(e, ecl, zeigen) {
@@ -648,10 +649,12 @@ function setzeG(e, ecl, zeigen) {
     const x = (gV.x + 1) / 2 * groesse[0], y = (1 - gV.y) / 2 * groesse[1];
     zeigen = vorn && x > 4 && x < groesse[0] - 4 && y > (groesse[0] < 600 ? 150 : 58) && y < groesse[1] - 78;   // nicht unter die Bedienleisten
     if (zeigen) {
-      const b = e.gB || (e.style.display = '', e.gB = e.offsetWidth + 6);       // Textbreite einmal messen
+      const b = e.gB || (e.style.display = '', e.gH = e.offsetHeight, e.gB = e.offsetWidth + 6);   // Textmasse einmal messen
+      const ty = e === laengenMarken[0] ? y - e.gH - 3 : y;                       // 0°-Marke ueber dem Strahl, nicht auf der Sonne
       const tx = x + b > groesse[0] - 2 ? x - b : x;                              // am rechten Rand links vom Punkt
       zeigen = tx > 2;
-      if (zeigen) e.style.transform = `translate(${Math.round(tx)}px,${Math.round(y)}px)`;
+      if (zeigen) e.style.transform = `translate(${Math.round(tx)}px,${Math.round(ty)}px)`;
+      if (zeigen && e.gL !== (tx < x)) { e.gL = tx < x; e.style.textAlign = e.gL ? 'right' : 'left'; }
     }
   }
   const d_ = zeigen ? '' : 'none';

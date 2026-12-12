@@ -103,6 +103,20 @@
   function istBB(e) { return /^BlueBird \d+$/.test(satName(e)); }
   function istTransit(e) { return e.art.indexOf("transit_") === 0; }
   function satName(e) { return e.sat.name; }
+  // Begegnung gehört zu einem Überflug desselben Satelliten: dessen Ende und Himmelskarte gelten mit
+  function verknuepfe(ereignisse) {
+    ereignisse.forEach(function (b) {
+      if (b.art !== "begegnung") return;
+      var tm = Date.parse(b.zeiten.max);
+      ereignisse.some(function (u) {
+        if (u.art !== "ueberflug" || u.sat.norad !== b.sat.norad) return false;
+        if (tm < Date.parse(u.zeiten.beginn) - 1000 || tm > Date.parse(u.zeiten.ende) + 1000) return false;
+        b.ueberflug = u;
+        return true;
+      });
+    });
+  }
+  function endeVon(e) { return Date.parse(e.ueberflug ? e.ueberflug.zeiten.ende : (e.zeiten.ende || e.zeiten.max)); }
 
   // Ende der kommenden Nacht: nächster Mittag am Ort, mindestens 6 h nach jetzt
   function nachtEnde(jetzt) {
@@ -162,10 +176,11 @@
         li.appendChild(ziel);
       }
     }
-    if (e.art === "ueberflug") {
+    var uk = e.art === "ueberflug" ? e : (e.art === "begegnung" ? e.ueberflug : null);
+    if (uk) {
       var hk = el("button", {type: "button", "class": "sat-knopf", "aria-expanded": "false", text: T.himmel});
       var hz = el("div", {"class": "sat-himmel", hidden: ""});
-      hk.addEventListener("click", function () { zeigeHimmel(e, hz, hk); });
+      hk.addEventListener("click", function () { zeigeHimmel(uk, hz, hk); });
       li.appendChild(el("div", {"class": "sat-aktion"}, [hk]));
       li.appendChild(hz);
     }
@@ -414,17 +429,20 @@
     var ende = nachtEnde(jetzt);
     var mh = daten.schwellen.mag_heute;
     var liste = ereignisse.filter(function (e) {
-      var t = zeit(e).getTime(), te = Date.parse(e.zeiten.ende || e.zeiten.max);
-      if (te < jetzt.getTime()) return false;
+      var t = zeit(e).getTime();
+      if (endeVon(e) < jetzt.getTime()) return false;
       if (istTransit(e)) return t < jetzt.getTime() + 24 * 3600e3;
       if (t > ende) return false;
       return (e.art !== "ueberflug" && e.art !== "begegnung") || e.mag <= mh;
     });
     // höchstens 8 Einträge: alle besonderen Ereignisse, dazu die hellsten Überflüge
     var MAX = 8;
-    var besondere = liste.filter(function (e) { return e.art !== "ueberflug"; });
+    // dazu Überflüge, die gerade laufen: die stehen jetzt am Himmel und fallen nie heraus
+    var besondere = liste.filter(function (e) {
+      return e.art !== "ueberflug" || Date.parse(e.zeiten.beginn) <= jetzt.getTime();
+    });
     var nBB = 0;
-    var hell = liste.filter(function (e) { return e.art === "ueberflug"; })
+    var hell = liste.filter(function (e) { return besondere.indexOf(e) < 0; })
                     .sort(function (a, b) { return a.mag - b.mag; })
                     .filter(function (e) { return !istBB(e) || ++nBB <= 2; })   // nicht nur BlueBirds
                     .slice(0, Math.max(3, MAX - besondere.length));
@@ -490,7 +508,7 @@
       inhalt.textContent = "";
       var tag = null, ul = null, n = 0, versteckt = 0;
       ereignisse.forEach(function (e) {
-        if (Date.parse(e.zeiten.ende || e.zeiten.max) < jetzt.getTime()) return;
+        if (endeVon(e) < jetzt.getTime()) return;
         var art = istTransit(e) ? "transit" : e.art;
         if (fArt.value && fArt.value !== art) return;
         if (fSat.value && satName(e) !== fSat.value && !(fSat.value === "BlueBird" && /^BlueBird \d+$/.test(satName(e)))) return;
@@ -555,6 +573,7 @@
           if (alterH > 72 && istTransit(e)) return false;
           return true;
         });
+        verknuepfe(ereignisse);
         if (alterH > 240) {
           [zHeute, zListe].forEach(function (z) { if (z) z.textContent = T.zualt; });
           return;

@@ -850,7 +850,9 @@ def sonderpost(datei, plattformen, probe):
     auftraege = []
     for pf in plattformen:
         for p in sp["posts"]:
-            text = p["text"] + (f"\n\n{p['mastodon_tags']}" if pf == "mastodon" and p.get("mastodon_tags") else "")
+            tags = p.get(f"{pf}_tags")   # mastodon_tags, bluesky_tags, x_tags (je optional)
+            text = p.get(f"{pf}_text") or p["text"]   # x_text: eigene Fassung fuer 280 Zeichen
+            text += f"\n\n{tags}" if tags else ""
             schluessel = f"{sp['schluessel']}-{p['sprache']}"
             print(f"=== {pf} {schluessel} ({laenge(text, pf)} Zeichen, {len(p['bilder'])} Bilder)\n{text}\n")
             if laenge(text, pf) > PLATTFORM[pf]["max"]:
@@ -863,10 +865,11 @@ def sonderpost(datei, plattformen, probe):
         for pf, text, p, schluessel in auftraege:
             if pf in gescheitert:   # nach einem Fehler auf dieser Plattform nichts weiter dort
                 continue
-            poster = sonder_mastodon if pf == "mastodon" else sonder_bluesky
+            poster = {"mastodon": sonder_mastodon, "bluesky": sonder_bluesky,
+                      "x": lambda t, b, s, k: poste_x(t, k, b, s)}[pf]
             try:
                 print("gepostet:", pf, schluessel, poster(text, p["bilder"], p["sprache"], schluessel))
-            except (urllib.error.HTTPError, SystemExit) as f:
+            except (urllib.error.HTTPError, SystemExit, XFehler) as f:
                 rumpf = f.read().decode(errors="replace")[:300] if isinstance(f, urllib.error.HTTPError) else ""
                 print(f"FEHLER {pf} {schluessel}: {f} {rumpf}")
                 gescheitert.add(pf)
@@ -988,9 +991,9 @@ def main():
     a.add_argument("--sprache", choices=SPRACHEN, action="append", help="nur diese Sprache(n); Standard: alle")
     a.add_argument("--polarlicht", action="store_true", help="Polarlicht-Alarm pruefen und ggf. posten (Wyse, alle 10 min)")
     x = a.parse_args()
-    if x.sonderpost:   # Sonderposts mit Bildern nur Mastodon und Bluesky
+    if x.sonderpost:   # X nimmt nur das erste Bild
         pf = x.plattform or [p for p, (env, _) in POSTER.items()
-                             if p != "x" and (x.probe or all(os.environ.get(v) for v in env))]
+                             if x.probe or all(os.environ.get(v) for v in env)]
         return sonderpost(x.sonderpost, pf, x.probe)
     if x.polarlicht:
         pf = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]

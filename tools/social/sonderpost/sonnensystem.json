@@ -1,0 +1,35 @@
+{
+ "schluessel": "sonder-2026-12-12-sonnensystem",
+ "posts": [
+  {
+   "sprache": "de",
+   "text": "Neu: das Sonnensystem in 3D 🪐\nPlaneten, Monde, Kometen und 16 Raumsonden an ihrer heutigen Position, von JWST bis Voyager 1. Mit Zeitregler von 1977 bis 2045 und Durchflug von der Sonne nach außen.\nAlles aus freien Daten von NASA/JPL.\nhttps://year-in-the-sky.github.io/sonnensystem/",
+   "mastodon_tags": "#Astronomie #Sonnensystem #Raumfahrt",
+   "bilder": [
+    {
+     "datei": "ss_uebersicht_de.png",
+     "alt": "Sonnensystem-Explorer von Year in the Sky: dunkler Weltraum mit der Sonne in der Mitte, farbigen Bahnen der inneren Planeten und Raumsonden wie Parker Solar Probe, OSIRIS-APEX und Hera, dazu beschriftete Asteroiden, Kometen wie 1P/Halley und Zwergplaneten wie Ceres und Sedna."
+    },
+    {
+     "datei": "ss_saturn_de.png",
+     "alt": "Nahansicht des Saturn mit Ringen und den Monden Enceladus, Tethys und Rhea; links ein Infokasten mit Abstand zur Sonne (9,41 AE) und zur Erde (75,4 Lichtminuten)."
+    }
+   ]
+  },
+  {
+   "sprache": "en",
+   "text": "New: the Solar System in 3D 🪐\nPlanets, moons, comets and 16 spacecraft at their current positions, from JWST to Voyager 1. With a time slider from 1977 to 2045 and a fly-through from the Sun outwards.\nAll from open NASA/JPL data.\nhttps://year-in-the-sky.github.io/en/sonnensystem/",
+   "mastodon_tags": "#Astronomy #SolarSystem #Space",
+   "bilder": [
+    {
+     "datei": "ss_uebersicht_en.png",
+     "alt": "Solar System explorer by Year in the Sky: dark space with the Sun at the centre, coloured orbits of the inner planets and spacecraft such as Parker Solar Probe, OSIRIS-APEX and Hera, plus labelled asteroids, comets like 1P/Halley and dwarf planets like Ceres and Sedna."
+    },
+    {
+     "datei": "ss_saturn_en.png",
+     "alt": "Close-up of Saturn with its rings and the moons Enceladus, Tethys and Rhea; on the left an info box with its distance from the Sun (9.41 au) and from Earth (75.4 light minutes)."
+    }
+   ]
+  }
+ ]
+}

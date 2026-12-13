@@ -928,9 +928,12 @@ def seiten_slug(e, lang):
     return slug_text(name) + "-" + tag
 
 
+SLUG_DOPPELT = set()     # (Jahr, Ereignis-id), deren Seitenname im selben Jahr doppelt vorkommt
+
+
 def seiten_slugs(K):
     """{id: (slug de, slug en)} der ausgewaehlten Ereignisse; doppelte bekommen -2, -3"""
-    aus, belegt = {}, {"de": set(SLUG_FREI), "en": set(SLUG_FREI)}
+    aus, belegt, basis = {}, {"de": set(SLUG_FREI), "en": set(SLUG_FREI)}, {}
     for e in seiten_auswahl(K):
         p = []
         for lang in ("de", "en"):
@@ -941,6 +944,10 @@ def seiten_slugs(K):
             belegt[lang].add(s)
             p.append(s)
         aus[e["id"]] = tuple(p)
+        basis.setdefault(seiten_slug(e, "de"), []).append(e["id"])
+    for ids in basis.values():          # gleicher Name zweimal im Jahr (z. B. zwei Morgensichtbarkeiten der Venus):
+        if len(ids) > 1:                # Monat in den Seitentitel, damit die Titel eindeutig sind
+            SLUG_DOPPELT.update((str(K.get("jahr")), i) for i in ids)
     return aus
 
 
@@ -1053,6 +1060,8 @@ def laender_text(codes, lang, n=99):
 
 def seiten_titel(e, lang, j, zone=None):
     k = kern_name(e, lang, j)
+    if (str(j), e["id"]) in SLUG_DOPPELT:
+        k += f' ({MON[lang][dt.date.fromisoformat(e["ortszeit"][:10]).month - 1]})'
     nord = S_T(lang, "Kiel und Norddeutschland", "Kiel and northern Germany")
     if e["typ"] == "fin" and e["art"].startswith("sofi") and zone and zone[2]:
         # Laender der Zone in Klammern (ohne Praeposition, die bei manchen Laendern einen Artikel braucht)
@@ -1502,8 +1511,11 @@ def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
         {"@type": "ListItem", "position": 2, "name": str(j), "item": BASIS + f"{OP}{j}/" + ("en/" if lang == "en" else "")},
         {"@type": "ListItem", "position": 3, "name": kern, "item": eigen}]})
     js = '<script>YIS.kalender();</script>'
+    # in Norddeutschland nicht sichtbare Ereignisse: duenne Seite, fuer Suchmaschinen nicht indexieren (Links folgen),
+    # dadurch auch nicht in der Sitemap
+    robots = '<meta name="robots" content="noindex, follow">\n' if e["sicht"] == "nein" else ""
     return seite(titel, lang, "\n".join(h), t, tiefe,
-                 SEITEN_MARKE + "\n" + kopf_meta(beschr, pde, pen, lang, "article", ld, og="ereignis"), js)
+                 robots + SEITEN_MARKE + "\n" + kopf_meta(beschr, pde, pen, lang, "article", ld, og="ereignis"), js)
 
 
 def kalender_feeds(repo):
@@ -3165,16 +3177,28 @@ def sitemap(repo):
     """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     # alle index.html der Seite (Jahre, Orte, Monde, Ereignisseiten, gemeinsame Seiten), ohne noindex-Seiten
     # (z. B. /<J>/interaktiv/); Sprachpaar: die englische Fassung hat ein Pfadstueck "en/" mehr
+    # lastmod: nur aendern, wenn sich der Inhalt einer Seite wirklich aendert (Pruefsumme ohne Versionsangaben ?v=...);
+    # Stand in sitemap_lastmod.json neben diesem Skript (im Build-Repo, ueberlebt den Neubau des Pages-Repos)
     heute = dt.date.today().isoformat()
+    stand_datei = HIER / "sitemap_lastmod.json"
+    stand = json.loads(stand_datei.read_text(encoding="utf-8")) if stand_datei.exists() else {}
+    neu_stand, lastmod = {}, {}
     pfade = set()
     for p in repo.rglob("index.html"):
         rel = p.parent.relative_to(repo).as_posix()
         if rel.split("/")[0] in (".git", "leaflet", "mock", "sat"):
             continue
-        kopf = p.read_text(encoding="utf-8", errors="replace")[:6000]
-        if re.search(r'<meta name="robots" content="[^"]*noindex', kopf):
+        text = p.read_text(encoding="utf-8", errors="replace")
+        if re.search(r'<meta name="robots" content="[^"]*noindex', text[:6000]):
             continue
-        pfade.add("" if rel == "." else rel + "/")
+        pf = "" if rel == "." else rel + "/"
+        pfade.add(pf)
+        h = hashlib.sha1(re.sub(r"\?v=[0-9a-zA-Z_.-]+", "", text).encode("utf-8")).hexdigest()[:16]
+        alt = stand.get(pf)
+        lastmod[pf] = alt[1] if alt and alt[0] == h else heute
+        neu_stand[pf] = [h, lastmod[pf]]
+    stand_datei.write_text(json.dumps(neu_stand, ensure_ascii=False, indent=0, sort_keys=True) + "\n",
+                           encoding="utf-8", newline="\n")
     de_zu_en = {}
     for p in pfade:
         if p == "en/" or p.startswith("en/") or "/en/" in "/" + p:
@@ -3190,9 +3214,9 @@ def sitemap(repo):
             alt = (f'<xhtml:link rel="alternate" hreflang="de" href="{BASIS}{de_}"/>'
                    f'<xhtml:link rel="alternate" hreflang="en" href="{BASIS}{en_}"/>'
                    f'<xhtml:link rel="alternate" hreflang="x-default" href="{BASIS}{de_}"/>') if en_ in pfade else ""
-            z.append(f"<url><loc>{BASIS}{eigen}</loc><lastmod>{heute}</lastmod>{alt}</url>")
+            z.append(f"<url><loc>{BASIS}{eigen}</loc><lastmod>{lastmod[eigen]}</lastmod>{alt}</url>")
     for p in sorted(set(de_zu_en.values()) - {de_zu_en.get(d) for d in pfade}, key=sortkey):
-        z.append(f"<url><loc>{BASIS}{p}</loc><lastmod>{heute}</lastmod></url>")      # en ohne deutsche Fassung
+        z.append(f"<url><loc>{BASIS}{p}</loc><lastmod>{lastmod[p]}</lastmod></url>")      # en ohne deutsche Fassung
     z.append("</urlset>")
     (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8", newline="\n")
     (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8",

@@ -1349,7 +1349,10 @@ Promise.all([ladeJson('koerper.json'), ladeJson('missionen.json'), satLaden]).th
   else if (h && NACH_ID[h]) setTimeout(() => waehle(NACH_ID[h], true), 300);
   tabelle(); setInterval(tabelle, 2000);
   requestAnimationFrame(schritt);
-  if (location.search.includes('debug')) window.ss = { K, NACH_ID, kamera, steuer, szene, setD: x => { d = x; } };
+  if (location.search.includes('debug')) window.ss = { K, NACH_ID, kamera, steuer, szene, setD: x => { d = x; },
+    // fuer die Videoaufnahme (tools/sonnensystem/pruefung/video.mjs): Geminiden-Daten und Kamera ohne Flug
+    gem: () => GEM, gemZhr: x => gemZhr(x), gemRate: x => gemRate(x), gemStart, ebenen, gemPunkt,
+    halt: () => { laeuft = false; flug = null; fokus = null; steuer.enabled = true; steuer.autoRotate = false; zeigeTempo(); } };
 }).catch(e => {
   console.error(e);
   const l = $('.ss-laden');

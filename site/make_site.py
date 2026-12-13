@@ -245,6 +245,15 @@ QUELLEN = [
      "days and one per day of the last rotation (fetched by the browser directly from sdo.gsfc.nasa.gov)",
      "Courtesy of NASA/SDO and the HMI science team; frei mit Quellenangabe",
      "Courtesy of NASA/SDO and the HMI science team; free with credit"),
+    ("EUMETSAT, Meteosat (MTG-I1, FCI) über EUMETView", "https://view.eumetsat.int/",
+     "Wolkenbild auf der Seite Wolken (GeoColour-RGB und IR 10,5 µm, letzte 3 h; im Browser direkt von "
+     "view.eumetsat.int), Nachtkarte NASA Black Marble, Küstenlinien Natural Earth",
+     "cloud image on the Clouds page (GeoColour RGB and IR 10.5 µm, last 3 h; fetched by the browser directly "
+     "from view.eumetsat.int), night map NASA Black Marble, coastlines Natural Earth",
+     "EUMETSAT Data Policy: Meteosat-Bilder ab 1 h nach Aufnahme frei mit Quellenangabe „enthält modifizierte "
+     "EUMETSAT-Meteosat-Daten“; GeoColour zusätzlich mit Nennung der NASA (Black Marble)",
+     "EUMETSAT Data Policy: Meteosat images free with credit “contains modified EUMETSAT Meteosat data” from 1 h "
+     "after acquisition; GeoColour also crediting NASA (Black Marble)"),
     ("SILSO, Royal Observatory of Belgium, Brüssel", "https://www.sidc.be/SILSO/",
      "internationale Sonnenfleckenrelativzahl (Verweis; vorläufige Tageswerte EISN fürs geplante Tagesarchiv)",
      "international sunspot number (link; provisional daily values EISN for the planned daily archive)",
@@ -1361,6 +1370,28 @@ def fakten_liste(e, lang, j):
     return f
 
 
+# Videos zu Ereignisseiten (Dateien im Pages-Repo unter /video/, ausserhalb der Jahresordner, die der Bau neu anlegt):
+# (Ereignis-ID, Jahr) -> Dateiname ohne -de/-en.mp4; Standbild gleichen Namens als .jpg
+EREIGNIS_VIDEOS = {("met-gem", "2026"): "geminiden-2026"}
+
+
+def ereignis_video(e, j, lang, tiefe):
+    """Video-Block fuer die Ereignisseite (ohne Autoplay, stumm, Standbild), leer ohne Video"""
+    n = EREIGNIS_VIDEOS.get((e["id"], str(j)))
+    if not n:
+        return ""
+    q = f"{w(tiefe)}video/{n}-{lang}"
+    ss = geteilt(tiefe, lang, "sonnensystem/") + "#geminiden"
+    return (f'<figure class="ereignis-video" style="margin:1rem 0"><video controls muted playsinline preload="metadata" '
+            f'poster="{q}.jpg" width="1080" height="1350" style="display:block;width:100%;max-width:420px;height:auto;'
+            f'border-radius:10px;background:#02040a"><source src="{q}.mp4" type="video/mp4"></video>'
+            f'<figcaption class="leise" style="font-size:.9rem;margin-top:.4rem">'
+            + S_T(lang, "So zieht die Erde durch den Staubstrom von 3200 Phaethon (Animation, schematisch). ",
+                  "How the Earth passes through the dust stream of 3200 Phaethon (animation, schematic). ")
+            + f'<a href="{ss}">{S_T(lang, "Selbst im 3D-Explorer ansehen", "Explore it in 3D yourself")}</a> · '
+            f'<a href="{q}.mp4" download>{S_T(lang, "MP4 herunterladen", "Download MP4")}</a></figcaption></figure>')
+
+
 def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
     """eigene Seite eines Ereignisses unter /<J>/<slug>/; andere_jahre: [(Jahr, (slug de, slug en))] desselben
     Ereignisses in anderen Jahren"""
@@ -1391,7 +1422,8 @@ def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
          f'{S_T(lang, f"Alle Ereignisse {j}", f"All events {j}")}</a></p></div></header><main id="inhalt">',
          f'<p class="einleitung">{e_(einleitung(e, lang, j, zone))}</p>',
          '<dl class="flaeche fakten" style="display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;margin:1rem 0">'
-         + "".join(f'<dt class="leise">{e_(a)}</dt><dd style="margin:0">{e_(b)}</dd>' for a, b in fakten) + '</dl>']
+         + "".join(f'<dt class="leise">{e_(a)}</dt><dd style="margin:0">{e_(b)}</dd>' for a, b in fakten) + '</dl>'
+         + ereignis_video(e, j, lang, tiefe)]
     # Himmelsansicht (Kiel und weitere Orte)
     if e["sicht"] in ("ja", "nah") and e["typ"] != "mond":
         h.append(f'<p><a class="knopf" href="{himmel_link(e, tiefe, lang)}">'
@@ -2674,7 +2706,10 @@ def heuteseite(lang, repo=None):
               f'<p>{e_(intro)}</p></div></header><main id="inhalt"><div id="heute-app">'
               f'<noscript><p>' + S_T(lang, "Die Liste wird im Browser mit JavaScript berechnet.",
                                      "The list is computed in the browser with JavaScript.") + '</p></noscript>'
-              f'</div>{naechste_seiten(repo, lang, tiefe)}<p class="leise">' + S_T(
+              f'</div><p><a href="{"../" * tiefe + ("en/" if lang == "en" else "") + "wolken/"}">'
+              + S_T(lang, "Wolken im Satellitenbild: wo war es eben noch klar?",
+                    "Clouds in the satellite image: where was it clear a moment ago?") + ' →</a></p>'
+              f'{naechste_seiten(repo, lang, tiefe)}<p class="leise">' + S_T(
                   lang, "Daten: Sonne, Mond, Planeten NAIF SPICE DE442; Messier-Objekte OpenNGC (CC BY-SA 4.0), "
                         "Vorschaubilder DSS (STScI/NASA, CDS); Sterne Hipparcos; Wolken DWD ICON über Open-Meteo "
                         "(CC BY 4.0). Ohne Gewähr.",
@@ -2792,6 +2827,123 @@ def sonnenseite(lang):
     js = (f'<script src="{w(tiefe)}sonne/sonne_ephem.js?v={SONNE_V["sonne_ephem.js"]}"></script>\n'
           f'<script src="{w(tiefe)}sonne/sonne.js?v={SONNE_V["sonne.js"]}"></script>')
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+
+
+WOLKEN_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
+            for n in ("wolken.js", "wolken.css")}
+
+
+def wolkenseite(lang):
+    """/wolken/ und /en/wolken/: Meteosat-Wolkenbild über Norddeutschland, im Browser aus dem EUMETView-WMS
+    (wolken.js); neuestes Bild mindestens 60 min alt (EUMETSAT-Lizenz, siehe wolken.js)"""
+    t = T[lang]
+    tiefe = 2 if lang == "en" else 1
+    andere = "../../wolken/" if lang == "en" else "../en/wolken/"
+    titel = S_T(lang, "Wolken heute Nacht: Satellitenbild für Kiel und Norddeutschland",
+                "Clouds tonight: satellite image for Kiel and northern Germany")
+    intro = S_T(lang, "Wo war es eben noch klar, und wohin ziehen die Wolken? Das Wolkenbild des Wettersatelliten "
+                      "Meteosat über Schleswig-Holstein, Hamburg, Dänemark und Mecklenburg, mit Zeitraffer der letzten "
+                      "drei Stunden. Tags in Farbe, nachts mit Eis- und Wasserwolken getrennt. Das neueste Bild ist gut "
+                      "eine Stunde alt (Lizenzbedingung von EUMETSAT).",
+                "Where was it clear a moment ago, and where are the clouds heading? The cloud image of the Meteosat "
+                "weather satellite over Schleswig-Holstein, Hamburg, Denmark and Mecklenburg, with a time-lapse of "
+                "the last three hours. In colour by day; at night ice and water clouds are shown apart. The latest "
+                "image is just over an hour old (EUMETSAT licence condition).")
+    sat = sat_url(tiefe, lang)
+    heute = "../" * tiefe + ("en/" if lang == "en" else "") + "heute/"
+    weiter = S_T(lang, f'Wie geht es weiter? Die <a href="{sat}#sat-wetter">Vorhersage für die nächsten Nächte</a> '
+                       f'(Wolken in drei Schichten, Seeing, Transparenz) und <a href="{heute}">was sich heute Nacht '
+                       f'lohnt</a>.',
+                 f'What next? The <a href="{sat}#sat-wetter">forecast for the coming nights</a> (clouds in three '
+                 f'layers, seeing, transparency) and <a href="{heute}">what is worth observing tonight</a>.')
+    erkl = S_T(lang, [
+        ("Farbbild bei Nacht", "Nachts sieht Meteosat kein Licht, nur Wärmestrahlung. Das Farbbild (GeoColour) zeigt "
+         "daraus Eiswolken weißlich und Wasserwolken bläulich; Wasserwolken sind meist tief, dazu gehört auch Nebel. "
+         "Die Wolken liegen halb durchsichtig über einer festen Nachtkarte der NASA mit den Lichtern der Städte. "
+         "Diese Lichter sind immer gleich und kein Zeichen für klaren Himmel. Wolkenfrei ist es dort, wo weder "
+         "Weiß noch Blau liegt und das Bild dunkel bleibt."),
+        ("Farbbild am Tag", "Wolken sind weiß, Land grün bis braun, Wasser dunkel. Schnee sieht ähnlich aus wie "
+         "Wolken, bewegt sich im Zeitraffer aber nicht."),
+        ("Infrarot", "Das Bild im Wärmekanal (10,5 µm) zeigt die Temperatur der Oberfläche, die der Satellit sieht. Warme "
+         "Flächen sind grau, je kälter, desto heller; kalte, dichte hohe Wolken sind farbig hervorgehoben (violett "
+         "und blau, noch kälter magenta, die kältesten gelb bis grün, etwa Gewittertürme). Dünne "
+         "Schleierwolken lassen Wärme vom Boden durch und erscheinen nur als schwacher grauer Hauch. Tiefe Wolken "
+         "und Nebel sind fast so warm wie der Boden und heben sich kaum ab; für sie ist das Farbbild besser."),
+        ("Zeitraffer", "Er zeigt, woher die Wolken kommen und wie schnell sie ziehen. Weil das neueste Bild gut eine "
+         "Stunde alt ist, lohnt der Blick auf die Zugrichtung: Ein Feld, das in drei Stunden 100 km weit gezogen "
+         "ist, ist jetzt schon etwa 30 km weiter."),
+        ("Wie fein ist das Bild?", "Meteosat steht 36 000 km hoch über dem Äquator bei 0° Länge und sieht "
+         "Norddeutschland schräg von Süden (gut 60° vom Lot). Ein Messpunkt des Infrarotkanals, der unter dem "
+         "Satelliten 1 km groß ist, deckt hier am Boden grob 1 km in Ost-West- und 2,3 km in Nord-Süd-Richtung ab. "
+         "Kleine Wolkenlücken und schmale Nebelbänke sieht man deshalb nicht; das Bild taugt zur regionalen "
+         "Übersicht, nicht für den Himmel über einem einzelnen Ort."),
+        ("Warum gut eine Stunde alt?", "EUMETSAT gibt Meteosat-Daten für die freie Nutzung erst ab einer Stunde "
+         "nach der Aufnahme frei; jüngere Bilder öffentlich zu zeigen braucht eine kostenpflichtige Lizenz. Das "
+         "neueste Bild hier ist deshalb mindestens 65 Minuten alt, bei Verzögerungen bei EUMETSAT auch älter."),
+    ], [
+        ("Colour image at night", "At night Meteosat sees no light, only thermal radiation. From it the colour image "
+         "(GeoColour) shows ice clouds whitish and water clouds bluish; water clouds are mostly low, and fog is one "
+         "of them. The clouds lie semi-transparently over a fixed NASA night map with the city lights. These lights "
+         "never change and are no sign of clear sky. It is cloud-free where there is neither white nor blue and the "
+         "image stays dark."),
+        ("Colour image by day", "Clouds are white, land is green to brown, water is dark. Snow looks similar to "
+         "cloud but does not move in the time-lapse."),
+        ("Infrared", "The image in the thermal channel (10.5 µm) shows the temperature of the surface the satellite sees. "
+         "Warm areas are grey, the colder the brighter; cold, dense high clouds are highlighted in colour (violet and "
+         "blue, colder still magenta, the coldest yellow to green, such as thunderstorm towers). Thin veils of cloud "
+         "let warmth from the ground through and show only as a faint grey haze. Low cloud and fog are nearly as "
+         "warm as the ground and barely stand out; the colour image is better for them."),
+        ("Time-lapse", "It shows where the clouds come from and how fast they move. As the latest image is just over "
+         "an hour old, watch the direction: a field that moved 100 km in three hours is already about 30 km further "
+         "on now."),
+        ("How detailed is the image?", "Meteosat is 36,000 km above the equator at 0° longitude and sees northern "
+         "Germany obliquely from the south (just over 60° from the vertical). A sample of the infrared channel that "
+         "is 1 km across below the satellite covers roughly 1 km east–west and 2.3 km north–south on the ground "
+         "here. Small gaps in the clouds and narrow fog banks therefore do not show; the image is a regional "
+         "overview, not the sky above a single spot."),
+        ("Why just over an hour old?", "EUMETSAT releases Meteosat data for free use only from one hour after they "
+         "were taken; showing more recent images publicly requires a paid licence. The latest image here is "
+         "therefore at least 65 minutes old, and older if EUMETSAT is delayed."),
+    ])
+    dl = "".join(f"<dt>{e_(a)}</dt><dd>{e_(b)}</dd>" for a, b in erkl)
+    quellen = S_T(
+        lang, 'Daten: Meteosat-Kanäle aus dem Kartendienst <a href="https://view.eumetsat.int/">EUMETView</a> von '
+              'EUMETSAT (GeoColour-RGB und IR 10,5 µm), genutzt nach der <a href="https://user.eumetsat.int/resources/'
+              'user-guides/data-registration-and-licensing">EUMETSAT Data Policy</a>; die Nachtkarte im GeoColour-Bild '
+              'ist NASA Black Marble. Dein Browser lädt die Bilder direkt von view.eumetsat.int, das dabei deine '
+              'IP-Adresse sieht. Ohne Gewähr.',
+        'Data: Meteosat channels from the EUMETSAT map service <a href="https://view.eumetsat.int/">EUMETView</a> '
+        '(GeoColour RGB and IR 10.5 µm), used under the <a href="https://user.eumetsat.int/resources/user-guides/'
+        'data-registration-and-licensing">EUMETSAT Data Policy</a>; the night map in the GeoColour image is NASA '
+        'Black Marble. Your browser loads the images directly from view.eumetsat.int, which sees your IP address. '
+        'No warranty.')
+    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(titel)}</h1>'
+              f'<p>{e_(intro)}</p></div></header><main id="inhalt">'
+              f'<div id="wolken"><noscript><p>'
+              + S_T(lang, "Das Satellitenbild wird mit JavaScript geladen. Direkt bei EUMETSAT: ",
+                    "The satellite image is loaded with JavaScript. Directly at EUMETSAT: ")
+              + '<a href="https://view.eumetsat.int/">EUMETView</a>.</p></noscript></div>'
+              f'<p>{weiter}</p>'
+              f'<h2>{S_T(lang, "So liest man das Bild", "How to read the image")}</h2>'
+              f'<dl class="wolken-erkl">{dl}</dl>'
+              f'<p class="wolken-quelle">{quellen}</p></main>' + fusszeile(t, lang, tiefe))
+    meta = kopf_meta(S_T(lang, "Wolken heute Nacht über Kiel, Hamburg und Schleswig-Holstein: aktuelles "
+                               "Meteosat-Satellitenbild mit Zeitraffer der letzten 3 Stunden, Tag und Nacht.",
+                         "Clouds tonight over Kiel, Hamburg and Schleswig-Holstein: current Meteosat satellite "
+                         "image with a time-lapse of the last 3 hours, day and night."), "wolken/", "en/wolken/", lang)
+    kz = f'<link rel="stylesheet" href="{w(tiefe)}wolken/wolken.css?v={WOLKEN_V["wolken.css"]}">\n'
+    js = (f'<script src="{w(tiefe)}wolken/wolken.js?v={WOLKEN_V["wolken.js"]}"></script>\n'
+          f'<script>Wolken.seite(document.getElementById("wolken"), {{sprache: "{lang}"}});</script>')
+    return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+
+
+def wolken_dateien(repo):
+    """/wolken/ und /en/wolken/ samt JS und CSS nach repo"""
+    (repo / "wolken").mkdir(parents=True, exist_ok=True)
+    for n in ("wolken.js", "wolken.css"):
+        shutil.copy2(HIER / n, repo / "wolken" / n)
+    for lang, ordner in (("de", repo / "wolken"), ("en", repo / "en" / "wolken")):
+        schreibe_text(ordner / "index.html", wolkenseite(lang))
 
 
 # ---------- Sonnensystem-Explorer /sonnensystem/ und /en/sonnensystem/ ----------
@@ -3278,6 +3430,7 @@ def main():
         shutil.copy2(HIER / n, repo / "sonne" / n)
     for lang, ordner in (("de", repo / "sonne"), ("en", repo / "en" / "sonne")):
         schreibe_text(ordner / "index.html", sonnenseite(lang))
+    wolken_dateien(repo)
     if (SS / "sonnensystem.js").exists():
         sonnensystem_dateien(repo)
     (repo / ".nojekyll").write_text("", encoding="utf-8")

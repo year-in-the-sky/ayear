@@ -690,7 +690,7 @@ def x_bild(zugang, bild):
     return mid
 
 
-def poste_x(text, schluessel, bilder=(), sprache="de"):
+def poste_x(text, schluessel, bilder=(), sprache="de", video=None):
     url = "https://api.x.com/2/tweets"
     vorher = x_schon_gepostet(schluessel)
     if vorher:   # auch wenn sich der Text seitdem geaendert hat (Wolkenampel): nie zweimal je Schluessel
@@ -704,7 +704,14 @@ def poste_x(text, schluessel, bilder=(), sprache="de"):
     except Exception as f:  # noqa: BLE001  Netz beim Erneuern: noch nichts gepostet
         raise XFehler(f"X-Anmeldung: {f}", X_SPAETER)
     post = {"text": text}
-    if bilder:
+    if video:   # ohne Video waere der Post sinnlos: Fehler hier bricht ab, bevor etwas gepostet ist
+        try:
+            post["media"] = {"media_ids": [x_video(zugang, video)]}
+        except urllib.error.HTTPError as f:
+            raise XFehler(f"X-Video {f.code}: {f.read().decode(errors='replace')[:300]}", X_SPAETER)
+        except Exception as f:  # noqa: BLE001
+            raise XFehler(f"X-Video: {f}", X_SPAETER)
+    elif bilder:
         try:
             post["media"] = {"media_ids": [x_bild(zugang, bilder[0])]}
         except urllib.error.HTTPError as f:
@@ -737,7 +744,7 @@ def bildgroesse(pfad):
     return int.from_bytes(kopf[16:20], "big"), int.from_bytes(kopf[20:24], "big")
 
 
-def multipart(felder, datei_feld, pfad):
+def multipart(felder, datei_feld, pfad, inhaltstyp="image/png"):
     grenze = "----himmelsbot" + os.urandom(8).hex()
     teile = []
     for k, v in felder.items():
@@ -745,9 +752,126 @@ def multipart(felder, datei_feld, pfad):
     with open(pfad, "rb") as f:
         inhalt = f.read()
     teile.append(f'--{grenze}\r\nContent-Disposition: form-data; name="{datei_feld}"; '
-                 f'filename="{os.path.basename(pfad)}"\r\nContent-Type: image/png\r\n\r\n'.encode() + inhalt + b"\r\n")
+                 f'filename="{os.path.basename(pfad)}"\r\nContent-Type: {inhaltstyp}\r\n\r\n'.encode() + inhalt + b"\r\n")
     teile.append(f"--{grenze}--\r\n".encode())
     return b"".join(teile), f"multipart/form-data; boundary={grenze}"
+
+
+def videogroesse(pfad):
+    """Breite, Hoehe und Dauer (s) einer MP4 aus den Boxen tkhd/mvhd (ohne ffprobe)"""
+    with open(pfad, "rb") as f:
+        d = f.read()
+    if d[4:8] != b"ftyp":
+        raise SystemExit(f"kein MP4: {pfad}")
+    i = d.find(b"mvhd")
+    if i < 0:
+        raise SystemExit(f"MP4 ohne mvhd: {pfad}")
+    v = d[i + 4]
+    skala, dauer = ((int.from_bytes(d[i + 24:i + 28], "big"), int.from_bytes(d[i + 28:i + 36], "big")) if v == 1 else
+                    (int.from_bytes(d[i + 16:i + 20], "big"), int.from_bytes(d[i + 20:i + 24], "big")))
+    w = h = 0
+    j = d.find(b"tkhd")
+    while j >= 0 and not (w and h):   # erste Spur mit Bildgroesse (Ton hat 0 x 0)
+        ende = j + 8 + (92 if d[j + 4] == 1 else 80)   # Kopf 8 + Version/Flags 4 ... Breite, Hoehe (16.16) am Ende
+        w, h = int.from_bytes(d[ende - 8:ende - 4], "big") >> 16, int.from_bytes(d[ende - 4:ende], "big") >> 16
+        j = d.find(b"tkhd", j + 4)
+    return w, h, dauer / max(skala, 1)
+
+
+def mastodon_medium(instanz, kopf, m, versuche=30):
+    """Mastodon verarbeitet grosse Bilder und Videos nachtraeglich: warten, bis die Datei bereit ist"""
+    import time
+    for _ in range(versuche):
+        if m.get("url"):
+            return m
+        time.sleep(2 if versuche <= 30 else 4)
+        m = anfrage(f"{instanz}/api/v1/media/{m['id']}", kopf=kopf)
+    raise SystemExit(f"Mastodon: Medium {m.get('id')} nicht fertig verarbeitet")
+
+
+def bsky_video(s, kopf, v):
+    """Video ueber den Video-Dienst von Bluesky (app.bsky.video.uploadVideo); liefert den Blob fuer app.bsky.embed.video"""
+    import time
+    doc = s.get("didDoc") or anfrage(f"https://plc.directory/{s['did']}")
+    pds = urllib.parse.urlparse(next(x["serviceEndpoint"] for x in doc["service"]
+                                     if x.get("id", "").endswith("atproto_pds"))).hostname
+    dienst = anfrage(f"{BSKY}/com.atproto.server.getServiceAuth?" + urllib.parse.urlencode(
+        {"aud": f"did:web:{pds}", "lxm": "com.atproto.repo.uploadBlob",
+         "exp": int(time.time()) + 1800}), kopf=kopf)["token"]
+    with open(v["pfad"], "rb") as f:
+        inhalt = f.read()
+    url = "https://video.bsky.app/xrpc/app.bsky.video.uploadVideo?" + urllib.parse.urlencode(
+        {"did": s["did"], "name": os.path.basename(v["pfad"])})
+    try:
+        job = anfrage(url, inhalt, {"Authorization": f"Bearer {dienst}", "Content-Type": "video/mp4"})
+    except urllib.error.HTTPError as f:
+        rumpf = f.read().decode(errors="replace")
+        try:
+            job = json.loads(rumpf) if f.code == 409 and "already_exists" in rumpf else None
+        except ValueError:
+            job = None
+        js = (job or {}).get("jobStatus", job or {})
+        if not (js.get("blob") or js.get("jobId")):   # gleiches Video schon da: Blob oder Job-ID im Rumpf
+            raise SystemExit(f"Bluesky-Video {f.code}: {rumpf[:300]}")
+    job = job.get("jobStatus", job)
+    for _ in range(90):
+        if job.get("blob"):
+            return job["blob"]
+        if job.get("state") == "JOB_STATE_FAILED":
+            raise SystemExit(f"Bluesky-Video fehlgeschlagen: {job.get('error') or job.get('message')}")
+        time.sleep(4)
+        job = anfrage("https://video.bsky.app/xrpc/app.bsky.video.getJobStatus?" + urllib.parse.urlencode(
+            {"jobId": job["jobId"]}))["jobStatus"]   # Status ist ohne Anmeldung abrufbar
+    raise SystemExit("Bluesky-Video: Verarbeitung dauert zu lange")
+
+
+def x_video(zugang, v):
+    """Video in Teilen hochladen (v2 initialize/append/finalize), auf die Verarbeitung warten, Alt-Text setzen"""
+    import time
+    kopf = {"Authorization": f"Bearer {zugang}"}
+    groesse = os.path.getsize(v["pfad"])
+    r = anfrage("https://api.x.com/2/media/upload/initialize", kopf=kopf, json_daten={
+        "media_type": "video/mp4", "total_bytes": groesse, "media_category": "tweet_video"})
+    mid = (r.get("data") or {}).get("id")
+    if not mid:
+        raise ValueError(f"keine Media-ID: {str(r)[:200]}")
+    with open(v["pfad"], "rb") as f:
+        nr = 0
+        while True:
+            stueck = f.read(4 * 1024 * 1024)
+            if not stueck:
+                break
+            grenze = "----himmelsbot" + os.urandom(8).hex()
+            rumpf = (f'--{grenze}\r\nContent-Disposition: form-data; name="segment_index"\r\n\r\n{nr}\r\n'
+                     f'--{grenze}\r\nContent-Disposition: form-data; name="media"; filename="teil{nr}"\r\n'
+                     f'Content-Type: application/octet-stream\r\n\r\n').encode() + stueck + f"\r\n--{grenze}--\r\n".encode()
+            req = urllib.request.Request(f"https://api.x.com/2/media/upload/{mid}/append", data=rumpf, method="POST",
+                                         headers=dict(kopf, **{"Content-Type": f"multipart/form-data; boundary={grenze}",
+                                                               "User-Agent": "year-in-the-sky-himmelsbot"}))
+            with urllib.request.urlopen(req, timeout=120) as antwort:
+                antwort.read()
+            nr += 1
+    r = anfrage(f"https://api.x.com/2/media/upload/{mid}/finalize", kopf=kopf, json_daten={})
+    if r.get("errors") or not r.get("data"):
+        raise ValueError(f"X-Finalize: {str(r)[:200]}")
+    info = r["data"].get("processing_info")
+    for _ in range(60):
+        if not info or info.get("state") == "succeeded":
+            break
+        if info.get("state") == "failed":
+            raise ValueError(f"X-Video fehlgeschlagen: {info}")
+        time.sleep(max(2, int(info.get("check_after_secs") or 3)))
+        r = anfrage("https://api.x.com/2/media/upload?" + urllib.parse.urlencode(
+            {"command": "STATUS", "media_id": mid}), kopf=kopf)
+        info = (r.get("data") or {}).get("processing_info")
+    if info and info.get("state") != "succeeded":
+        raise ValueError(f"X-Video nicht fertig verarbeitet: {info}")
+    try:
+        anfrage("https://api.x.com/2/media/metadata", kopf=kopf,
+                json_daten={"id": mid, "metadata": {"alt_text": {"text": v["alt"][:1000]}}})
+    except Exception as f:  # noqa: BLE001
+        print("X-Alt-Text fehlgeschlagen:", f)
+    return mid
 
 
 def mastodon_schon_da(instanz, kopf, erste_zeile):
@@ -770,30 +894,24 @@ def mastodon_schon_da(instanz, kopf, erste_zeile):
     return None
 
 
-def sonder_mastodon(text, bilder, sprache, schluessel):
-    import time
+def sonder_mastodon(text, bilder, sprache, schluessel, video=None):
     instanz = os.environ["MASTODON_INSTANZ"].rstrip("/")
     kopf = {"Authorization": f"Bearer {os.environ['MASTODON_TOKEN']}"}
     da = mastodon_schon_da(instanz, kopf, text.splitlines()[0].replace("🔭", "").strip())
     if da:
         return f"schon vorhanden: {da}"
     ids = []
-    for b in bilder:
-        rumpf, typ = multipart({"description": b["alt"]}, "file", b["pfad"])
+    for b in ([video] if video else bilder):
+        rumpf, typ = multipart({"description": b["alt"]}, "file", b["pfad"], "video/mp4" if video else "image/png")
         m = anfrage(f"{instanz}/api/v2/media", rumpf, dict(kopf, **{"Content-Type": typ}))
-        for _ in range(30):  # grosse Bilder verarbeitet Mastodon nachtraeglich
-            if m.get("url"):
-                break
-            time.sleep(2)
-            m = anfrage(f"{instanz}/api/v1/media/{m['id']}", kopf=kopf)
-        ids.append(m["id"])
+        ids.append(mastodon_medium(instanz, kopf, m, 75 if video else 30)["id"])
     daten = urllib.parse.urlencode([("status", text), ("visibility", "public"), ("language", sprache)]
                                    + [("media_ids[]", i) for i in ids]).encode()
     r = anfrage(f"{instanz}/api/v1/statuses", daten, dict(kopf, **{"Idempotency-Key": schluessel}))
     return r.get("url")
 
 
-def sonder_bluesky(text, bilder, sprache, schluessel):
+def sonder_bluesky(text, bilder, sprache, schluessel, video=None):
     global _bsky_sitzung
     if _bsky_sitzung is None:
         _bsky_sitzung = bsky_anmelden()
@@ -807,8 +925,12 @@ def sonder_bluesky(text, bilder, sprache, schluessel):
     except urllib.error.HTTPError as f:
         if f.code != 400:
             raise
+    if video:
+        w, h, _ = videogroesse(video["pfad"])
+        einbettung = {"$type": "app.bsky.embed.video", "video": bsky_video(s, kopf, video), "alt": video["alt"],
+                      "aspectRatio": {"width": w, "height": h}}
     bilder_embed = []
-    for b in bilder:
+    for b in ([] if video else bilder):
         with open(b["pfad"], "rb") as f:
             blob = anfrage(f"{BSKY}/com.atproto.repo.uploadBlob", f.read(),
                            dict(kopf, **{"Content-Type": "image/png"}))["blob"]
@@ -816,7 +938,7 @@ def sonder_bluesky(text, bilder, sprache, schluessel):
         bilder_embed.append({"alt": b["alt"], "image": blob, "aspectRatio": {"width": w, "height": h}})
     post = {"$type": "app.bsky.feed.post", "text": text, "langs": [sprache], "facets": facetten(text),
             "createdAt": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
-            "embed": {"$type": "app.bsky.embed.images", "images": bilder_embed}}
+            "embed": einbettung if video else {"$type": "app.bsky.embed.images", "images": bilder_embed}}
     try:
         r = anfrage(f"{BSKY}/com.atproto.repo.createRecord", kopf=kopf, json_daten={
             "repo": s["did"], "collection": "app.bsky.feed.post", "rkey": rkey, "record": post})
@@ -830,12 +952,27 @@ def sonder_bluesky(text, bilder, sprache, schluessel):
 
 def sonderpost(datei, plattformen, probe):
     """JSON: {"schluessel": "sonder-JJJJ-MM-TT-name", "posts": [{"sprache": "de", "text": "...",
-    "mastodon_tags": "#...", "bilder": [{"datei": "x.png", "alt": "..."}]}]}; Bildpfade relativ zur JSON"""
+    "mastodon_tags": "#...", "bilder": [{"datei": "x.png", "alt": "..."}]}]}; Bildpfade relativ zur JSON.
+    Statt "bilder" geht "video": {"datei": "x.mp4", "alt": "..."} (MP4 H.264, hoechstens 3 min und 50 MB)"""
     with open(datei, encoding="utf-8") as f:
         sp = json.load(f)
     ordner = os.path.dirname(os.path.abspath(datei))
     fehler = []
     for p in sp["posts"]:
+        p.setdefault("bilder", [])
+        v = p.get("video")
+        if v:
+            v["pfad"] = os.path.join(ordner, v["datei"])
+            if p["bilder"]:
+                fehler.append("entweder bilder oder video, nicht beides")
+            if not os.path.exists(v["pfad"]):
+                fehler.append(f"fehlt: {v['datei']}")
+            else:
+                w, h, dauer = videogroesse(v["pfad"])
+                mb = os.path.getsize(v["pfad"]) / 1e6
+                print(f"  Video {v['datei']} {w}x{h} {dauer:.1f} s {mb:.1f} MB, Alt {len(v['alt'])} Zeichen")
+                if mb > 40 or dauer > 140:   # Mastodon 40 MB, X 140 s, Bluesky 50 MB/3 min
+                    fehler.append(f"Video zu gross oder zu lang (max. 40 MB, 140 s): {v['datei']}")
         for b in p["bilder"]:
             b["pfad"] = os.path.join(ordner, b["datei"])
             if not os.path.exists(b["pfad"]):
@@ -854,7 +991,8 @@ def sonderpost(datei, plattformen, probe):
             text = p.get(f"{pf}_text") or p["text"]   # x_text: eigene Fassung fuer 280 Zeichen
             text += f"\n\n{tags}" if tags else ""
             schluessel = f"{sp['schluessel']}-{p['sprache']}"
-            print(f"=== {pf} {schluessel} ({laenge(text, pf)} Zeichen, {len(p['bilder'])} Bilder)\n{text}\n")
+            medien = "1 Video" if p.get("video") else f"{len(p['bilder'])} Bilder"
+            print(f"=== {pf} {schluessel} ({laenge(text, pf)} Zeichen, {medien})\n{text}\n")
             if laenge(text, pf) > PLATTFORM[pf]["max"]:
                 fehler.append(f"zu lang: {pf} {schluessel}")
             auftraege.append((pf, text, p, schluessel))
@@ -866,9 +1004,9 @@ def sonderpost(datei, plattformen, probe):
             if pf in gescheitert:   # nach einem Fehler auf dieser Plattform nichts weiter dort
                 continue
             poster = {"mastodon": sonder_mastodon, "bluesky": sonder_bluesky,
-                      "x": lambda t, b, s, k: poste_x(t, k, b, s)}[pf]
+                      "x": lambda t, b, s, k, video=None: poste_x(t, k, b, s, video)}[pf]
             try:
-                print("gepostet:", pf, schluessel, poster(text, p["bilder"], p["sprache"], schluessel))
+                print("gepostet:", pf, schluessel, poster(text, p["bilder"], p["sprache"], schluessel, video=p.get("video")))
             except (urllib.error.HTTPError, SystemExit, XFehler) as f:
                 rumpf = f.read().decode(errors="replace")[:300] if isinstance(f, urllib.error.HTTPError) else ""
                 print(f"FEHLER {pf} {schluessel}: {f} {rumpf}")

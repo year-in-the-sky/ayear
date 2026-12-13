@@ -2333,6 +2333,8 @@ def startseite(repo, lang, gebaut):
            # Beobachtungswetter vom Wyse (gleicher Ordner wie die Ueberfluege), Link auf den Block in /sat/
            "wetter": sat.replace("ueberfluege.json", "wetter.json"),
            "wetterseite": sat.replace("ueberfluege.json", "") + ("en/" if lang == "en" else "") + "#sat-wetter"}
+    if 53.0 <= ORT["lat"] <= 55.9 and 7.4 <= ORT["lon"] <= 14.2:      # Ort im Ausschnitt des Wolkenbilds (wolken.js BOX)
+        cfg["wolkenseite"] = w(tiefe) + ("en/" if lang == "en" else "") + "wolken/"
     return seite(titel, lang, inhalt, t, tiefe, kopf_meta(beschr_start, OP, f"{OP}en/", lang, jsonld={
                      "@context": "https://schema.org", "@type": "WebSite", "name": "Year in the Sky",
                      "url": BASIS + OP + ("en/" if lang == "en" else ""), "inLanguage": lang,

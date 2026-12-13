@@ -49,6 +49,7 @@ def main():
         shutil.copy2(m.HIER / n, ziel / "heute" / n)
     for lang, ordner in (("de", ziel / "heute"), ("en", ziel / "en" / "heute")):
         m.schreibe_text(ordner / "index.html", m.heuteseite(lang, klon))
+    m.wolken_dateien(ziel)                            # /wolken/ (Meteosat-Wolkenbild)
     if (m.SS / "sonnensystem.js").exists():          # Sonnensystem-Explorer (Daten aus data/sonnensystem)
         m.sonnensystem_dateien(ziel, klon)   # Geminiden-Daten aus den Ereignisdateien des Klons
     print("gebaut:", sorted(str(p.relative_to(ziel)) for p in ziel.rglob("*") if p.is_file()))

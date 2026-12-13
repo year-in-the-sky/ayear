@@ -2860,8 +2860,8 @@ def wolkenseite(lang):
         ("Farbbild bei Nacht", "Nachts sieht Meteosat kein Licht, nur Wärmestrahlung. Das Farbbild (GeoColour) zeigt "
          "daraus Eiswolken weißlich und Wasserwolken bläulich; Wasserwolken sind meist tief, dazu gehört auch Nebel. "
          "Die Wolken liegen halb durchsichtig über einer festen Nachtkarte der NASA mit den Lichtern der Städte. "
-         "Diese Lichter sind immer gleich und kein Zeichen für klaren Himmel. Wolkenfrei ist es dort, wo weder "
-         "Weiß noch Blau liegt und das Bild dunkel bleibt."),
+         "Diese Lichter sind immer gleich und kein Zeichen für klaren Himmel. Wo weder Weiß noch Blau liegt und das "
+         "Bild dunkel bleibt, ist es meist wolkenfrei; dünne oder unauffällige Wolken können aber fehlen."),
         ("Farbbild am Tag", "Wolken sind weiß, Land grün bis braun, Wasser dunkel. Schnee sieht ähnlich aus wie "
          "Wolken, bewegt sich im Zeitraffer aber nicht."),
         ("Infrarot", "Das Bild im Wärmekanal (10,5 µm) zeigt die Temperatur der Oberfläche, die der Satellit sieht. Warme "
@@ -2884,8 +2884,8 @@ def wolkenseite(lang):
         ("Colour image at night", "At night Meteosat sees no light, only thermal radiation. From it the colour image "
          "(GeoColour) shows ice clouds whitish and water clouds bluish; water clouds are mostly low, and fog is one "
          "of them. The clouds lie semi-transparently over a fixed NASA night map with the city lights. These lights "
-         "never change and are no sign of clear sky. It is cloud-free where there is neither white nor blue and the "
-         "image stays dark."),
+         "never change and are no sign of clear sky. Where there is neither white nor blue and the image stays dark, "
+         "it is mostly cloud-free, but thin or inconspicuous clouds can be missed."),
         ("Colour image by day", "Clouds are white, land is green to brown, water is dark. Snow looks similar to "
          "cloud but does not move in the time-lapse."),
         ("Infrared", "The image in the thermal channel (10.5 µm) shows the temperature of the surface the satellite sees. "

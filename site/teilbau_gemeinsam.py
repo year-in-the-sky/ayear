@@ -41,6 +41,7 @@ def main():
         m.schreibe_text(ziel / m.OP / "index.html", m.startseite(klon, "de", gebaut))
         m.schreibe_text(ziel / m.OP / "en" / "index.html", m.startseite(klon, "en", gebaut))
     m.setze_ort(o)
+    m.start_dateien(ziel)                             # /start/: start.css, start.js, Vorschaubilder
     for lang, ordner in (("de", ziel / "impressum"), ("en", ziel / "en" / "impressum")):
         m.schreibe_text(ordner / "index.html", m.impressum(lang))
     m.impressum_dateien(ziel)

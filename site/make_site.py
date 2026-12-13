@@ -2287,6 +2287,237 @@ def himmel_kachel(tiefe, lang, jahr):
             + '</p></div></section>')
 
 
+START = HIER / "start"                     # Vorschaubilder der Startseite (start_bilder.py), Ziel /start/
+START_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
+           for n in ("start.css", "start.js")}
+
+
+def start_dateien(repo):
+    """/start/: start.css, start.js und die Vorschaubilder der Startseite"""
+    z = repo / "start"
+    z.mkdir(parents=True, exist_ok=True)
+    for n in ("start.css", "start.js"):
+        shutil.copy2(HIER / n, z / n)
+    for p in sorted(START.glob("*.webp")):
+        shutil.copy2(p, z / p.name)
+    schreibe_text(z / "meteore.svg", svg_meteore())
+    for lang in ("de", "en"):
+        schreibe_text(z / f"kachel_sat_{lang}.svg", svg_iss(lang))
+
+
+def svg_meteore():
+    """Illustration fuer Meteorstroeme im Held (Datei /start/meteore.svg): Sternschnuppen ueber einer Kuestenlinie"""
+    import random
+    r = random.Random(14)
+    sterne = "".join(f'<circle cx="{r.uniform(0, 400):.0f}" cy="{r.uniform(0, 300):.0f}" r="{r.choice((.7, .9, 1.2, 1.6))}" '
+                     f'fill="#fff" opacity="{r.uniform(.35, .95):.2f}"/>' for _ in range(70))
+    spuren = ""
+    for x0, y0, l, a, d in ((95, 70, 120, 32, .9), (250, 40, 150, 40, 1), (300, 150, 90, 36, .7), (60, 190, 80, 28, .55),
+                            (180, 120, 110, 38, .8), (340, 60, 70, 44, .6), (140, 30, 60, 30, .5)):
+        x1, y1 = x0 + l * math.cos(math.radians(a)), y0 + l * math.sin(math.radians(a))
+        spuren += (f'<line x1="{x0}" y1="{y0}" x2="{x1:.0f}" y2="{y1:.0f}" stroke="url(#mspur)" stroke-width="{2.6 * d:.1f}" '
+                   f'stroke-linecap="round"/>')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs><linearGradient id="mhim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a1e"/>'
+            '<stop offset=".75" stop-color="#14224a"/><stop offset="1" stop-color="#2a3a66"/></linearGradient>'
+            '<linearGradient id="mspur" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+            '<stop offset="1" stop-color="#fff6d8"/></linearGradient></defs>'
+            f'<rect width="400" height="400" fill="url(#mhim)"/>{sterne}{spuren}'
+            '<path d="M0 352 C60 340 110 356 170 346 S280 330 330 342 S380 352 400 348 V400 H0Z" fill="#050913"/></svg>')
+
+
+def svg_iss(lang):
+    """Kachel /sat/ (Datei /start/kachel_sat_<lang>.svg): Ueberflugbahn ueber dem Horizont (Illustration)"""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270"><defs><linearGradient id="ihim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060b22"/>'
+            '<stop offset="1" stop-color="#22345f"/></linearGradient></defs><rect width="480" height="270" fill="url(#ihim)"/>'
+            '<g fill="#fff" opacity=".7"><circle cx="40" cy="40" r="1"/><circle cx="120" cy="90" r="1.3"/><circle cx="210" cy="30" r="1"/>'
+            '<circle cx="330" cy="70" r="1.4"/><circle cx="420" cy="35" r="1"/><circle cx="380" cy="130" r="1"/>'
+            '<circle cx="70" cy="140" r="1"/><circle cx="270" cy="110" r="1"/></g>'
+            '<path d="M30 235 Q240 -10 450 235" fill="none" stroke="#9fc3ff" stroke-width="2" stroke-dasharray="3 7" opacity=".8"/>'
+            '<path d="M30 235 Q160 40 300 95" fill="none" stroke="#fff4c8" stroke-width="3" stroke-linecap="round" opacity=".9"/>'
+            '<circle cx="300" cy="95" r="7" fill="#fffbe8"/><circle cx="300" cy="95" r="16" fill="#fffbe8" opacity=".18"/>'
+            '<path d="M0 236 C90 228 160 240 240 232 S400 226 480 234 V270 H0Z" fill="#050913"/>'
+            '<g fill="#b9c8ea" font-family="system-ui,sans-serif" font-size="15"><text x="22" y="258">'
+            + S_T(lang, "W", "W") + '</text><text x="446" y="258">' + S_T(lang, "O", "E") + '</text></g></svg>')
+
+
+def held_bild(e, w0, lang):
+    """Bild zum Ereignis im Held: Meteore als SVG, sonst gerenderte Kugel (start_bilder.py)"""
+    if e["typ"] == "met":
+        return (f'<img class="held-bild" src="{w0}start/meteore.svg" width="400" height="400" alt="'
+                + S_T(lang, "Illustration: Sternschnuppen am Nachthimmel", "Illustration: shooting stars in the night sky")
+                + '" loading="lazy" decoding="async">')
+    o = {"mercury": "merkur"}.get(str(e.get("objekt") or "").lower(), str(e.get("objekt") or "").lower())
+    if e["typ"] == "fin":
+        k = ("sonnenfinsternis" if str(e.get("art", "")).startswith("sofi") else
+             "mond" if "penumbra" in str(e.get("art", "")) else "mond_rot")
+    elif e["typ"] == "pla" and o in ("venus", "mars", "jupiter", "saturn", "merkur"):
+        k = o
+    else:
+        k = "mond"
+    alt = {"sonnenfinsternis": ("Illustration: Mond schiebt sich vor die Sonne", "Illustration: the Moon moving in front of the Sun"),
+           "mond_rot": ("Illustration: der Mond im Erdschatten", "Illustration: the Moon in Earth's shadow")}.get(
+        k, (f"Illustration: {titel_name(e, 'de')}", f"Illustration: {titel_name(e, 'en')}"))
+    return (f'<img class="held-bild" src="{w0}start/kugel_{k}.webp" width="400" height="400" alt="{e_(S_T(lang, *alt))}" '
+            f'loading="lazy" decoding="async">')
+
+
+def held_satz(e, lang):
+    """kurzer Lockruf zum Ereignis (ohne Fachbegriffe)"""
+    o = kurz(ORT, lang)
+    p = titel_name(e, lang).split()[0]
+    if e["typ"] == "met":
+        viel = (e.get("zhr") or 0) >= 80
+        return S_T(lang, ("Viele Sternschnuppen möglich: " if viel else "Sternschnuppen möglich: ")
+                   + "warm anziehen, nach oben schauen, kein Fernglas nötig.",
+                   ("Plenty of shooting stars possible: " if viel else "Shooting stars possible: ")
+                   + "dress warmly, look up, no binoculars needed.")
+    if e["typ"] == "fin":
+        if str(e.get("art", "")).startswith("sofi"):
+            return S_T(lang, f"Der Mond schiebt sich vor die Sonne, zu sehen von {o}. Nur mit Finsternisbrille hinsehen!",
+                       f"The Moon moves in front of the Sun, visible from {o}. Only look with eclipse glasses!")
+        return S_T(lang, f"Der Mond taucht in den Erdschatten ein, zu sehen von {o} mit bloßem Auge.",
+                   f"The Moon slips into Earth's shadow, visible from {o} with the naked eye.")
+    if e["typ"] == "pla" and e.get("art") == "opposition":
+        return S_T(lang, f"{p} steht der Sonne gegenüber: die ganze Nacht am Himmel und so hell wie sonst kaum im Jahr.",
+                   f"{p} is opposite the Sun: up all night and about as bright as it gets all year.")
+    if e["typ"] == "pla":
+        return S_T(lang, f"{p} ist jetzt besonders gut zu sehen, ganz ohne Teleskop.",
+                   f"{p} is especially easy to see now, no telescope needed.")
+    return S_T(lang, "Ein schöner Anblick, schon mit bloßem Auge oder Fernglas.",
+               "A fine sight, with the naked eye or binoculars.")
+
+
+def held_kandidaten(repo):
+    """naechste grosse Ereignisse des Standardorts mit eigener Seite (Rang >= 0,6), ab gestern: [(e, jahr, seitenpfad_de/en)]"""
+    if repo is None:
+        return []
+    o = next((x for x in ORTE if x["id"] == STANDARD), ORTE[0])
+    ab = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+    aus = []
+    for y in jahre_von(repo / praefix(o)):
+        q = repo / praefix(o) / y / "daten" / f"ereignisse_{o['id']}_{y}.json"
+        if not q.exists() or int(y) < dt.date.today().year:
+            continue
+        K = json.loads(q.read_text(encoding="utf-8"))
+        sl = seiten_slugs(K)
+        for e in seiten_auswahl(K):
+            b, en = ereignis_start_ende(e)
+            if e["sicht"] == "nein" or e.get("rang", 0) < 0.6 or (en or b) < ab:
+                continue
+            aus.append((e, y, sl[e["id"]]))
+        if len(aus) >= 6:
+            break
+    return sorted(aus, key=lambda x: x[0]["utc"])[:6]
+
+
+def held(repo, tiefe, lang, pre):
+    """Startseite oben: das naechste grosse Ereignis gross mit Bild, Countdown (start.js) und einem klaren Link.
+    Alle Kandidaten stehen im HTML (nur der erste sichtbar); start.js zeigt den ersten, der noch nicht vorbei ist."""
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(ORT["tz"])
+    except Exception:
+        tz = dt.timezone.utc
+    o = next((x for x in ORTE if x["id"] == STANDARD), ORTE[0])
+    w0 = w(tiefe)
+    arts = []
+    for i, (e, y, sl) in enumerate(held_kandidaten(repo)):
+        b, en = ereignis_start_ende(e)
+        bis = en or (dt.datetime.fromisoformat(b.replace("Z", "+00:00")) + dt.timedelta(hours=3)).strftime("%Y-%m-%dT%H:%MZ")
+        if e.get("nacht"):                       # Abend der Beobachtungsnacht (Countdown zaehlt Naechte)
+            tag = e["nacht"]
+            wann = S_T(lang, f"Nacht {nacht_text(e, lang)}", f"Night of {nacht_text(e, lang)}")
+        else:
+            tag = e["ortszeit"][:10]
+            wann = datum_lang(dt.date.fromisoformat(tag), lang)
+        bz = e.get("beste_zeit") or e.get("sicht_von")
+        chips = []
+        if bz:
+            t = dt.datetime.fromisoformat(bz.replace("Z", "+00:00")).astimezone(tz)
+            m = round((t.hour * 60 + t.minute) / 10) * 10
+            chips.append(("uhr", S_T(lang, f"Beste Zeit etwa {m // 60 % 24}:{m % 60:02d} Uhr",
+                                     f"Best around {m // 60 % 24}:{m % 60:02d}")))
+        if e["typ"] != "met" and e.get("richtung_" + lang):
+            chips.append(("blick", S_T(lang, f"Blick nach {e['richtung_de']}", f"Look {e['richtung_en']}")))
+        chips.append(("ausr", {"auge": S_T(lang, "Ohne Teleskop", "Naked eye"), "fernglas": S_T(lang, "Fernglas hilft", "Binoculars help"),
+                               "filter": S_T(lang, "Nur mit Finsternisbrille", "Eclipse glasses only"),
+                               "teleskop": S_T(lang, "Teleskop nötig", "Telescope needed")}.get(e.get("ausr"), "")))
+        if e["typ"] == "met" and e.get("mond") is not None:
+            chips.append(("mond", S_T(lang, "Mond stört kaum", "Moon hardly interferes") if e["mond"] < 0.35 else
+                          S_T(lang, f"Mond {round(e['mond'] * 100)} % hell", f"Moon {round(e['mond'] * 100)} % lit")))
+        url = w0 + seiten_pfad(y, sl, lang, praefix(o))
+        name = titel_name(e, lang)
+        if e["typ"] == "pla":
+            name = kern_name(e, lang, "").strip()
+        elif e["typ"] == "fin" and re.search(r"in \S+ partiell|partial from", e["titel_" + lang]):
+            # lokale Erscheinung statt der globalen Art: „Totale Sonnenfinsternis, in Kiel partiell“
+            name = S_T(lang, "Partielle " + ("Sonnenfinsternis" if str(e.get("art", "")).startswith("sofi") else "Mondfinsternis"),
+                       "Partial " + ("solar" if str(e.get("art", "")).startswith("sofi") else "lunar") + " eclipse")
+        extra = ""
+        if e.get("objekt") == "GEM":
+            extra = (f'<a href="{geteilt(tiefe, lang, "sonnensystem/")}#geminiden">'
+                     + S_T(lang, "Animation: Woher die Geminiden kommen", "Animation: where the Geminids come from") + '</a>')
+        arts.append(
+            f'<article class="held-k" data-tag="{tag}"{" data-nacht" if e.get("nacht") else ""} data-bis="{e_(bis)}" data-name="{e_(name)}" data-wann="{e_(wann)}"'
+            f'{" hidden" if i else ""}>'
+            + (held_bild(e, w0, lang) if i else held_bild(e, w0, lang).replace('loading="lazy"', 'fetchpriority="high"'))
+            + '<div class="held-text">'
+            f'<p class="held-kicker"><span class="held-count">{e_(wann)}</span></p>'
+            f'<h2><a href="{url}">{e_(name)} ' + S_T(lang, f"über {kurz(ORT, lang)}", f"over {kurz(ORT, lang)}") + '</a></h2>'
+            f'<p class="held-wann">{e_(wann)} {y}</p><p class="held-satz">{e_(held_satz(e, lang))}</p>'
+            '<ul class="held-chips">' + "".join(f'<li class="c-{k}">{e_(x)}</li>' for k, x in chips if x) + '</ul>'
+            f'<p class="held-cta"><a class="knopf" href="{url}">'
+            + S_T(lang, f"Zeiten und Tipps für {kurz(ORT, lang)}", f"Times and tips for {kurz(ORT, lang)}") + ' →</a>'
+            + (f'<span class="held-extra">{extra}</span>' if extra else '') + '</p></div></article>')
+    if not arts:
+        return ""
+    return (f'<section class="held" id="held" data-tz="{e_(o["tz"])}" aria-label="{S_T(lang, "Nächstes großes Ereignis", "Next major event")}">'
+            + "".join(arts) + '<p class="held-danach" hidden></p></section>')
+
+
+def entdecken(tiefe, lang):
+    """Bildkacheln zu den interaktiven Seiten (echte Links im HTML, Bilder lazy)"""
+    w0 = w(tiefe)
+    bild = lambda n, alt: (f'<img src="{w0}start/{n}.webp" width="480" height="270" alt="{e_(alt)}" loading="lazy" '
+                           'decoding="async">')
+    k = [(geteilt(tiefe, lang, "heute/"), bild("kachel_heute", S_T(lang, "Galaxie M 81, DSS-Foto", "Galaxy M 81, DSS photo")),
+          S_T(lang, "Was lohnt sich heute Nacht?", "What's worth seeing tonight?"),
+          S_T(lang, "Planeten, Sternhaufen, Galaxien: die besten Ziele für Auge, Fernglas und Teleskop.",
+              "Planets, clusters, galaxies: the best targets for eye, binoculars and telescope.")),
+         (geteilt(tiefe, lang, "himmel/"), bild("kachel_himmel", S_T(lang, "Orionnebel M 42, DSS-Foto", "Orion Nebula M 42, DSS photo")),
+          S_T(lang, "Himmelskarte mit echten Fotos", "Sky map with real photos"),
+          S_T(lang, "Wo steht was? Jeder Ort, jede Zeit, mit Blick durchs Teleskop.",
+              "What's where? Any place, any time, with a view through the telescope.")),
+         (w0 + ("en/" if lang == "en" else "") + "wolken/",
+          bild("kachel_wolken", S_T(lang, "Beispiel: Meteosat-Bild über Schleswig-Holstein vom 11. Dezember 2026",
+                                    "Example: Meteosat image over Schleswig-Holstein, 11 December 2026"))
+          + '<span class="kb-hinweis">' + S_T(lang, "Beispielbild", "Example") + '</span>',
+          S_T(lang, "Kommen Wolken?", "Will it be cloudy?"),
+          S_T(lang, "Aktuelles Satellitenbild über Norddeutschland, die letzten 3 Stunden als Film.",
+              "Latest satellite image over northern Germany, the last 3 hours as a film.")),
+         (w0 + "sat/" + ("en/" if lang == "en" else ""),
+          f'<img src="{w0}start/kachel_sat_{lang}.svg" width="480" height="270" alt="'
+          + S_T(lang, "Illustration: Bahn eines Satelliten über den Himmel", "Illustration: a satellite's path across the sky")
+          + '" loading="lazy" decoding="async">',
+          S_T(lang, "Wann fliegt die ISS über Kiel?", "When does the ISS pass over Kiel?"),
+          S_T(lang, "Helle Überflüge von ISS und Satelliten mit Uhrzeit und Richtung.",
+              "Bright passes of the ISS and satellites with time and direction.")),
+         (geteilt(tiefe, lang, "sonnensystem/"),
+          bild(f"kachel_sonnensystem_{lang}", S_T(lang, "Staubstrom der Geminiden im Sonnensystem-Explorer",
+                                                   "Geminid dust stream in the Solar System explorer")),
+          S_T(lang, "Sonnensystem in 3D", "Solar System in 3D"),
+          S_T(lang, "Planeten, Monde und Meteorströme selbst drehen und vorspulen.",
+              "Turn and fast-forward planets, moons and meteor streams yourself.")),
+         (geteilt(tiefe, lang, "sonne/"), bild("kachel_sonne", S_T(lang, "Die Sonne (Illustration)", "The Sun (illustration)")),
+          S_T(lang, "Sonne und Polarlicht", "Sun and aurora"),
+          S_T(lang, "Sonnenflecken heute und ob Polarlicht über Norddeutschland möglich ist.",
+              "Sunspots today and whether aurora is possible over northern Germany."))]
+    return (f'<section class="entdecken" aria-labelledby="h-entdecken"><h2 id="h-entdecken">'
+            + S_T(lang, "Selbst entdecken", "Explore") + '</h2><ul class="kacheln">'
+            + "".join(f'<li><a href="{u}"><span class="kb">{b}</span><span class="kt"><b>{e_(t)}</b>'
+                      f'<span>{e_(x)}</span></span></a></li>' for u, b, t, x in k) + '</ul></section>')
+
+
 def startseite(repo, lang, gebaut):
     """Startseite des aktuellen Orts; Ortswahl, sobald mehr als ein Ort gebaut ist"""
     t = T[lang]
@@ -2306,9 +2537,20 @@ def startseite(repo, lang, gebaut):
     jetzt = str(dt.date.today().year)
     j0 = jetzt if jetzt in jahre else (jahre[0] if jahre else jetzt)
     achse = "".join(f"<span>{x}</span>" for x in ("16 h", "20", "0", "4", "8 h"))
-    inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "start", andere)}'
-              f'<h1>{e_(t["titel"])}</h1><p><span lang="en">Year in the Sky</span> · {e_(t["start_text"])}</p>'
-              f'{ortwahl}</div></header><main id="inhalt"><div class="start">'
+    heute_box = (f'<section class="heute flaeche nacht-start" id="heute" aria-labelledby="h-heute" hidden>'
+                 f'<h2 id="h-heute">{S_T(lang, "Heute Nacht über " + kurz(ORT, lang), "Tonight over " + kurz(ORT, lang))} '
+                 f'<small class="leise" style="font-weight:400;font-size:.85rem"></small></h2><div class="text"></div>'
+                 f'<div class="leiste" aria-hidden="true"></div>'
+                 f'<div class="achse" aria-hidden="true">{achse}</div><p class="hilfe leise">' + S_T(
+                     lang, "Gelb Tag, blau Dämmerung, dunkelblau richtig dunkel; der helle Rahmen: Mond am Himmel.",
+                     "Yellow day, blue twilight, dark blue truly dark; light frame: Moon in the sky.") + '</p></section>')
+    inhalt = (f'<header class="kopf-start"><div class="innen">{kopfnav(t, lang, tiefe, "start", andere)}'
+              f'<h1>{e_(t["titel"])}</h1><p><span lang="en">Year in the Sky</span> · '
+              + S_T(lang, f"Was heute am Himmel über {kurz(ORT, lang)} los ist",
+                    f"What's up in the sky over {kurz(ORT, lang)} tonight") + f'</p>'
+              f'{ortwahl}</div></header><main id="inhalt">'
+              + held(repo, tiefe, lang, pre) + heute_box + heute_kachel(tiefe, lang)
+              + entdecken(tiefe, lang) + geminiden_kachel(repo, tiefe, lang, pre) +
               f'<section class="naechste flaeche" id="naechste" aria-labelledby="h-naechste">'
               f'<h2 id="h-naechste" style="margin-top:0">{e_(t["naechste"])}</h2>'
               f'<ol id="naechste-liste" class="nurjs"></ol>'
@@ -2317,20 +2559,12 @@ def startseite(repo, lang, gebaut):
               f'<p style="margin:.6rem 0 0;font-size:.92rem"><a id="naechste-alle" href="{pre}{j0}/'
               f'{"en/" if lang == "en" else ""}#ereignisse">{S_T(lang, f"Alle Ereignisse {j0} →", f"All events {j0} →")}'
               f'</a></p></section>'
-              f'<section class="heute flaeche" id="heute" aria-labelledby="h-heute" hidden>'
-              f'<h2 id="h-heute">{S_T(lang, "Heute Nacht", "Tonight")} <small class="leise" style="font-weight:400;'
-              f'font-size:.85rem"></small></h2><div class="text"></div><div class="leiste" aria-hidden="true"></div>'
-              f'<div class="achse" aria-hidden="true">{achse}</div><p class="hilfe leise">' + S_T(
-                  lang, "Leiste von 16 bis 8 Uhr: gelb Tag, blau Dämmerung, dunkel astronomisch dunkel; "
-                        "der helle Rahmen zeigt, wann der Mond am Himmel steht.",
-                  "Bar from 4 pm to 8 am: yellow day, blue twilight, dark astronomically dark; "
-                  "the light frame shows when the Moon is in the sky.") + '</p></section></div>'
-              + geminiden_kachel(repo, tiefe, lang, pre) + heute_kachel(tiefe, lang) + news_kachel(tiefe, lang) +
               f'<section aria-labelledby="h-jahre" id="jahre"><h2 id="h-jahre">{t["jahre"]}</h2>'
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'
               + S_T(lang, "Himmel für einen beliebigen Ort und Zeitpunkt →", "Sky for any place and time →")
-              + f'</a></p></section>{abo_kasten(lang, jahre)}{zitat(lang)}</main>' + fusszeile(t, lang, tiefe))
+              + f'</a></p></section>{abo_kasten(lang, jahre)}' + news_kachel(tiefe, lang)
+              + '</main>' + fusszeile(t, lang, tiefe))
     reg = ORT.get("region_" + lang) or ORT["name_" + lang]
     sp = f"{jahre[0]}–{jahre[-1]}" if jahre else ""
     titel = S_T(lang, f"Himmelsereignisse {sp} für {reg}: Finsternisse, Meteore, Planeten | Year in the Sky",
@@ -2351,8 +2585,9 @@ def startseite(repo, lang, gebaut):
                      "@context": "https://schema.org", "@type": "WebSite", "name": "Year in the Sky",
                      "url": BASIS + OP + ("en/" if lang == "en" else ""), "inLanguage": lang,
                      "description": beschr_start}),
-                 f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>\n" + news_js(tiefe),
-                 news_css(tiefe))
+                 f"<script>YIS.startseite({json.dumps(cfg, ensure_ascii=False)});</script>\n" + news_js(tiefe)
+                 + f'\n<script src="{w(tiefe)}start/start.js?v={START_V["start.js"]}"></script>',
+                 news_css(tiefe) + f'<link rel="stylesheet" href="{w(tiefe)}start/start.css?v={START_V["start.css"]}">\n')
 
 
 def heute_kachel(tiefe, lang):
@@ -3438,6 +3673,7 @@ def main():
         schreibe_text(repo / OP / "index.html", startseite(repo, "de", gebaut))
         schreibe_text(repo / OP / "en" / "index.html", startseite(repo, "en", gebaut))
     setze_ort(o)
+    start_dateien(repo)                            # /start/: start.css, start.js, Vorschaubilder
     for lang, ordner in (("de", repo / "impressum"), ("en", repo / "en" / "impressum")):
         schreibe_text(ordner / "index.html", impressum(lang))
     impressum_dateien(repo)

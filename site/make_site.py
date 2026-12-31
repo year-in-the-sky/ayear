@@ -148,8 +148,14 @@ QUELLEN = [
      "textures of the Sun, planets, Moon, Saturn's rings and the Milky Way in the Solar System explorer (downscaled)",
      "CC BY 4.0, Quelle Solar System Scope (INOVE)", "CC BY 4.0, credit Solar System Scope (INOVE)"),
     ("satellite.js", "https://github.com/shashwatak/satellite-js",
-     "SGP4-Bahnrechnung der Erdsatelliten im Sonnensystem-Explorer", "SGP4 orbits of Earth satellites in the Solar System explorer",
+     "SGP4-Bahnrechnung der Erdsatelliten im Sonnensystem-Explorer und auf der Seite Weltweit",
+     "SGP4 orbits of Earth satellites in the Solar System explorer and on the Worldwide page",
      "MIT-Lizenz", "MIT licence"),
+    ("d3-geo", "https://github.com/d3/d3-geo",
+     "Globus auf der Seite Weltweit", "globe on the Worldwide page", "ISC-Lizenz", "ISC licence"),
+    ("Astronomy Engine", "https://github.com/cosinekitty/astronomy",
+     "Finsternisse auf den Stadtseiten, Gegenprobe der Rechnung im Browser",
+     "eclipses on the city pages, cross-check of the calculation in the browser", "MIT-Lizenz", "MIT licence"),
     ("three.js", "https://threejs.org/",
      "3D-Darstellung des Sonnensystem-Explorers", "3D rendering of the Solar System explorer",
      "MIT-Lizenz", "MIT licence"),
@@ -216,8 +222,10 @@ QUELLEN = [
      "measured Kp values for calibrating the aurora estimate; Hp30/Hp60 every 30 minutes (/sat/ only)",
      "Matzka et al. (2021), Yamazaki et al. (2022), CC BY 4.0", "Matzka et al. (2021), Yamazaki et al. (2022), CC BY 4.0"),
     ("Open-Meteo.com", "https://open-meteo.com/",
-     "Wettervorhersagen für die Beobachtungsnächte (Abruf auf eigenem Rechner, nicht im Browser)",
-     "weather forecasts for the observing nights (fetched on our own machine, not in the browser)",
+     "Wettervorhersagen für die Beobachtungsnächte (Abruf auf eigenem Rechner; auf der Seite Weltweit auf Knopfdruck "
+     "direkt im Browser)",
+     "weather forecasts for the observing nights (fetched on our own machine; on the Worldwide page directly in the "
+     "browser when you press the button)",
      "CC BY 4.0, nicht-kommerzielle Nutzung frei", "CC BY 4.0, free for non-commercial use"),
     ("Deutscher Wetterdienst (DWD), Modell ICON", "https://www.dwd.de/",
      "Wolken in drei Schichten, Feuchte, Wind und Temperatur auf den Druckflächen (über Open-Meteo)",
@@ -340,7 +348,9 @@ def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None, planeten_jahr=None):
     planeten = (w(tiefe) + (OP if op is None else op) + f"{pj}/" + ("en/" if lang == "en" else "") + "interaktiv/")
     pz = f' data-planeten="{jahre[0]} {jahre[-1]}"' if jahre and not planeten_jahr else ""
     punkte = [("start", t["start"], start or "./", ""), ("jahre", t["jahre"], f"{start}#jahre", ""),
-              ("himmel", t["himmel"], himmel, ""), ("planeten", S_T(lang, "Planeten", "Planets"), planeten, pz),
+              ("himmel", t["himmel"], himmel, ""),
+              ("welt", S_T(lang, "Weltweit", "Worldwide"), geteilt(tiefe, lang, "welt/" if lang == "de" else "world/"), ""),
+              ("planeten", S_T(lang, "Planeten", "Planets"), planeten, pz),
               ("sat", t["sat"], sat, ""), ("neues", t["neues"], neues, ""), ("sonne", t["sonne"], sonne, ""),
               ("sonnensystem", S_T(lang, "Sonnensystem", "Solar system"), sonnensystem, "")]
     a = "".join(f'<a href="{u}"{z}{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u, z in punkte)
@@ -2670,9 +2680,11 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
                   "longitude; the time is the local time there, including daylight saving. Drag to pan, Ctrl + scroll, "
                   "pinch or + / − to zoom, double click resets. The address holds place and time and can be shared.") + '</p>'
               + S_T(lang, f'<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat_url(tiefe, lang)}">Satelliten</a>'
-                          f' · <a href="{geteilt(tiefe, lang, "heute/")}">Was lohnt sich heute Nacht?</a></p>',
+                          f' · <a href="{geteilt(tiefe, lang, "heute/")}">Was lohnt sich heute Nacht?</a>'
+                          f' · <a href="{geteilt(tiefe, lang, "welt/")}">Ort auf dem Globus wählen</a></p>',
                     f'<p>Bright satellite passes over the next days: <a href="{sat_url(tiefe, lang)}">Satellites</a>'
-                    f' · <a href="{geteilt(tiefe, lang, "heute/")}">What’s worth observing tonight?</a></p>')
+                    f' · <a href="{geteilt(tiefe, lang, "heute/")}">What’s worth observing tonight?</a>'
+                    f' · <a href="{geteilt(tiefe, lang, "world/")}">Pick a place on the globe</a></p>')
               + '</div></header>'
               f'<main id="inhalt"><div id="steuerung"></div><div id="himmel-box"><svg id="himmel" role="img" '
               f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
@@ -2820,7 +2832,11 @@ def impressum(lang):
                 "Meldungen und Vorschaubilder direkt von nasa.gov, esahubble.org und esawebb.org; diese Server "
                 "sehen dabei ebenfalls die IP-Adresse. Die Seite Sonne lädt die Sonnenbilder direkt von "
                 "sdo.gsfc.nasa.gov und die Fleckengruppen von services.swpc.noaa.gov (beide NASA/NOAA, USA), "
-                "alle 15 Minuten neu; „Meinen Standort nutzen“ bleibt im Browser und wird nicht übertragen. Solange "
+                "alle 15 Minuten neu; „Meinen Standort nutzen“ bleibt im Browser und wird nicht übertragen. Auf der "
+                "Seite Weltweit fragt der Browser das Beobachtungswetter erst auf Knopfdruck direkt bei open-meteo.com "
+                "ab und überträgt dabei die IP-Adresse und die auf 0,1° gerundeten Koordinaten des gewählten Orts; "
+                "Open-Meteo speichert Protokolle bis zu 90 Tage. „Ort 30 Tage merken“ legt den Ort nur im eigenen "
+                "Browser ab (localStorage), „Gemerkten Ort löschen“ entfernt ihn. Solange "
                 "der Server-Monitor keinen aktuellen Stand liefert, prüft der Browser beim Öffnen dieses Impressums "
                 "die oben als „dieser Seite (im Browser)“ markierten Quellen mit je einer kleinen Anfrage; auch "
                 "diese Server sehen dabei die IP-Adresse.</p>")
@@ -2849,7 +2865,11 @@ def impressum(lang):
                 "esahubble.org and esawebb.org; these servers see your IP address as well. The Sun page loads the "
                 "solar images directly from sdo.gsfc.nasa.gov and the sunspot groups from services.swpc.noaa.gov "
                 "(both NASA/NOAA, USA), refreshed every 15 minutes; “Use my location” stays in the browser and is "
-                "not transmitted. As long as the server monitor has no current status, opening this legal notice "
+                "not transmitted. On the Worldwide page your browser requests the observing weather directly from "
+                "open-meteo.com, only when you press the button, and sends your IP address and the coordinates of the "
+                "chosen place rounded to 0.1°; Open-Meteo keeps logs for up to 90 days. Remembering a place for 30 "
+                "days stores it only in your own browser (localStorage), and you can delete it there at any time. "
+                "As long as the server monitor has no current status, opening this legal notice "
                 "makes your browser send one small request to each source marked “this site (in your browser)” "
                 "above; these servers see your IP address as well.</p>")
     andere = "../../impressum/" if lang == "en" else "../en/impressum/"
@@ -3419,7 +3439,7 @@ def sitemap(repo):
     heute = dt.date.today().isoformat()
     stand_datei = HIER / "sitemap_lastmod.json"
     stand = json.loads(stand_datei.read_text(encoding="utf-8")) if stand_datei.exists() else {}
-    neu_stand, lastmod = {}, {}
+    neu_stand, lastmod, welt = {}, {}, {}
     pfade = set()
     for p in repo.rglob("index.html"):
         rel = p.parent.relative_to(repo).as_posix()
@@ -3430,12 +3450,17 @@ def sitemap(repo):
             continue
         pf = "" if rel == "." else rel + "/"
         pfade.add(pf)
-        h = hashlib.sha1(re.sub(r"\?v=[0-9a-zA-Z_.-]+", "", text).encode("utf-8")).hexdigest()[:16]
+        # der Menuepunkt „Weltweit“ (31.12.2026) zaehlt nicht als Aenderung, sonst waeren alle Seiten „neu“
+        glatt = re.sub(r'<a href="[^"]*(?:welt|world)/">(?:Weltweit|Worldwide)</a>', "", re.sub(r"\?v=[0-9a-zA-Z_.-]+", "", text))
+        h = hashlib.sha1(glatt.encode("utf-8")).hexdigest()[:16]
+        if rel == "welt" or rel.startswith(("en/world", "es/", "fr/")):      # Weltseiten: Sprachfassungen aus dem Seitenkopf
+            welt[pf] = re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', text)
         alt = stand.get(pf)
         lastmod[pf] = alt[1] if alt and alt[0] == h else heute
         neu_stand[pf] = [h, lastmod[pf]]
     stand_datei.write_text(json.dumps(neu_stand, ensure_ascii=False, indent=0, sort_keys=True) + "\n",
                            encoding="utf-8", newline="\n")
+    pfade -= set(welt)
     de_zu_en = {}
     for p in pfade:
         if p == "en/" or p.startswith("en/") or "/en/" in "/" + p:
@@ -3454,6 +3479,9 @@ def sitemap(repo):
             z.append(f"<url><loc>{BASIS}{eigen}</loc><lastmod>{lastmod[eigen]}</lastmod>{alt}</url>")
     for p in sorted(set(de_zu_en.values()) - {de_zu_en.get(d) for d in pfade}, key=sortkey):
         z.append(f"<url><loc>{BASIS}{p}</loc><lastmod>{lastmod[p]}</lastmod></url>")      # en ohne deutsche Fassung
+    for p in sorted(welt, key=sortkey):
+        alt = "".join(f'<xhtml:link rel="alternate" hreflang="{k}" href="{u}"/>' for k, u in welt[p])
+        z.append(f"<url><loc>{BASIS}{p}</loc><lastmod>{lastmod[p]}</lastmod>{alt}</url>")
     z.append("</urlset>")
     (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8", newline="\n")
     (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8",
@@ -3698,6 +3726,9 @@ def main():
     himmelsjahr.dateien(sys.modules[__name__], repo)   # /himmelsjahr-2027/ (nur wenn das Jahr 2027 gebaut ist)
     if (SS / "sonnensystem.js").exists():
         sonnensystem_dateien(repo)
+    sys.modules.setdefault("make_site", sys.modules[__name__])      # make_welt benutzt dieses Modul mit gesetztem Ort
+    import make_welt
+    make_welt.welt_dateien(repo, repo)             # /welt/, /en/world/, /es/mundo/, /fr/monde-entier/ und Stadtseiten
     (repo / ".nojekyll").write_text("", encoding="utf-8")
     if OG.exists():                                # Vorschaubilder 1200x630 (og_bilder.py)
         shutil.copytree(OG, repo / "og", dirs_exist_ok=True)

@@ -55,6 +55,8 @@ def main():
     m.wolken_dateien(ziel)                            # /wolken/ (Meteosat-Wolkenbild)
     if (m.SS / "sonnensystem.js").exists():          # Sonnensystem-Explorer (Daten aus data/sonnensystem)
         m.sonnensystem_dateien(ziel, klon)   # Geminiden-Daten aus den Ereignisdateien des Klons
+    import make_welt                                  # Weltseiten und Stadtseiten
+    make_welt.welt_dateien(ziel, klon)
     print("gebaut:", sorted(str(p.relative_to(ziel)) for p in ziel.rglob("*") if p.is_file()))
 
 

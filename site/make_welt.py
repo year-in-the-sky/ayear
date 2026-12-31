@@ -8,6 +8,7 @@ Aus make_site.py kommen Kopf, Fuss und Navigation der deutschen und englischen F
 es nur hier; ihre uebrigen Links zeigen auf die englischen Seiten. Texte: welt/texte.json und welt/staedte_texte.json,
 gerechnete Angaben der Stadtseiten: welt/staedte_<J>.json (node welt/staedte.mjs <J>).
 """
+import datetime as dt
 import hashlib
 import json
 import pathlib
@@ -73,9 +74,9 @@ def fuss(lang, tiefe):
             f'<a rel="me" href="{m.MASTODON}">Mastodon</a> · <a href="{m.BLUESKY}">Bluesky</a></footer>')
 
 
-def rahmen(lang, pfade, titel, h1, intro, inhalt, beschr, js=""):
+def rahmen(lang, pfade, titel, h1, intro, inhalt, beschr, js="", aktiv="welt"):
     tiefe, x = tiefe_von(pfade[lang]), TEXTE[lang]
-    k = (f'<header><div class="innen">{nav(lang, pfade)}<h1>{e_(h1)}</h1><p>{e_(intro)}</p></div></header>'
+    k = (f'<header><div class="innen">{nav(lang, pfade, aktiv)}<h1>{e_(h1)}</h1><p>{e_(intro)}</p></div></header>'
          f'<main id="inhalt">{inhalt}</main>{fuss(lang, tiefe)}')
     css = f'<link rel="stylesheet" href="{"../" * tiefe}welt/welt.css?v={vers(WELT / "welt.css")}">\n'
     basis = lang if lang in ("de", "en") else "en"
@@ -117,19 +118,130 @@ def weltseite(lang, jahre):
     return rahmen(lang, pfade, x["titel"], x["h1"], x["intro"], inhalt, x["beschreibung"], js)
 
 
+# ---------------------------------------------------------------- Stadtseiten
+STEXTE = json.loads((WELT / "staedte_texte.json").read_text(encoding="utf-8"))
+SDATEI = max(WELT.glob("staedte_2*.json"))               # juengstes gerechnetes Jahr
+SDATEN = json.loads(SDATEI.read_text(encoding="utf-8"))
+STAEDTE = {s["id"]: s for s in SDATEN["staedte"]}
+
+
+def stadt_pfad(lang, i):
+    return TEXTE[lang]["pfad"] + STEXTE[lang]["orte"][i]["slug"] + "/"
+
+
+def stadt_name(lang, i):
+    return STAEDTE[i]["namen"][lang]
+
+
+def datum(lang, d, jahr=True, kurz=False):
+    j, mo, t = (int(v) for v in d.split("-"))
+    n = STEXTE[lang]["kurz" if kurz else "monate"][mo - 1]
+    if lang == "es" and not kurz:
+        return f"{t} de {n}" + (f" de {j}" if jahr else "")
+    return f"{'1er' if lang == 'fr' and t == 1 else t} {n}" + (f" {j}" if jahr else "")
+
+
+def zahl(lang, x, n=0):
+    s = f"{x:.{n}f}"
+    return (s if lang == "en" else s.replace(".", ",")).replace("-", "−")
+
+
+def und(lang, l):
+    return l[0] if len(l) == 1 else ", ".join(l[:-1]) + STEXTE[lang]["und"] + l[-1]
+
+
+def tabelle(kopf, zeilen, klasse=""):
+    k = "".join(f'<th scope="col">{e_(x)}</th>' for x in kopf)
+    z = "".join("<tr>" + "".join(f'<th scope="row">{c}</th>' if i == 0 else f"<td>{c}</td>" for i, c in enumerate(r)) + "</tr>" for r in zeilen)
+    return f'<div class="w-rollt" tabindex="0" role="region" aria-label="{e_(kopf[0])}"><table class="w-tab {klasse}"><thead><tr>{k}</tr></thead><tbody>{z}</tbody></table></div>'
+
+
+def stadtseite(lang, i):
+    x, s, j = STEXTE[lang], STAEDTE[i], SDATEN["jahr"]
+    o, ort = x["orte"][i], stadt_name(lang, i)
+    pfade = {l: stadt_pfad(l, i) for l in ("en", "es", "fr") if i in STEXTE[l]["orte"]}
+    pre, welt = "../" * tiefe_von(pfade[lang]), "../"
+    f = lambda k, **w: e_(x[k].format(ort=ort, j=j, **w))
+    spanne = lambda a, b: f"{a}–{b}"
+    # Dunkelheit
+    dunkel = tabelle(x["dK"], [[x["monate"][q["m"] - 1], q["aufgang"] or "–", q["untergang"] or "–",
+                                spanne(q["dunkelAb"], q["dunkelBis"]) if q["dunkelAb"] else f'<span class="leise">{x["nieDunkel"]}</span>',
+                                f'{q["mittag"]}°', f'{q["monatDunkel"]} h', f'{q["monatOhneMond"]} h'] for q in s["monate"]])
+    od = s["ohneDunkel"]
+    dunkel += f'<p>{f("ohneDunkel", a=datum(lang, od[0], False), b=datum(lang, od[1], False), n=od[2])}</p>' if od else ""
+    dunkel += f'<p>{f("zenit", a=datum(lang, s["zenit"][0], False), b=datum(lang, s["zenit"][1], False))}</p>' if len(s["zenit"]) == 2 else ""
+    # Planeten
+    pl = tabelle([x["dK"][0], *x["planeten"].values()], [[x["monate"][q["m"] - 1]] + [
+        f'{spanne(v["von"], v["bis"])}<small>{v["hoch"]}°</small>' if v else "–" for v in (q["planeten"][p] for p in x["planeten"])] for q in s["monate"]])
+    # Finsternisse
+    def zeit(p, tag):
+        z = p["z"] if p["d"] == tag else f'{p["z"]} ({datum(lang, p["d"], False, True)})'
+        return f'{z}<small>{e_(x["hoch"].format(h=p["h"]) if p["h"] >= 1 else x["unterH"])}</small>'
+
+    def finsternis(q, sonne):
+        art = f'{x["art"][q["art"]]}' + (f'<small>{x["prozent"].format(p=q["bedeckt"])}</small>' if sonne and q["art"] != "total" and q["max"]["h"] >= 1 else "")
+        if q.get("zentralVon") and q["art"] == "total":
+            art += f'<small>{x["sofiDauer"].format(a=q["zentralVon"]["z"], m=q["zentralSek"] // 60, s=q["zentralSek"] % 60)}</small>'
+        if q.get("totalVon"):
+            art += f'<small>{x["mofiDauer"].format(a=q["totalVon"]["z"], b=q["totalBis"]["z"])}</small>'
+        t = q["beginn"]["d"]
+        return [datum(lang, t), art, zeit(q["beginn"], t), zeit(q["max"], t), zeit(q["ende"], t)]
+    sofi = tabelle(x["fK"], [finsternis(q, True) for q in s["sofi"][:3]])
+    mofi = tabelle(x["fK"], [finsternis(q, False) for q in s["mofi"][:3]])
+    # Meteorstroeme
+    def strom(q):
+        n = f'{x["met"][q["name"]]}'
+        if "nacht" not in q:
+            return [n, datum(lang, q["max"]["d"], False), "–", "–", f'<span class="leise">{x["metHell"]}</span>', "–"]
+        b = str(dt.date.fromisoformat(q["nacht"]) + dt.timedelta(days=1))
+        nacht = e_(x["metNacht"].format(a=datum(lang, q["nacht"], False, True), b=datum(lang, b, False, True)))
+        if q["hoch"] < 3:
+            return [n, nacht, "–", "–", f'<span class="leise">{x["metNie"]}</span>', "–"]
+        return [n, nacht, q["um"], f'{q["hoch"]}°', x["metRate"].format(n=q["rate"]), x["mondDa" if q["mondDa"] else "mondWeg"].format(p=q["mondlicht"])]
+    met = tabelle(x["mK"], [strom(q) for q in s["meteore"]])
+    st = s["sterne"]
+    sterne = " ".join(f(k, s=und(lang, st[k])) for k in ("immer", "nie", "oben") if st[k])
+    hs, tx = TEXTE[lang]["hs"], TEXTE[lang]
+    breite = lambda v, a, b: f"{zahl(lang, abs(v), 2)}° {a if v >= 0 else b}"
+    u = lambda v: "UTC" + ("" if not v else f"{'+' if v > 0 else '−'}{abs(v) // 60}" + (f":{abs(v) % 60:02d}" if v % 60 else ""))
+    meth = f("meth", lat=breite(s["lat"], hs[0], hs[1]), lon=breite(s["lon"], hs[2], hs[3]), h=s["hoehe"], tz=s["tz"],
+             utc=" / ".join(dict.fromkeys(u(v) for v in s["utc"])))
+    andere = "".join(f'<li><a href="../{STEXTE[lang]["orte"][k]["slug"]}/">{e_(n)}</a></li>'
+                     for n, k in sorted((stadt_name(lang, k), k) for k in x["orte"] if k != i))
+    inhalt = f"""<p><a class="w-haupt" href="{welt}?ort={i}">{f("knopf")}</a></p>
+<h2>{f("ueberT")}</h2>{"".join(f"<p>{e_(p)}</p>" for p in o["p"])}
+<h2>{f("finT")}</h2><h3>{x["sofiT"]}</h3>{sofi}<p class="leise">{e_(x["sofiI"])}</p>
+<h3>{x["mofiT"]}</h3>{mofi}<p class="leise">{e_(x["mofiI"])}</p>
+<h2>{x["planT"]}</h2><p>{e_(x["planI"])}</p>{pl}
+<h2>{x["dunkelT"]}</h2><p>{e_(x["dunkelI"])}</p>{dunkel}
+<h2>{x["metT"]}</h2><p>{e_(x["metI"])}</p>{met}
+<h2>{x["sterneT"]}</h2><p>{sterne}</p>
+<h2>{x["andereT"]}</h2><ul class="w-staedte">{andere}<li><a href="{welt}">{e_(x["ueberall"])}</a></li></ul>
+<h2>{x["methT"]}</h2><p class="leise">{meth}</p>"""
+    return rahmen(lang, pfade, f("titel").replace("&amp;", "&"), x["h1"].format(ort=ort, j=j), x["intro"].format(ort=ort, j=j), inhalt,
+                  x["beschreibung"].format(ort=ort, j=j), aktiv="")
+
+
 def staedte_liste(lang):
-    return []
+    """[(Name, Pfad)] der Stadtseiten in dieser Sprache; die deutsche Weltseite verweist auf die englischen"""
+    l = lang if lang in STEXTE else "en"
+    return sorted((stadt_name(l, i), stadt_pfad(l, i)) for i in STEXTE[l]["orte"])
 
 
 def welt_dateien(ziel, klon):
     """alle Weltseiten nach ziel; klon liefert die Jahre der Bahntabellen"""
     jahre = sorted(int(p.stem[7:]) for p in (pathlib.Path(klon) / "himmel").glob("bahnen_*.json"))
+    vorher = m.ZIEL
     m.ZIEL = pathlib.Path(klon) / m.STANDARD          # kopfnav liest daraus die gebauten Jahre (Link „Planeten“)
     (ziel / "welt").mkdir(parents=True, exist_ok=True)
     for n in ("welt.js", "welt.css"):
         shutil.copy2(WELT / n, ziel / "welt" / n)
     for lang in SPRACHEN:
         m.schreibe_text(ziel / TEXTE[lang]["pfad"] / "index.html", weltseite(lang, jahre))
+    for lang, x in STEXTE.items():
+        for i in x["orte"]:
+            m.schreibe_text(ziel / stadt_pfad(lang, i) / "index.html", stadtseite(lang, i))
+    m.ZIEL = vorher
 
 
 if __name__ == "__main__":

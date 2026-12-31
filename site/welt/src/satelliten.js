@@ -93,7 +93,7 @@ function fein(s, ortG, B, a, b) {
     vorher = { hoch, l };
   }
   if (!best || !isFinite(mag) || p.length < 5) return null;
-  return { name: s.name, norad: s.norad, mag, spanne: s.spanne, alter: s.alter, beginn: p[0], max: best, ende: p[p.length - 1],
+  return { name: s.name, norad: s.norad, mag, spanne: s.spanne, epoche: s.epoche, beginn: p[0], max: best, ende: p[p.length - 1],
     schatten: danach && danach.hoch && !danach.l ? 'ein' : davor && davor.hoch && !davor.l ? 'aus' : null };
 }
 /** alle Satelliten der Nacht n; gibt zwischendurch die Bedienung frei */

@@ -1,0 +1,9458 @@
+{
+ "jahr": 2027,
+ "quelle": "JPL DE442, astronomy-engine, IMO",
+ "staedte": [
+  {
+   "id": "new-york",
+   "lat": 40.7143,
+   "lon": -74.006,
+   "hoehe": 10,
+   "tz": "America/New_York",
+   "land": "US",
+   "namen": {
+    "en": "New York",
+    "es": "Nueva York",
+    "fr": "New York"
+   },
+   "utc": [
+    -300,
+    -240
+   ],
+   "pol": 41,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "07:18",
+     "untergang": "16:53",
+     "dunkelAb": "18:30",
+     "dunkelBis": "05:41",
+     "dunkelStd": 11.2,
+     "taglaenge": 575,
+     "mittag": 28,
+     "monatDunkel": 345,
+     "monatOhneMond": 191,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:25",
+       "bis": "06:48",
+       "hoch": 24,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "20:55",
+       "bis": "06:48",
+       "hoch": 61,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "19:44",
+       "bis": "06:48",
+       "hoch": 63,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:23",
+       "bis": "22:30",
+       "hoch": 50,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "06:50",
+     "untergang": "17:31",
+     "dunkelAb": "19:03",
+     "dunkelBis": "05:17",
+     "dunkelStd": 10.2,
+     "taglaenge": 641,
+     "mittag": 37,
+     "monatDunkel": 287,
+     "monatOhneMond": 151,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:03",
+       "bis": "06:21",
+       "hoch": 16,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "18:12",
+       "bis": "06:21",
+       "hoch": 64,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "17:59",
+       "bis": "06:14",
+       "hoch": 65,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:59",
+       "bis": "20:41",
+       "hoch": 34,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "07:08",
+     "untergang": "19:03",
+     "dunkelAb": "20:34",
+     "dunkelBis": "05:35",
+     "dunkelStd": 9,
+     "taglaenge": 715,
+     "mittag": 47,
+     "monatDunkel": 278,
+     "monatOhneMond": 153,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:07",
+       "bis": "06:39",
+       "hoch": 10,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:30",
+       "bis": "05:41",
+       "hoch": 67,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:30",
+       "bis": "05:16",
+       "hoch": 66,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "19:30",
+       "bis": "20:07",
+       "hoch": 12,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "06:18",
+     "untergang": "19:35",
+     "dunkelAb": "21:14",
+     "dunkelBis": "04:38",
+     "dunkelStd": 7.4,
+     "taglaenge": 798,
+     "mittag": 59,
+     "monatDunkel": 221,
+     "monatOhneMond": 116,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:04",
+       "bis": "03:32",
+       "hoch": 66,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "20:04",
+       "bis": "03:10",
+       "hoch": 66,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "05:39",
+     "untergang": "20:06",
+     "dunkelAb": "21:59",
+     "dunkelBis": "03:45",
+     "dunkelStd": 5.8,
+     "taglaenge": 867,
+     "mittag": 68,
+     "monatDunkel": 178,
+     "monatOhneMond": 90,
+     "planeten": {
+      "MERKUR": {
+       "von": "20:37",
+       "bis": "21:09",
+       "hoch": 10,
+       "mag": -0.6
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "20:37",
+       "bis": "01:52",
+       "hoch": 59,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "20:37",
+       "bis": "01:17",
+       "hoch": 56,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "04:51",
+       "bis": "05:07",
+       "hoch": 8,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "05:24",
+     "untergang": "20:29",
+     "dunkelAb": "22:35",
+     "dunkelBis": "03:18",
+     "dunkelStd": 4.7,
+     "taglaenge": 905,
+     "mittag": 73,
+     "monatDunkel": 144,
+     "monatOhneMond": 65,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:02",
+       "bis": "00:21",
+       "hoch": 41,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "21:02",
+       "bis": "23:25",
+       "hoch": 32,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "02:57",
+       "bis": "04:51",
+       "hoch": 27,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "05:38",
+     "untergang": "20:26",
+     "dunkelAb": "22:25",
+     "dunkelBis": "03:39",
+     "dunkelStd": 5.2,
+     "taglaenge": 888,
+     "mittag": 71,
+     "monatDunkel": 165,
+     "monatOhneMond": 78,
+     "planeten": {
+      "MERKUR": {
+       "von": "04:46",
+       "bis": "05:06",
+       "hoch": 9,
+       "mag": 0.3
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "20:58",
+       "bis": "22:58",
+       "hoch": 27,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "20:58",
+       "bis": "21:42",
+       "hoch": 13,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "01:04",
+       "bis": "05:06",
+       "hoch": 48,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "06:06",
+     "untergang": "19:54",
+     "dunkelAb": "21:37",
+     "dunkelBis": "04:24",
+     "dunkelStd": 6.8,
+     "taglaenge": 828,
+     "mittag": 63,
+     "monatDunkel": 212,
+     "monatOhneMond": 105,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:23",
+       "bis": "21:36",
+       "hoch": 18,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:04",
+       "bis": "05:38",
+       "hoch": 58,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:37",
+     "untergang": "19:05",
+     "dunkelAb": "20:38",
+     "dunkelBis": "05:05",
+     "dunkelStd": 8.4,
+     "taglaenge": 749,
+     "mittag": 52,
+     "monatDunkel": 254,
+     "monatOhneMond": 126,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "19:33",
+       "bis": "20:22",
+       "hoch": 13,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "21:00",
+       "bis": "06:10",
+       "hoch": 57,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "07:07",
+     "untergang": "18:16",
+     "dunkelAb": "19:47",
+     "dunkelBis": "05:37",
+     "dunkelStd": 9.8,
+     "taglaenge": 669,
+     "mittag": 41,
+     "monatDunkel": 306,
+     "monatOhneMond": 162,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:44",
+       "bis": "19:22",
+       "hoch": 11,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "04:39",
+       "bis": "06:40",
+       "hoch": 28,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "18:57",
+       "bis": "06:40",
+       "hoch": 56,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "06:43",
+     "untergang": "16:38",
+     "dunkelAb": "18:13",
+     "dunkelBis": "05:09",
+     "dunkelStd": 10.9,
+     "taglaenge": 595,
+     "mittag": 31,
+     "monatDunkel": 328,
+     "monatOhneMond": 171,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:00",
+       "bis": "06:14",
+       "hoch": 7,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "17:07",
+       "bis": "17:23",
+       "hoch": 7,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "17:07",
+       "bis": "17:41",
+       "hoch": 10,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "02:04",
+       "bis": "06:14",
+       "hoch": 47,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "17:07",
+       "bis": "03:36",
+       "hoch": 55,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "07:13",
+     "untergang": "16:29",
+     "dunkelAb": "18:08",
+     "dunkelBis": "05:35",
+     "dunkelStd": 11.4,
+     "taglaenge": 557,
+     "mittag": 26,
+     "monatDunkel": 354,
+     "monatOhneMond": 190,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "17:00",
+       "bis": "18:12",
+       "hoch": 15,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "17:00",
+       "bis": "17:26",
+       "hoch": 9,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "00:24",
+       "bis": "06:43",
+       "hoch": 52,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "17:00",
+       "bis": "01:33",
+       "hoch": 55,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "09:18",
+      "h": 19
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "10:02",
+      "h": 24
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "10:48",
+      "h": 28
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 41,
+     "beginn": {
+      "d": "2029-01-14",
+      "z": "11:25",
+      "h": 27
+     },
+     "max": {
+      "d": "2029-01-14",
+      "z": "12:50",
+      "h": 27
+     },
+     "ende": {
+      "d": "2029-01-14",
+      "z": "14:11",
+      "h": 22
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 1,
+     "beginn": {
+      "d": "2033-03-30",
+      "z": "14:27",
+      "h": 49
+     },
+     "max": {
+      "d": "2033-03-30",
+      "z": "14:47",
+      "h": 46
+     },
+     "ende": {
+      "d": "2033-03-30",
+      "z": "15:08",
+      "h": 44
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-11",
+      "z": "22:44",
+      "h": 65
+     },
+     "max": {
+      "d": "2028-01-11",
+      "z": "23:13",
+      "h": 69
+     },
+     "ende": {
+      "d": "2028-01-11",
+      "z": "23:42",
+      "h": 71
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-25",
+      "z": "21:32",
+      "h": 10
+     },
+     "max": {
+      "d": "2029-06-25",
+      "z": "23:22",
+      "h": 21
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "01:12",
+      "h": 25
+     },
+     "totalVon": {
+      "d": "2029-06-25",
+      "z": "22:31",
+      "h": 17
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "00:13",
+      "h": 24
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "15:55",
+      "h": -5
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "17:42",
+      "h": 12
+     },
+     "ende": {
+      "d": "2029-12-20",
+      "z": "19:29",
+      "h": 31
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "17:14",
+      "h": 7
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "18:09",
+      "h": 17
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2033-10-08",
+      "z": "05:14",
+      "h": 19
+     },
+     "max": {
+      "d": "2033-10-08",
+      "z": "06:55",
+      "h": 1
+     },
+     "ende": {
+      "d": "2033-10-08",
+      "z": "08:37",
+      "h": -16
+     },
+     "totalVon": {
+      "d": "2033-10-08",
+      "z": "06:15",
+      "h": 8
+     },
+     "totalBis": {
+      "d": "2033-10-08",
+      "z": "07:35",
+      "h": -6
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-03",
+      "z": "22:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 65,
+     "um": "06:11",
+     "rate": 73,
+     "mondlicht": 12,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-22",
+      "z": "21:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 83,
+     "um": "05:02",
+     "rate": 18,
+     "mondlicht": 94,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "11:03"
+     },
+     "nacht": "2027-05-05",
+     "hoch": 23,
+     "um": "04:38",
+     "rate": 19,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "15:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 34,
+     "um": "03:01",
+     "rate": 14,
+     "mondlicht": 2,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "03:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": 65,
+     "um": "04:54",
+     "rate": 100,
+     "mondlicht": 86,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-21",
+      "z": "20:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 65,
+     "um": "05:17",
+     "rate": 18,
+     "mondlicht": 56,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "00:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 70,
+     "um": "05:39",
+     "rate": 14,
+     "mondlicht": 80,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "14:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 82,
+     "um": "01:54",
+     "rate": 149,
+     "mondlicht": 97,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Polaris"
+    ],
+    "nie": [
+     "Canopus",
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "oben": [
+     "Vega",
+     "Capella"
+    ]
+   }
+  },
+  {
+   "id": "london",
+   "lat": 51.5085,
+   "lon": -0.1257,
+   "hoehe": 25,
+   "tz": "Europe/London",
+   "land": "GB",
+   "namen": {
+    "en": "London",
+    "es": "Londres",
+    "fr": "Londres"
+   },
+   "utc": [
+    0,
+    60
+   ],
+   "pol": 52,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "08:00",
+     "untergang": "16:20",
+     "dunkelAb": "18:21",
+     "dunkelBis": "05:59",
+     "dunkelStd": 11.6,
+     "taglaenge": 501,
+     "mittag": 17,
+     "monatDunkel": 358,
+     "monatOhneMond": 201,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:12",
+       "bis": "07:20",
+       "hoch": 17,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "20:49",
+       "bis": "07:20",
+       "hoch": 50,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "19:33",
+       "bis": "07:20",
+       "hoch": 53,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "16:59",
+       "bis": "22:32",
+       "hoch": 40,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "07:15",
+     "untergang": "17:15",
+     "dunkelAb": "19:07",
+     "dunkelBis": "05:21",
+     "dunkelStd": 10.2,
+     "taglaenge": 600,
+     "mittag": 26,
+     "monatDunkel": 287,
+     "monatOhneMond": 152,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:57",
+       "bis": "06:39",
+       "hoch": 9,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "17:59",
+       "bis": "06:39",
+       "hoch": 53,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "17:50",
+       "bis": "06:39",
+       "hoch": 54,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:50",
+       "bis": "20:45",
+       "hoch": 30,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "06:15",
+     "untergang": "18:05",
+     "dunkelAb": "19:57",
+     "dunkelBis": "04:21",
+     "dunkelStd": 8.4,
+     "taglaenge": 709,
+     "mittag": 36,
+     "monatDunkel": 257,
+     "monatOhneMond": 146,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:38",
+       "bis": "05:10",
+       "hoch": 56,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "18:38",
+       "bis": "04:42",
+       "hoch": 55,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "18:38",
+       "bis": "19:13",
+       "hoch": 10,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "06:06",
+     "untergang": "19:57",
+     "dunkelAb": "22:06",
+     "dunkelBis": "03:54",
+     "dunkelStd": 5.8,
+     "taglaenge": 831,
+     "mittag": 48,
+     "monatDunkel": 172,
+     "monatOhneMond": 93,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:32",
+       "bis": "03:59",
+       "hoch": 55,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "20:32",
+       "bis": "03:37",
+       "hoch": 55,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "05:09",
+     "untergang": "20:46",
+     "dunkelAb": "23:50",
+     "dunkelBis": "02:03",
+     "dunkelStd": 2.2,
+     "taglaenge": 936,
+     "mittag": 57,
+     "monatDunkel": 57,
+     "monatOhneMond": 32,
+     "planeten": {
+      "MERKUR": {
+       "von": "21:27",
+       "bis": "21:50",
+       "hoch": 8,
+       "mag": -0.6
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "21:27",
+       "bis": "02:12",
+       "hoch": 46,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "21:27",
+       "bis": "01:42",
+       "hoch": 43,
+       "mag": -2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "04:43",
+     "untergang": "21:19",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 997,
+     "mittag": 62,
+     "monatDunkel": 0,
+     "monatOhneMond": 0,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "22:07",
+       "bis": "00:31",
+       "hoch": 27,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "22:07",
+       "bis": "23:49",
+       "hoch": 21,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "02:56",
+       "bis": "03:55",
+       "hoch": 14,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "05:01",
+     "untergang": "21:12",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 971,
+     "mittag": 60,
+     "monatDunkel": 21,
+     "monatOhneMond": 7,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:56",
+       "bis": "22:57",
+       "hoch": 14,
+       "mag": 1.2
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "01:02",
+       "bis": "04:17",
+       "hoch": 34,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "05:46",
+     "untergang": "20:24",
+     "dunkelAb": "22:46",
+     "dunkelBis": "03:24",
+     "dunkelStd": 4.6,
+     "taglaenge": 878,
+     "mittag": 53,
+     "monatDunkel": 145,
+     "monatOhneMond": 69,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:01",
+       "bis": "21:23",
+       "hoch": 8,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:02",
+       "bis": "05:10",
+       "hoch": 47,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:35",
+     "untergang": "19:16",
+     "dunkelAb": "21:12",
+     "dunkelBis": "04:40",
+     "dunkelStd": 7.5,
+     "taglaenge": 761,
+     "mittag": 41,
+     "monatDunkel": 225,
+     "monatOhneMond": 112,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": null,
+      "SATURN": {
+       "von": "20:59",
+       "bis": "06:03",
+       "hoch": 46,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "07:24",
+     "untergang": "18:08",
+     "dunkelAb": "19:59",
+     "dunkelBis": "05:34",
+     "dunkelStd": 9.6,
+     "taglaenge": 644,
+     "mittag": 30,
+     "monatDunkel": 299,
+     "monatOhneMond": 159,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": {
+       "von": "04:40",
+       "bis": "06:52",
+       "hoch": 25,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "18:57",
+       "bis": "06:52",
+       "hoch": 45,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "07:18",
+     "untergang": "16:11",
+     "dunkelAb": "18:08",
+     "dunkelBis": "05:22",
+     "dunkelStd": 11.2,
+     "taglaenge": 533,
+     "mittag": 20,
+     "monatDunkel": 337,
+     "monatOhneMond": 178,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": {
+       "von": "02:09",
+       "bis": "06:43",
+       "hoch": 40,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "16:48",
+       "bis": "03:46",
+       "hoch": 45,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "07:59",
+     "untergang": "15:51",
+     "dunkelAb": "17:55",
+     "dunkelBis": "05:56",
+     "dunkelStd": 12,
+     "taglaenge": 472,
+     "mittag": 15,
+     "monatDunkel": 371,
+     "monatOhneMond": 202,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "16:32",
+       "bis": "17:21",
+       "hoch": 10,
+       "mag": -4
+      },
+      "MARS": null,
+      "JUPITER": {
+       "von": "00:31",
+       "bis": "07:20",
+       "hoch": 41,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "16:32",
+       "bis": "01:41",
+       "hoch": 44,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": [
+    "2027-05-22",
+    "2027-07-20",
+    60
+   ],
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 42,
+     "beginn": {
+      "d": "2027-08-02",
+      "z": "09:04",
+      "h": 32
+     },
+     "max": {
+      "d": "2027-08-02",
+      "z": "10:00",
+      "h": 40
+     },
+     "ende": {
+      "d": "2027-08-02",
+      "z": "10:59",
+      "h": 48
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 57,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "15:36",
+      "h": 7
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "16:49",
+      "h": -2
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "17:55",
+      "h": -11
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 48,
+     "beginn": {
+      "d": "2030-06-01",
+      "z": "05:25",
+      "h": 4
+     },
+     "max": {
+      "d": "2030-06-01",
+      "z": "06:22",
+      "h": 12
+     },
+     "ende": {
+      "d": "2030-06-01",
+      "z": "07:22",
+      "h": 21
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 60,
+     "beginn": {
+      "d": "2036-08-21",
+      "z": "18:16",
+      "h": 17
+     },
+     "max": {
+      "d": "2036-08-21",
+      "z": "19:07",
+      "h": 9
+     },
+     "ende": {
+      "d": "2036-08-21",
+      "z": "19:56",
+      "h": 2
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "03:44",
+      "h": 39
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "04:13",
+      "h": 35
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "04:42",
+      "h": 30
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2028-12-31",
+      "z": "15:07",
+      "h": -5
+     },
+     "max": {
+      "d": "2028-12-31",
+      "z": "16:52",
+      "h": 7
+     },
+     "ende": {
+      "d": "2028-12-31",
+      "z": "18:37",
+      "h": 21
+     },
+     "totalVon": {
+      "d": "2028-12-31",
+      "z": "16:16",
+      "h": 2
+     },
+     "totalBis": {
+      "d": "2028-12-31",
+      "z": "17:28",
+      "h": 12
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-26",
+      "z": "02:32",
+      "h": 11
+     },
+     "max": {
+      "d": "2029-06-26",
+      "z": "04:22",
+      "h": 3
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "06:12",
+      "h": -10
+     },
+     "totalVon": {
+      "d": "2029-06-26",
+      "z": "03:31",
+      "h": 7
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "05:13",
+      "h": -3
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "20:55",
+      "h": 45
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "22:42",
+      "h": 58
+     },
+     "ende": {
+      "d": "2029-12-21",
+      "z": "00:29",
+      "h": 61
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "22:14",
+      "h": 55
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "23:09",
+      "h": 60
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "03:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 73,
+     "um": "06:42",
+     "rate": 77,
+     "mondlicht": 13,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "02:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 71,
+     "um": "04:21",
+     "rate": 17,
+     "mondlicht": 95,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "16:03"
+     },
+     "nacht": "2027-05-06",
+     "hoch": 11,
+     "um": "03:48",
+     "rate": 10,
+     "mondlicht": 1,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "20:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 23,
+     "um": "03:11",
+     "rate": 10,
+     "mondlicht": 3,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "08:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": 66,
+     "um": "04:11",
+     "rate": 101,
+     "mondlicht": 84,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "01:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 54,
+     "um": "05:23",
+     "rate": 16,
+     "mondlicht": 58,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "05:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 60,
+     "um": "06:02",
+     "rate": 13,
+     "mondlicht": 82,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "19:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 71,
+     "um": "02:00",
+     "rate": 142,
+     "mondlicht": 98,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Capella",
+     "Polaris"
+    ],
+    "nie": [
+     "Canopus",
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "oben": [
+     "Capella"
+    ]
+   }
+  },
+  {
+   "id": "tokio",
+   "lat": 35.6895,
+   "lon": 139.6917,
+   "hoehe": 44,
+   "tz": "Asia/Tokyo",
+   "land": "JP",
+   "namen": {
+    "en": "Tokyo",
+    "es": "Tokio",
+    "fr": "Tokyo"
+   },
+   "utc": [
+    540,
+    540
+   ],
+   "pol": 36,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "06:51",
+     "untergang": "16:51",
+     "dunkelAb": "18:20",
+     "dunkelBis": "05:21",
+     "dunkelStd": 11,
+     "taglaenge": 600,
+     "mittag": 33,
+     "monatDunkel": 340,
+     "monatOhneMond": 186,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:56",
+       "bis": "06:23",
+       "hoch": 28,
+       "mag": -4.4
+      },
+      "MARS": {
+       "von": "20:48",
+       "bis": "06:23",
+       "hoch": 66,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "19:38",
+       "bis": "06:23",
+       "hoch": 68,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:18",
+       "bis": "22:19",
+       "hoch": 55,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "06:29",
+     "untergang": "17:22",
+     "dunkelAb": "18:48",
+     "dunkelBis": "05:02",
+     "dunkelStd": 10.2,
+     "taglaenge": 653,
+     "mittag": 42,
+     "monatDunkel": 287,
+     "monatOhneMond": 151,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:32",
+       "bis": "06:02",
+       "hoch": 19,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "18:07",
+       "bis": "06:02",
+       "hoch": 69,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "17:48",
+       "bis": "05:55",
+       "hoch": 70,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:48",
+       "bis": "20:29",
+       "hoch": 37,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "05:53",
+     "untergang": "17:48",
+     "dunkelAb": "19:13",
+     "dunkelBis": "04:27",
+     "dunkelStd": 9.2,
+     "taglaenge": 715,
+     "mittag": 52,
+     "monatDunkel": 285,
+     "monatOhneMond": 155,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:12",
+       "bis": "05:26",
+       "hoch": 8,
+       "mag": 0.3
+      },
+      "VENUS": {
+       "von": "04:41",
+       "bis": "05:26",
+       "hoch": 13,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "18:14",
+       "bis": "04:21",
+       "hoch": 72,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "18:14",
+       "bis": "03:55",
+       "hoch": 71,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "18:14",
+       "bis": "18:54",
+       "hoch": 13,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "05:10",
+     "untergang": "18:14",
+     "dunkelAb": "19:44",
+     "dunkelBis": "03:38",
+     "dunkelStd": 7.9,
+     "taglaenge": 784,
+     "mittag": 64,
+     "monatDunkel": 236,
+     "monatOhneMond": 123,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:24",
+       "bis": "04:42",
+       "hoch": 9,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:40",
+       "bis": "02:12",
+       "hoch": 71,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "18:40",
+       "bis": "01:50",
+       "hoch": 71,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "04:37",
+     "untergang": "18:39",
+     "dunkelAb": "20:19",
+     "dunkelBis": "02:56",
+     "dunkelStd": 6.6,
+     "taglaenge": 842,
+     "mittag": 73,
+     "monatDunkel": 205,
+     "monatOhneMond": 103,
+     "planeten": {
+      "MERKUR": {
+       "von": "19:07",
+       "bis": "19:38",
+       "hoch": 11,
+       "mag": -0.7
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:07",
+       "bis": "00:33",
+       "hoch": 65,
+       "mag": 0.5
+      },
+      "JUPITER": {
+       "von": "19:07",
+       "bis": "23:56",
+       "hoch": 62,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "03:40",
+       "bis": "04:08",
+       "hoch": 11,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "04:25",
+     "untergang": "18:58",
+     "dunkelAb": "20:47",
+     "dunkelBis": "02:36",
+     "dunkelStd": 5.8,
+     "taglaenge": 874,
+     "mittag": 78,
+     "monatDunkel": 176,
+     "monatOhneMond": 81,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "19:29",
+       "bis": "23:05",
+       "hoch": 47,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "19:29",
+       "bis": "22:06",
+       "hoch": 37,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "01:47",
+       "bis": "03:55",
+       "hoch": 31,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "04:36",
+     "untergang": "18:58",
+     "dunkelAb": "20:42",
+     "dunkelBis": "02:52",
+     "dunkelStd": 6.2,
+     "taglaenge": 861,
+     "mittag": 76,
+     "monatDunkel": 193,
+     "monatOhneMond": 91,
+     "planeten": {
+      "MERKUR": {
+       "von": "03:42",
+       "bis": "04:08",
+       "hoch": 10,
+       "mag": 0.4
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:27",
+       "bis": "21:46",
+       "hoch": 32,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "19:27",
+       "bis": "20:23",
+       "hoch": 16,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "23:54",
+       "bis": "04:08",
+       "hoch": 54,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "05:00",
+     "untergang": "18:32",
+     "dunkelAb": "20:05",
+     "dunkelBis": "03:27",
+     "dunkelStd": 7.4,
+     "taglaenge": 812,
+     "mittag": 68,
+     "monatDunkel": 230,
+     "monatOhneMond": 113,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:59",
+       "bis": "20:29",
+       "hoch": 22,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "21:55",
+       "bis": "04:33",
+       "hoch": 63,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "05:23",
+     "untergang": "17:49",
+     "dunkelAb": "19:16",
+     "dunkelBis": "03:58",
+     "dunkelStd": 8.7,
+     "taglaenge": 746,
+     "mittag": 57,
+     "monatDunkel": 262,
+     "monatOhneMond": 130,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:15",
+       "bis": "19:20",
+       "hoch": 17,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "19:50",
+       "bis": "04:58",
+       "hoch": 62,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "05:47",
+     "untergang": "17:07",
+     "dunkelAb": "18:31",
+     "dunkelBis": "04:23",
+     "dunkelStd": 9.9,
+     "taglaenge": 680,
+     "mittag": 46,
+     "monatDunkel": 306,
+     "monatOhneMond": 161,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "17:32",
+       "bis": "18:24",
+       "hoch": 14,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "03:27",
+       "bis": "05:22",
+       "hoch": 28,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "17:47",
+       "bis": "05:22",
+       "hoch": 61,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "06:16",
+     "untergang": "16:35",
+     "dunkelAb": "18:03",
+     "dunkelBis": "04:49",
+     "dunkelStd": 10.8,
+     "taglaenge": 618,
+     "mittag": 36,
+     "monatDunkel": 323,
+     "monatOhneMond": 168,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:33",
+       "bis": "05:50",
+       "hoch": 8,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "17:02",
+       "bis": "17:26",
+       "hoch": 9,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "17:02",
+       "bis": "17:46",
+       "hoch": 12,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "01:51",
+       "bis": "05:50",
+       "hoch": 50,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "17:02",
+       "bis": "03:22",
+       "hoch": 60,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "06:43",
+     "untergang": "16:29",
+     "dunkelAb": "18:00",
+     "dunkelBis": "05:12",
+     "dunkelStd": 11.2,
+     "taglaenge": 586,
+     "mittag": 31,
+     "monatDunkel": 346,
+     "monatOhneMond": 186,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "16:57",
+       "bis": "18:14",
+       "hoch": 17,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "16:57",
+       "bis": "17:29",
+       "hoch": 10,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "00:11",
+       "bis": "06:15",
+       "hoch": 57,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "16:57",
+       "bis": "01:19",
+       "hoch": 60,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 72,
+     "beginn": {
+      "d": "2030-06-01",
+      "z": "15:53",
+      "h": 34
+     },
+     "max": {
+      "d": "2030-06-01",
+      "z": "17:08",
+      "h": 19
+     },
+     "ende": {
+      "d": "2030-06-01",
+      "z": "18:13",
+      "h": 6
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 40,
+     "beginn": {
+      "d": "2032-11-03",
+      "z": "14:21",
+      "h": 24
+     },
+     "max": {
+      "d": "2032-11-03",
+      "z": "15:35",
+      "h": 12
+     },
+     "ende": {
+      "d": "2032-11-03",
+      "z": "16:41",
+      "h": 0
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 99,
+     "beginn": {
+      "d": "2035-09-02",
+      "z": "08:45",
+      "h": 41
+     },
+     "max": {
+      "d": "2035-09-02",
+      "z": "10:08",
+      "h": 55
+     },
+     "ende": {
+      "d": "2035-09-02",
+      "z": "11:37",
+      "h": 62
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 33,
+     "beginn": {
+      "d": "2028-07-07",
+      "z": "02:08",
+      "h": 21
+     },
+     "max": {
+      "d": "2028-07-07",
+      "z": "03:20",
+      "h": 12
+     },
+     "ende": {
+      "d": "2028-07-07",
+      "z": "04:31",
+      "h": 1
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-01-01",
+      "z": "00:07",
+      "h": 76
+     },
+     "max": {
+      "d": "2029-01-01",
+      "z": "01:52",
+      "h": 59
+     },
+     "ende": {
+      "d": "2029-01-01",
+      "z": "03:37",
+      "h": 39
+     },
+     "totalVon": {
+      "d": "2029-01-01",
+      "z": "01:16",
+      "h": 66
+     },
+     "totalBis": {
+      "d": "2029-01-01",
+      "z": "02:28",
+      "h": 52
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-21",
+      "z": "05:55",
+      "h": 9
+     },
+     "max": {
+      "d": "2029-12-21",
+      "z": "07:42",
+      "h": -9
+     },
+     "ende": {
+      "d": "2029-12-21",
+      "z": "09:29",
+      "h": -24
+     },
+     "totalVon": {
+      "d": "2029-12-21",
+      "z": "07:14",
+      "h": -5
+     },
+     "totalBis": {
+      "d": "2029-12-21",
+      "z": "08:09",
+      "h": -13
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 47,
+     "beginn": {
+      "d": "2030-06-16",
+      "z": "02:21",
+      "h": 19
+     },
+     "max": {
+      "d": "2030-06-16",
+      "z": "03:33",
+      "h": 9
+     },
+     "ende": {
+      "d": "2030-06-16",
+      "z": "04:46",
+      "h": -2
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "12:22"
+     },
+     "nacht": "2027-01-04",
+     "hoch": 62,
+     "um": "05:51",
+     "rate": 71,
+     "mondlicht": 9,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "10:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 88,
+     "um": "03:48",
+     "rate": 18,
+     "mondlicht": 97,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-07",
+      "z": "00:03"
+     },
+     "nacht": "2027-05-06",
+     "hoch": 28,
+     "um": "03:38",
+     "rate": 23,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-08-01",
+      "z": "04:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 39,
+     "um": "01:49",
+     "rate": 16,
+     "mondlicht": 5,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "16:57"
+     },
+     "nacht": "2027-08-13",
+     "hoch": 63,
+     "um": "03:59",
+     "rate": 98,
+     "mondlicht": 88,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "09:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 70,
+     "um": "04:05",
+     "rate": 19,
+     "mondlicht": 63,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "14:38"
+     },
+     "nacht": "2027-11-18",
+     "hoch": 74,
+     "um": "05:21",
+     "rate": 14,
+     "mondlicht": 77,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-15",
+      "z": "04:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 87,
+     "um": "01:39",
+     "rate": 150,
+     "mondlicht": 99,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Polaris"
+    ],
+    "nie": [
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "oben": [
+     "Vega"
+    ]
+   }
+  },
+  {
+   "id": "sydney",
+   "lat": -33.8678,
+   "lon": 151.2073,
+   "hoehe": 58,
+   "tz": "Australia/Sydney",
+   "land": "AU",
+   "namen": {
+    "en": "Sydney",
+    "es": "Sídney",
+    "fr": "Sydney"
+   },
+   "utc": [
+    660,
+    600
+   ],
+   "pol": 34,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "05:59",
+     "untergang": "20:09",
+     "dunkelAb": "21:49",
+     "dunkelBis": "04:20",
+     "dunkelStd": 6.5,
+     "taglaenge": 850,
+     "mittag": 77,
+     "monatDunkel": 204,
+     "monatOhneMond": 106,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:20",
+       "bis": "05:32",
+       "hoch": 32,
+       "mag": -4.4
+      },
+      "MARS": {
+       "von": "23:05",
+       "bis": "05:32",
+       "hoch": 45,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "22:12",
+       "bis": "05:32",
+       "hoch": 42,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "20:37",
+       "bis": "23:25",
+       "hoch": 38,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "06:30",
+     "untergang": "19:48",
+     "dunkelAb": "21:18",
+     "dunkelBis": "05:01",
+     "dunkelStd": 7.7,
+     "taglaenge": 798,
+     "mittag": 69,
+     "monatDunkel": 216,
+     "monatOhneMond": 110,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:40",
+       "bis": "06:05",
+       "hoch": 34,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "20:45",
+       "bis": "06:05",
+       "hoch": 41,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "20:14",
+       "bis": "05:41",
+       "hoch": 41,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "20:14",
+       "bis": "21:30",
+       "hoch": 20,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "06:54",
+     "untergang": "19:14",
+     "dunkelAb": "20:38",
+     "dunkelBis": "05:31",
+     "dunkelStd": 8.9,
+     "taglaenge": 740,
+     "mittag": 58,
+     "monatDunkel": 276,
+     "monatOhneMond": 138,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:11",
+       "bis": "06:30",
+       "hoch": 21,
+       "mag": 0.3
+      },
+      "VENUS": {
+       "von": "04:23",
+       "bis": "06:30",
+       "hoch": 31,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:39",
+       "bis": "03:53",
+       "hoch": 39,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:39",
+       "bis": "03:36",
+       "hoch": 40,
+       "mag": -2.4
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "06:17",
+     "untergang": "17:33",
+     "dunkelAb": "18:56",
+     "dunkelBis": "04:55",
+     "dunkelStd": 10,
+     "taglaenge": 676,
+     "mittag": 46,
+     "monatDunkel": 299,
+     "monatOhneMond": 148,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:40",
+       "bis": "05:53",
+       "hoch": 8,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "04:18",
+       "bis": "05:53",
+       "hoch": 24,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "17:58",
+       "bis": "00:50",
+       "hoch": 39,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "17:58",
+       "bis": "00:28",
+       "hoch": 39,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "06:40",
+     "untergang": "17:03",
+     "dunkelAb": "18:29",
+     "dunkelBis": "05:14",
+     "dunkelStd": 10.7,
+     "taglaenge": 623,
+     "mittag": 37,
+     "monatDunkel": 333,
+     "monatOhneMond": 165,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:13",
+       "bis": "06:14",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "17:29",
+       "bis": "23:34",
+       "hoch": 43,
+       "mag": 0.5
+      },
+      "JUPITER": {
+       "von": "17:29",
+       "bis": "22:37",
+       "hoch": 40,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "04:30",
+       "bis": "06:14",
+       "hoch": 25,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "06:58",
+     "untergang": "16:53",
+     "dunkelAb": "18:22",
+     "dunkelBis": "05:29",
+     "dunkelStd": 11.1,
+     "taglaenge": 595,
+     "mittag": 33,
+     "monatDunkel": 333,
+     "monatOhneMond": 161,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:16",
+       "bis": "06:31",
+       "hoch": 8,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "17:21",
+       "bis": "22:40",
+       "hoch": 49,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "17:21",
+       "bis": "20:55",
+       "hoch": 38,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "02:43",
+       "bis": "06:31",
+       "hoch": 44,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "06:58",
+     "untergang": "17:04",
+     "dunkelAb": "18:32",
+     "dunkelBis": "05:30",
+     "dunkelStd": 11,
+     "taglaenge": 606,
+     "mittag": 35,
+     "monatDunkel": 339,
+     "monatOhneMond": 169,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:58",
+       "bis": "06:31",
+       "hoch": 11,
+       "mag": 0.4
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "17:31",
+       "bis": "21:59",
+       "hoch": 52,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "17:31",
+       "bis": "19:23",
+       "hoch": 25,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "00:54",
+       "bis": "06:31",
+       "hoch": 48,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "06:35",
+     "untergang": "17:25",
+     "dunkelAb": "18:50",
+     "dunkelBis": "05:10",
+     "dunkelStd": 10.3,
+     "taglaenge": 650,
+     "mittag": 42,
+     "monatDunkel": 319,
+     "monatOhneMond": 160,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "17:51",
+       "bis": "21:25",
+       "hoch": 48,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "22:55",
+       "bis": "06:08",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "05:55",
+     "untergang": "17:46",
+     "dunkelAb": "19:09",
+     "dunkelBis": "04:31",
+     "dunkelStd": 9.4,
+     "taglaenge": 711,
+     "mittag": 53,
+     "monatDunkel": 280,
+     "monatOhneMond": 136,
+     "planeten": {
+      "MERKUR": {
+       "von": "18:11",
+       "bis": "19:16",
+       "hoch": 18,
+       "mag": 0
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "18:11",
+       "bis": "21:00",
+       "hoch": 40,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "20:47",
+       "bis": "05:29",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "06:15",
+     "untergang": "19:08",
+     "dunkelAb": "20:35",
+     "dunkelBis": "04:47",
+     "dunkelStd": 8.2,
+     "taglaenge": 773,
+     "mittag": 65,
+     "monatDunkel": 253,
+     "monatOhneMond": 126,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "19:34",
+       "bis": "20:01",
+       "hoch": 11,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:34",
+       "bis": "21:42",
+       "hoch": 31,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "05:14",
+       "bis": "05:48",
+       "hoch": 12,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "19:39",
+       "bis": "05:48",
+       "hoch": 49,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "05:44",
+     "untergang": "19:36",
+     "dunkelAb": "21:12",
+     "dunkelBis": "04:07",
+     "dunkelStd": 6.9,
+     "taglaenge": 832,
+     "mittag": 75,
+     "monatDunkel": 208,
+     "monatOhneMond": 101,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:03",
+       "bis": "21:05",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "20:03",
+       "bis": "21:27",
+       "hoch": 21,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "03:27",
+       "bis": "05:16",
+       "hoch": 27,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "20:03",
+       "bis": "04:03",
+       "hoch": 50,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "05:38",
+     "untergang": "20:02",
+     "dunkelAb": "21:46",
+     "dunkelBis": "03:55",
+     "dunkelStd": 6.1,
+     "taglaenge": 863,
+     "mittag": 79,
+     "monatDunkel": 192,
+     "monatOhneMond": 99,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:31",
+       "bis": "21:47",
+       "hoch": 20,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "20:31",
+       "bis": "21:07",
+       "hoch": 12,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "01:38",
+       "bis": "05:09",
+       "hoch": 44,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "20:31",
+       "bis": "02:01",
+       "hoch": 50,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2028-07-22",
+      "z": "12:41",
+      "h": 35
+     },
+     "max": {
+      "d": "2028-07-22",
+      "z": "14:01",
+      "h": 29
+     },
+     "ende": {
+      "d": "2028-07-22",
+      "z": "15:15",
+      "h": 19
+     },
+     "zentralVon": {
+      "d": "2028-07-22",
+      "z": "13:59",
+      "h": 29
+     },
+     "zentralSek": 232
+    },
+    {
+     "art": "partial",
+     "bedeckt": 79,
+     "beginn": {
+      "d": "2030-11-25",
+      "z": "18:25",
+      "h": 15
+     },
+     "max": {
+      "d": "2030-11-25",
+      "z": "19:19",
+      "h": 4
+     },
+     "ende": {
+      "d": "2030-11-25",
+      "z": "20:09",
+      "h": -4
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 62,
+     "beginn": {
+      "d": "2035-03-10",
+      "z": "07:21",
+      "h": 6
+     },
+     "max": {
+      "d": "2035-03-10",
+      "z": "08:25",
+      "h": 19
+     },
+     "ende": {
+      "d": "2035-03-10",
+      "z": "09:37",
+      "h": 33
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 1,
+     "beginn": {
+      "d": "2036-02-27",
+      "z": "16:33",
+      "h": 37
+     },
+     "max": {
+      "d": "2036-02-27",
+      "z": "16:57",
+      "h": 32
+     },
+     "ende": {
+      "d": "2036-02-27",
+      "z": "17:20",
+      "h": 27
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 33,
+     "beginn": {
+      "d": "2028-07-07",
+      "z": "03:08",
+      "h": 47
+     },
+     "max": {
+      "d": "2028-07-07",
+      "z": "04:20",
+      "h": 32
+     },
+     "ende": {
+      "d": "2028-07-07",
+      "z": "05:31",
+      "h": 18
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-01-01",
+      "z": "02:07",
+      "h": 29
+     },
+     "max": {
+      "d": "2029-01-01",
+      "z": "03:52",
+      "h": 19
+     },
+     "ende": {
+      "d": "2029-01-01",
+      "z": "05:37",
+      "h": 3
+     },
+     "totalVon": {
+      "d": "2029-01-01",
+      "z": "03:16",
+      "h": 23
+     },
+     "totalBis": {
+      "d": "2029-01-01",
+      "z": "04:28",
+      "h": 14
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 47,
+     "beginn": {
+      "d": "2030-06-16",
+      "z": "03:21",
+      "h": 43
+     },
+     "max": {
+      "d": "2030-06-16",
+      "z": "04:33",
+      "h": 28
+     },
+     "ende": {
+      "d": "2030-06-16",
+      "z": "05:46",
+      "h": 14
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2032-04-25",
+      "z": "23:28",
+      "h": 69
+     },
+     "max": {
+      "d": "2032-04-26",
+      "z": "01:13",
+      "h": 62
+     },
+     "ende": {
+      "d": "2032-04-26",
+      "z": "02:59",
+      "h": 44
+     },
+     "totalVon": {
+      "d": "2032-04-26",
+      "z": "00:40",
+      "h": 67
+     },
+     "totalBis": {
+      "d": "2032-04-26",
+      "z": "01:47",
+      "h": 57
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "14:22"
+     },
+     "nacht": "2027-01-04",
+     "hoch": -13,
+     "um": "04:44",
+     "rate": 0,
+     "mondlicht": 9,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "11:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 22,
+     "um": "03:59",
+     "rate": 7,
+     "mondlicht": 97,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-07",
+      "z": "01:03"
+     },
+     "nacht": "2027-05-06",
+     "hoch": 47,
+     "um": "05:36",
+     "rate": 37,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-08-01",
+      "z": "05:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 72,
+     "um": "02:06",
+     "rate": 24,
+     "mondlicht": 5,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "17:57"
+     },
+     "nacht": "2027-08-13",
+     "hoch": -2,
+     "um": "05:39",
+     "rate": 0,
+     "mondlicht": 88,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "11:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 40,
+     "um": "05:09",
+     "rate": 13,
+     "mondlicht": 63,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "16:38"
+     },
+     "nacht": "2027-11-18",
+     "hoch": 24,
+     "um": "04:40",
+     "rate": 6,
+     "mondlicht": 77,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-15",
+      "z": "06:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 23,
+     "um": "02:56",
+     "rate": 59,
+     "mondlicht": 99,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "nie": [
+     "Polaris"
+    ],
+    "oben": [
+     "Fomalhaut"
+    ]
+   }
+  },
+  {
+   "id": "kapstadt",
+   "lat": -33.9258,
+   "lon": 18.4232,
+   "hoehe": 25,
+   "tz": "Africa/Johannesburg",
+   "land": "ZA",
+   "namen": {
+    "en": "Cape Town",
+    "es": "Ciudad del Cabo",
+    "fr": "Le Cap"
+   },
+   "utc": [
+    120,
+    120
+   ],
+   "pol": 34,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "05:51",
+     "untergang": "20:00",
+     "dunkelAb": "21:40",
+     "dunkelBis": "04:12",
+     "dunkelStd": 6.5,
+     "taglaenge": 850,
+     "mittag": 77,
+     "monatDunkel": 204,
+     "monatOhneMond": 106,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:11",
+       "bis": "05:23",
+       "hoch": 32,
+       "mag": -4.4
+      },
+      "MARS": {
+       "von": "22:55",
+       "bis": "05:23",
+       "hoch": 45,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "22:02",
+       "bis": "05:23",
+       "hoch": 42,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "20:29",
+       "bis": "23:15",
+       "hoch": 38,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "06:21",
+     "untergang": "19:39",
+     "dunkelAb": "21:09",
+     "dunkelBis": "04:52",
+     "dunkelStd": 7.7,
+     "taglaenge": 798,
+     "mittag": 69,
+     "monatDunkel": 216,
+     "monatOhneMond": 110,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:31",
+       "bis": "05:56",
+       "hoch": 34,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "20:35",
+       "bis": "05:56",
+       "hoch": 41,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "20:05",
+       "bis": "05:31",
+       "hoch": 41,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "20:05",
+       "bis": "21:20",
+       "hoch": 20,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "06:45",
+     "untergang": "19:05",
+     "dunkelAb": "20:29",
+     "dunkelBis": "05:22",
+     "dunkelStd": 8.9,
+     "taglaenge": 739,
+     "mittag": 58,
+     "monatDunkel": 277,
+     "monatOhneMond": 139,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:02",
+       "bis": "06:21",
+       "hoch": 21,
+       "mag": 0.2
+      },
+      "VENUS": {
+       "von": "04:15",
+       "bis": "06:21",
+       "hoch": 31,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:30",
+       "bis": "03:42",
+       "hoch": 38,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:30",
+       "bis": "03:25",
+       "hoch": 40,
+       "mag": -2.4
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "07:09",
+     "untergang": "18:24",
+     "dunkelAb": "19:47",
+     "dunkelBis": "05:46",
+     "dunkelStd": 10,
+     "taglaenge": 675,
+     "mittag": 46,
+     "monatDunkel": 300,
+     "monatOhneMond": 149,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:33",
+       "bis": "06:44",
+       "hoch": 7,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "05:10",
+       "bis": "06:44",
+       "hoch": 24,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:49",
+       "bis": "01:40",
+       "hoch": 39,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "18:49",
+       "bis": "01:17",
+       "hoch": 39,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "07:31",
+     "untergang": "17:54",
+     "dunkelAb": "19:20",
+     "dunkelBis": "06:05",
+     "dunkelStd": 10.8,
+     "taglaenge": 622,
+     "mittag": 37,
+     "monatDunkel": 333,
+     "monatOhneMond": 166,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:05",
+       "bis": "07:05",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:20",
+       "bis": "00:25",
+       "hoch": 43,
+       "mag": 0.5
+      },
+      "JUPITER": {
+       "von": "18:20",
+       "bis": "23:27",
+       "hoch": 40,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "05:20",
+       "bis": "07:05",
+       "hoch": 26,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "07:50",
+     "untergang": "17:44",
+     "dunkelAb": "19:13",
+     "dunkelBis": "06:20",
+     "dunkelStd": 11.1,
+     "taglaenge": 594,
+     "mittag": 33,
+     "monatDunkel": 333,
+     "monatOhneMond": 162,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "07:08",
+       "bis": "07:22",
+       "hoch": 8,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:12",
+       "bis": "23:30",
+       "hoch": 49,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "18:12",
+       "bis": "21:45",
+       "hoch": 38,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "03:33",
+       "bis": "07:22",
+       "hoch": 44,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "07:49",
+     "untergang": "17:55",
+     "dunkelAb": "19:23",
+     "dunkelBis": "06:21",
+     "dunkelStd": 11,
+     "taglaenge": 606,
+     "mittag": 35,
+     "monatDunkel": 339,
+     "monatOhneMond": 170,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:50",
+       "bis": "07:22",
+       "hoch": 11,
+       "mag": 0.4
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "18:23",
+       "bis": "22:50",
+       "hoch": 52,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "18:23",
+       "bis": "20:13",
+       "hoch": 25,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "01:44",
+       "bis": "07:22",
+       "hoch": 48,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "07:26",
+     "untergang": "18:16",
+     "dunkelAb": "19:41",
+     "dunkelBis": "06:00",
+     "dunkelStd": 10.3,
+     "taglaenge": 651,
+     "mittag": 42,
+     "monatDunkel": 319,
+     "monatOhneMond": 160,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:42",
+       "bis": "22:16",
+       "hoch": 48,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:44",
+       "bis": "06:59",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:46",
+     "untergang": "18:38",
+     "dunkelAb": "20:01",
+     "dunkelBis": "05:22",
+     "dunkelStd": 9.4,
+     "taglaenge": 712,
+     "mittag": 53,
+     "monatDunkel": 280,
+     "monatOhneMond": 135,
+     "planeten": {
+      "MERKUR": {
+       "von": "19:03",
+       "bis": "20:08",
+       "hoch": 19,
+       "mag": 0
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:03",
+       "bis": "21:51",
+       "hoch": 40,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "21:37",
+       "bis": "06:20",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "06:05",
+     "untergang": "19:00",
+     "dunkelAb": "20:26",
+     "dunkelBis": "04:37",
+     "dunkelStd": 8.2,
+     "taglaenge": 774,
+     "mittag": 65,
+     "monatDunkel": 252,
+     "monatOhneMond": 125,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "19:25",
+       "bis": "19:53",
+       "hoch": 11,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:25",
+       "bis": "21:33",
+       "hoch": 31,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "05:04",
+       "bis": "05:39",
+       "hoch": 12,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "19:29",
+       "bis": "05:39",
+       "hoch": 49,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "05:35",
+     "untergang": "19:27",
+     "dunkelAb": "21:04",
+     "dunkelBis": "03:58",
+     "dunkelStd": 6.9,
+     "taglaenge": 833,
+     "mittag": 75,
+     "monatDunkel": 207,
+     "monatOhneMond": 100,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "19:55",
+       "bis": "20:57",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:55",
+       "bis": "21:18",
+       "hoch": 21,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "03:16",
+       "bis": "05:07",
+       "hoch": 27,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "19:55",
+       "bis": "03:52",
+       "hoch": 50,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "05:29",
+     "untergang": "19:53",
+     "dunkelAb": "21:37",
+     "dunkelBis": "03:45",
+     "dunkelStd": 6.1,
+     "taglaenge": 864,
+     "mittag": 79,
+     "monatDunkel": 192,
+     "monatOhneMond": 99,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:22",
+       "bis": "21:38",
+       "hoch": 20,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "20:22",
+       "bis": "20:58",
+       "hoch": 12,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "01:28",
+       "bis": "05:01",
+       "hoch": 44,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "20:22",
+       "bis": "01:50",
+       "hoch": 50,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 2,
+     "beginn": {
+      "d": "2027-02-06",
+      "z": "18:32",
+      "h": 14
+     },
+     "max": {
+      "d": "2027-02-06",
+      "z": "18:58",
+      "h": 9
+     },
+     "ende": {
+      "d": "2027-02-06",
+      "z": "19:23",
+      "h": 4
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 72,
+     "beginn": {
+      "d": "2030-11-25",
+      "z": "06:39",
+      "h": 13
+     },
+     "max": {
+      "d": "2030-11-25",
+      "z": "07:34",
+      "h": 24
+     },
+     "ende": {
+      "d": "2030-11-25",
+      "z": "08:35",
+      "h": 36
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 36,
+     "beginn": {
+      "d": "2031-05-21",
+      "z": "06:31",
+      "h": -13
+     },
+     "max": {
+      "d": "2031-05-21",
+      "z": "07:27",
+      "h": -2
+     },
+     "ende": {
+      "d": "2031-05-21",
+      "z": "08:30",
+      "h": 9
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 63,
+     "beginn": {
+      "d": "2032-05-09",
+      "z": "15:05",
+      "h": 28
+     },
+     "max": {
+      "d": "2032-05-09",
+      "z": "16:26",
+      "h": 16
+     },
+     "ende": {
+      "d": "2032-05-09",
+      "z": "17:36",
+      "h": 4
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "05:44",
+      "h": 0
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "06:13",
+      "h": -5
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "06:42",
+      "h": -10
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 33,
+     "beginn": {
+      "d": "2028-07-06",
+      "z": "19:08",
+      "h": 16
+     },
+     "max": {
+      "d": "2028-07-06",
+      "z": "20:20",
+      "h": 30
+     },
+     "ende": {
+      "d": "2028-07-06",
+      "z": "21:31",
+      "h": 44
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2028-12-31",
+      "z": "17:07",
+      "h": -33
+     },
+     "max": {
+      "d": "2028-12-31",
+      "z": "18:52",
+      "h": -13
+     },
+     "ende": {
+      "d": "2028-12-31",
+      "z": "20:37",
+      "h": 6
+     },
+     "totalVon": {
+      "d": "2028-12-31",
+      "z": "18:16",
+      "h": -20
+     },
+     "totalBis": {
+      "d": "2028-12-31",
+      "z": "19:28",
+      "h": -6
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-26",
+      "z": "03:32",
+      "h": 52
+     },
+     "max": {
+      "d": "2029-06-26",
+      "z": "05:22",
+      "h": 29
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "07:12",
+      "h": 8
+     },
+     "totalVon": {
+      "d": "2029-06-26",
+      "z": "04:31",
+      "h": 40
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "06:13",
+      "h": 19
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "05:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": -14,
+     "um": "04:35",
+     "rate": 0,
+     "mondlicht": 13,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "03:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 22,
+     "um": "04:50",
+     "rate": 7,
+     "mondlicht": 95,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "17:03"
+     },
+     "nacht": "2027-05-06",
+     "hoch": 47,
+     "um": "06:27",
+     "rate": 37,
+     "mondlicht": 1,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "21:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 71,
+     "um": "02:52",
+     "rate": 24,
+     "mondlicht": 3,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "09:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": -2,
+     "um": "06:30",
+     "rate": 0,
+     "mondlicht": 84,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "02:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 40,
+     "um": "04:56",
+     "rate": 13,
+     "mondlicht": 59,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "07:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 23,
+     "um": "04:31",
+     "rate": 6,
+     "mondlicht": 83,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "21:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 23,
+     "um": "02:43",
+     "rate": 59,
+     "mondlicht": 98,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "nie": [
+     "Polaris"
+    ],
+    "oben": [
+     "Fomalhaut"
+    ]
+   }
+  },
+  {
+   "id": "reykjavik",
+   "lat": 64.1355,
+   "lon": -21.8954,
+   "hoehe": 37,
+   "tz": "Atlantic/Reykjavik",
+   "land": "IS",
+   "namen": {
+    "en": "Reykjavík",
+    "es": "Reikiavik",
+    "fr": "Reykjavík"
+   },
+   "utc": [
+    0,
+    0
+   ],
+   "pol": 64,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "10:55",
+     "untergang": "16:19",
+     "dunkelAb": "19:29",
+     "dunkelBis": "07:44",
+     "dunkelStd": 12.3,
+     "taglaenge": 324,
+     "mittag": 5,
+     "monatDunkel": 376,
+     "monatOhneMond": 217,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "08:42",
+       "bis": "09:46",
+       "hoch": 7,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "21:52",
+       "bis": "09:46",
+       "hoch": 37,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "20:27",
+       "bis": "09:46",
+       "hoch": 40,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:27",
+       "bis": "23:50",
+       "hoch": 27,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "09:24",
+     "untergang": "18:01",
+     "dunkelAb": "20:44",
+     "dunkelBis": "06:39",
+     "dunkelStd": 9.9,
+     "taglaenge": 517,
+     "mittag": 13,
+     "monatDunkel": 278,
+     "monatOhneMond": 151,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:52",
+       "bis": "08:29",
+       "hoch": 41,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "18:52",
+       "bis": "08:29",
+       "hoch": 41,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "18:52",
+       "bis": "22:06",
+       "hoch": 23,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "07:47",
+     "untergang": "19:28",
+     "dunkelAb": "22:15",
+     "dunkelBis": "04:56",
+     "dunkelStd": 6.7,
+     "taglaenge": 701,
+     "mittag": 24,
+     "monatDunkel": 199,
+     "monatOhneMond": 116,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:15",
+       "bis": "06:56",
+       "hoch": 43,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "20:15",
+       "bis": "06:51",
+       "hoch": 42,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "20:15",
+       "bis": "20:38",
+       "hoch": 7,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "05:57",
+     "untergang": "21:01",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 904,
+     "mittag": 36,
+     "monatDunkel": 22,
+     "monatOhneMond": 22,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:56",
+       "bis": "04:58",
+       "hoch": 42,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "21:56",
+       "bis": "04:47",
+       "hoch": 42,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "04:14",
+     "untergang": "22:37",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 1103,
+     "mittag": 45,
+     "monatDunkel": 0,
+     "monatOhneMond": 0,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "00:22",
+       "bis": "02:25",
+       "hoch": 23,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "00:22",
+       "bis": "02:25",
+       "hoch": 21,
+       "mag": -2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "02:58",
+     "untergang": "23:59",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 1262,
+     "mittag": 49,
+     "monatDunkel": 0,
+     "monatOhneMond": 0,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": null,
+      "SATURN": null
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "03:40",
+     "untergang": "23:25",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 1184,
+     "mittag": 47,
+     "monatDunkel": 0,
+     "monatOhneMond": 0,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": null,
+      "SATURN": null
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "05:18",
+     "untergang": "21:44",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 986,
+     "mittag": 40,
+     "monatDunkel": 0,
+     "monatOhneMond": 0,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:16",
+       "bis": "04:16",
+       "hoch": 32,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:50",
+     "untergang": "19:54",
+     "dunkelAb": "22:59",
+     "dunkelBis": "03:47",
+     "dunkelStd": 4.8,
+     "taglaenge": 784,
+     "mittag": 29,
+     "monatDunkel": 136,
+     "monatOhneMond": 61,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": null,
+      "SATURN": {
+       "von": "21:14",
+       "bis": "06:04",
+       "hoch": 34,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "08:17",
+     "untergang": "18:08",
+     "dunkelAb": "20:48",
+     "dunkelBis": "05:40",
+     "dunkelStd": 8.9,
+     "taglaenge": 591,
+     "mittag": 17,
+     "monatDunkel": 276,
+     "monatOhneMond": 149,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": {
+       "von": "05:02",
+       "bis": "07:31",
+       "hoch": 21,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "19:15",
+       "bis": "07:31",
+       "hoch": 33,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "09:55",
+     "untergang": "16:28",
+     "dunkelAb": "19:25",
+     "dunkelBis": "07:01",
+     "dunkelStd": 11.6,
+     "taglaenge": 392,
+     "mittag": 7,
+     "monatDunkel": 348,
+     "monatOhneMond": 187,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": {
+       "von": "03:37",
+       "bis": "08:58",
+       "hoch": 30,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "17:28",
+       "bis": "05:18",
+       "hoch": 32,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "11:16",
+     "untergang": "15:29",
+     "dunkelAb": "18:56",
+     "dunkelBis": "07:50",
+     "dunkelStd": 12.9,
+     "taglaenge": 254,
+     "mittag": 3,
+     "monatDunkel": 398,
+     "monatOhneMond": 220,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": {
+       "von": "02:03",
+       "bis": "09:59",
+       "hoch": 28,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "16:47",
+       "bis": "03:13",
+       "hoch": 32,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": [
+    "2027-04-10",
+    "2027-09-01",
+    145
+   ],
+   "ohneNautisch": [
+    "2027-04-27",
+    "2027-08-14",
+    110
+   ],
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 6,
+     "beginn": {
+      "d": "2027-08-02",
+      "z": "08:31",
+      "h": 22
+     },
+     "max": {
+      "d": "2027-08-02",
+      "z": "08:59",
+      "h": 25
+     },
+     "ende": {
+      "d": "2027-08-02",
+      "z": "09:28",
+      "h": 28
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 16,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "15:28",
+      "h": 5
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "16:25",
+      "h": 2
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "17:19",
+      "h": -2
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 28,
+     "beginn": {
+      "d": "2029-06-12",
+      "z": "02:51",
+      "h": -1
+     },
+     "max": {
+      "d": "2029-06-12",
+      "z": "03:33",
+      "h": 1
+     },
+     "ende": {
+      "d": "2029-06-12",
+      "z": "04:17",
+      "h": 4
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 24,
+     "beginn": {
+      "d": "2030-06-01",
+      "z": "05:01",
+      "h": 6
+     },
+     "max": {
+      "d": "2030-06-01",
+      "z": "05:48",
+      "h": 10
+     },
+     "ende": {
+      "d": "2030-06-01",
+      "z": "06:37",
+      "h": 15
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "03:44",
+      "h": 43
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "04:13",
+      "h": 41
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "04:42",
+      "h": 38
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2028-12-31",
+      "z": "15:07",
+      "h": -1
+     },
+     "max": {
+      "d": "2028-12-31",
+      "z": "16:52",
+      "h": 5
+     },
+     "ende": {
+      "d": "2028-12-31",
+      "z": "18:37",
+      "h": 14
+     },
+     "totalVon": {
+      "d": "2028-12-31",
+      "z": "16:16",
+      "h": 3
+     },
+     "totalBis": {
+      "d": "2028-12-31",
+      "z": "17:28",
+      "h": 8
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-26",
+      "z": "01:32",
+      "h": 2
+     },
+     "max": {
+      "d": "2029-06-26",
+      "z": "03:22",
+      "h": 0
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "05:12",
+      "h": -7
+     },
+     "totalVon": {
+      "d": "2029-06-26",
+      "z": "02:31",
+      "h": 1
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "04:13",
+      "h": -3
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "20:55",
+      "h": 30
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "22:42",
+      "h": 40
+     },
+     "ende": {
+      "d": "2029-12-21",
+      "z": "00:29",
+      "h": 47
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "22:14",
+      "h": 38
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "23:09",
+      "h": 43
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "03:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 73,
+     "um": "08:50",
+     "rate": 76,
+     "mondlicht": 13,
+     "mondDa": false
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "01:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 50,
+     "um": "02:42",
+     "rate": 14,
+     "mondlicht": 95,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "15:03"
+     }
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "19:21"
+     }
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "07:57"
+     }
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "00:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 42,
+     "um": "05:48",
+     "rate": 13,
+     "mondlicht": 58,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "05:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 48,
+     "um": "07:44",
+     "rate": 11,
+     "mondlicht": 82,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "19:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 59,
+     "um": "03:26",
+     "rate": 128,
+     "mondlicht": 97,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Vega",
+     "Capella",
+     "Pollux",
+     "Polaris"
+    ],
+    "nie": [
+     "Canopus",
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Antares",
+     "Fomalhaut",
+     "Mimosa"
+    ],
+    "oben": []
+   }
+  },
+  {
+   "id": "madrid",
+   "lat": 40.4165,
+   "lon": -3.7026,
+   "hoehe": 665,
+   "tz": "Europe/Madrid",
+   "land": "ES",
+   "namen": {
+    "en": "Madrid",
+    "es": "Madrid",
+    "fr": "Madrid"
+   },
+   "utc": [
+    60,
+    120
+   ],
+   "pol": 40,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "08:36",
+     "untergang": "18:13",
+     "dunkelAb": "19:49",
+     "dunkelBis": "07:00",
+     "dunkelStd": 11.2,
+     "taglaenge": 576,
+     "mittag": 28,
+     "monatDunkel": 345,
+     "monatOhneMond": 190,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:43",
+       "bis": "08:06",
+       "hoch": 25,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "22:15",
+       "bis": "08:06",
+       "hoch": 61,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "21:04",
+       "bis": "08:06",
+       "hoch": 64,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "18:43",
+       "bis": "23:50",
+       "hoch": 50,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "08:09",
+     "untergang": "18:50",
+     "dunkelAb": "20:21",
+     "dunkelBis": "06:36",
+     "dunkelStd": 10.2,
+     "taglaenge": 641,
+     "mittag": 37,
+     "monatDunkel": 287,
+     "monatOhneMond": 151,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:21",
+       "bis": "07:40",
+       "hoch": 16,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "19:32",
+       "bis": "07:40",
+       "hoch": 64,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "19:18",
+       "bis": "07:34",
+       "hoch": 65,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "19:18",
+       "bis": "22:01",
+       "hoch": 35,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "07:27",
+     "untergang": "19:21",
+     "dunkelAb": "20:52",
+     "dunkelBis": "05:55",
+     "dunkelStd": 9,
+     "taglaenge": 714,
+     "mittag": 47,
+     "monatDunkel": 278,
+     "monatOhneMond": 153,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:26",
+       "bis": "06:58",
+       "hoch": 10,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:48",
+       "bis": "06:00",
+       "hoch": 67,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:48",
+       "bis": "05:35",
+       "hoch": 66,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "19:48",
+       "bis": "20:27",
+       "hoch": 12,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "07:37",
+     "untergang": "20:53",
+     "dunkelAb": "22:31",
+     "dunkelBis": "05:58",
+     "dunkelStd": 7.4,
+     "taglaenge": 796,
+     "mittag": 59,
+     "monatDunkel": 222,
+     "monatOhneMond": 117,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:22",
+       "bis": "04:51",
+       "hoch": 66,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "21:22",
+       "bis": "04:29",
+       "hoch": 66,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "06:59",
+     "untergang": "21:24",
+     "dunkelAb": "23:16",
+     "dunkelBis": "05:06",
+     "dunkelStd": 5.8,
+     "taglaenge": 865,
+     "mittag": 68,
+     "monatDunkel": 180,
+     "monatOhneMond": 92,
+     "planeten": {
+      "MERKUR": {
+       "von": "21:55",
+       "bis": "22:26",
+       "hoch": 10,
+       "mag": -0.6
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "21:55",
+       "bis": "03:11",
+       "hoch": 59,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "21:55",
+       "bis": "02:36",
+       "hoch": 56,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "06:10",
+       "bis": "06:27",
+       "hoch": 8,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "06:44",
+     "untergang": "21:47",
+     "dunkelAb": "23:51",
+     "dunkelBis": "04:39",
+     "dunkelStd": 4.8,
+     "taglaenge": 903,
+     "mittag": 73,
+     "monatDunkel": 146,
+     "monatOhneMond": 67,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "22:20",
+       "bis": "01:40",
+       "hoch": 42,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "22:20",
+       "bis": "00:45",
+       "hoch": 32,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "04:16",
+       "bis": "06:11",
+       "hoch": 27,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "06:57",
+     "untergang": "21:44",
+     "dunkelAb": "23:42",
+     "dunkelBis": "05:00",
+     "dunkelStd": 5.3,
+     "taglaenge": 887,
+     "mittag": 71,
+     "monatDunkel": 166,
+     "monatOhneMond": 78,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:06",
+       "bis": "06:26",
+       "hoch": 9,
+       "mag": 0.4
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "22:16",
+       "bis": "00:17",
+       "hoch": 27,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "22:16",
+       "bis": "23:01",
+       "hoch": 13,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "02:24",
+       "bis": "06:26",
+       "hoch": 48,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "07:25",
+     "untergang": "21:13",
+     "dunkelAb": "22:55",
+     "dunkelBis": "05:44",
+     "dunkelStd": 6.8,
+     "taglaenge": 827,
+     "mittag": 64,
+     "monatDunkel": 213,
+     "monatOhneMond": 105,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:42",
+       "bis": "22:56",
+       "hoch": 18,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "00:24",
+       "bis": "06:57",
+       "hoch": 58,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "07:55",
+     "untergang": "20:24",
+     "dunkelAb": "21:57",
+     "dunkelBis": "06:24",
+     "dunkelStd": 8.4,
+     "taglaenge": 749,
+     "mittag": 53,
+     "monatDunkel": 254,
+     "monatOhneMond": 126,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:52",
+       "bis": "21:42",
+       "hoch": 13,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "22:20",
+       "bis": "07:29",
+       "hoch": 57,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "08:25",
+     "untergang": "19:35",
+     "dunkelAb": "21:06",
+     "dunkelBis": "06:56",
+     "dunkelStd": 9.8,
+     "taglaenge": 670,
+     "mittag": 41,
+     "monatDunkel": 306,
+     "monatOhneMond": 161,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:03",
+       "bis": "20:42",
+       "hoch": 11,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "05:58",
+       "bis": "07:59",
+       "hoch": 28,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "20:16",
+       "bis": "07:59",
+       "hoch": 57,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "08:01",
+     "untergang": "17:58",
+     "dunkelAb": "19:32",
+     "dunkelBis": "06:27",
+     "dunkelStd": 10.9,
+     "taglaenge": 597,
+     "mittag": 31,
+     "monatDunkel": 327,
+     "monatOhneMond": 171,
+     "planeten": {
+      "MERKUR": {
+       "von": "07:17",
+       "bis": "07:32",
+       "hoch": 8,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "18:27",
+       "bis": "18:43",
+       "hoch": 7,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:27",
+       "bis": "19:01",
+       "hoch": 10,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "03:23",
+       "bis": "07:32",
+       "hoch": 47,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "18:27",
+       "bis": "04:56",
+       "hoch": 56,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "08:30",
+     "untergang": "17:49",
+     "dunkelAb": "19:27",
+     "dunkelBis": "06:53",
+     "dunkelStd": 11.4,
+     "taglaenge": 559,
+     "mittag": 26,
+     "monatDunkel": 353,
+     "monatOhneMond": 190,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "18:20",
+       "bis": "19:32",
+       "hoch": 15,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "18:20",
+       "bis": "18:46",
+       "hoch": 9,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "01:43",
+       "bis": "08:00",
+       "hoch": 52,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "18:20",
+       "bis": "02:52",
+       "hoch": 55,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 86,
+     "beginn": {
+      "d": "2027-08-02",
+      "z": "09:45",
+      "h": 27
+     },
+     "max": {
+      "d": "2027-08-02",
+      "z": "10:51",
+      "h": 40
+     },
+     "ende": {
+      "d": "2027-08-02",
+      "z": "12:03",
+      "h": 53
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 82,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "16:36",
+      "h": 16
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "17:56",
+      "h": 4
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "19:06",
+      "h": -8
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 63,
+     "beginn": {
+      "d": "2030-06-01",
+      "z": "06:11",
+      "h": -6
+     },
+     "max": {
+      "d": "2030-06-01",
+      "z": "07:07",
+      "h": 3
+     },
+     "ende": {
+      "d": "2030-06-01",
+      "z": "08:07",
+      "h": 13
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 6,
+     "beginn": {
+      "d": "2034-03-20",
+      "z": "10:22",
+      "h": 32
+     },
+     "max": {
+      "d": "2034-03-20",
+      "z": "10:59",
+      "h": 38
+     },
+     "ende": {
+      "d": "2034-03-20",
+      "z": "11:38",
+      "h": 43
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "04:44",
+      "h": 44
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "05:13",
+      "h": 38
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "05:42",
+      "h": 33
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2028-12-31",
+      "z": "16:07",
+      "h": -15
+     },
+     "max": {
+      "d": "2028-12-31",
+      "z": "17:52",
+      "h": 0
+     },
+     "ende": {
+      "d": "2028-12-31",
+      "z": "19:37",
+      "h": 16
+     },
+     "totalVon": {
+      "d": "2028-12-31",
+      "z": "17:16",
+      "h": -6
+     },
+     "totalBis": {
+      "d": "2028-12-31",
+      "z": "18:28",
+      "h": 5
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-26",
+      "z": "03:32",
+      "h": 23
+     },
+     "max": {
+      "d": "2029-06-26",
+      "z": "05:22",
+      "h": 12
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "07:12",
+      "h": -3
+     },
+     "totalVon": {
+      "d": "2029-06-26",
+      "z": "04:31",
+      "h": 18
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "06:13",
+      "h": 6
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "21:55",
+      "h": 45
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "23:42",
+      "h": 64
+     },
+     "ende": {
+      "d": "2029-12-21",
+      "z": "01:29",
+      "h": 72
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "23:14",
+      "h": 59
+     },
+     "totalBis": {
+      "d": "2029-12-21",
+      "z": "00:09",
+      "h": 68
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "04:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 65,
+     "um": "07:30",
+     "rate": 73,
+     "mondlicht": 13,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "03:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 84,
+     "um": "06:19",
+     "rate": 18,
+     "mondlicht": 95,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "17:03"
+     },
+     "nacht": "2027-05-06",
+     "hoch": 24,
+     "um": "05:57",
+     "rate": 20,
+     "mondlicht": 1,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "21:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 34,
+     "um": "04:24",
+     "rate": 14,
+     "mondlicht": 3,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "09:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": 66,
+     "um": "06:17",
+     "rate": 100,
+     "mondlicht": 84,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "02:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 66,
+     "um": "06:36",
+     "rate": 18,
+     "mondlicht": 58,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "06:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 70,
+     "um": "06:59",
+     "rate": 14,
+     "mondlicht": 82,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "20:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 83,
+     "um": "03:14",
+     "rate": 149,
+     "mondlicht": 98,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Polaris"
+    ],
+    "nie": [
+     "Canopus",
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "oben": [
+     "Vega",
+     "Capella"
+    ]
+   }
+  },
+  {
+   "id": "mexiko-stadt",
+   "lat": 19.4285,
+   "lon": -99.1277,
+   "hoehe": 2240,
+   "tz": "America/Mexico_City",
+   "land": "MX",
+   "namen": {
+    "en": "Mexico City",
+    "es": "Ciudad de México",
+    "fr": "Mexico"
+   },
+   "utc": [
+    -360,
+    -360
+   ],
+   "pol": 19,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "07:13",
+     "untergang": "18:19",
+     "dunkelAb": "19:36",
+     "dunkelBis": "05:56",
+     "dunkelStd": 10.3,
+     "taglaenge": 665,
+     "mittag": 49,
+     "monatDunkel": 320,
+     "monatOhneMond": 174,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:18",
+       "bis": "06:50",
+       "hoch": 36,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "21:53",
+       "bis": "06:50",
+       "hoch": 82,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "20:48",
+       "bis": "06:50",
+       "hoch": 85,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "18:42",
+       "bis": "23:13",
+       "hoch": 65,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "07:05",
+     "untergang": "18:36",
+     "dunkelAb": "19:50",
+     "dunkelBis": "05:51",
+     "dunkelStd": 10,
+     "taglaenge": 691,
+     "mittag": 58,
+     "monatDunkel": 280,
+     "monatOhneMond": 146,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:50",
+       "bis": "06:42",
+       "hoch": 28,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "19:17",
+       "bis": "06:42",
+       "hoch": 85,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "18:59",
+       "bis": "06:28",
+       "hoch": 86,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "18:59",
+       "bis": "21:22",
+       "hoch": 39,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "06:45",
+     "untergang": "18:46",
+     "dunkelAb": "19:59",
+     "dunkelBis": "05:31",
+     "dunkelStd": 9.5,
+     "taglaenge": 721,
+     "mittag": 69,
+     "monatDunkel": 295,
+     "monatOhneMond": 157,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:44",
+       "bis": "06:22",
+       "hoch": 14,
+       "mag": 0.2
+      },
+      "VENUS": {
+       "von": "05:08",
+       "bis": "06:22",
+       "hoch": 21,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:08",
+       "bis": "04:50",
+       "hoch": 88,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:08",
+       "bis": "04:27",
+       "hoch": 87,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "19:08",
+       "bis": "19:45",
+       "hoch": 14,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "06:19",
+     "untergang": "18:54",
+     "dunkelAb": "20:09",
+     "dunkelBis": "05:03",
+     "dunkelStd": 8.9,
+     "taglaenge": 755,
+     "mittag": 80,
+     "monatDunkel": 266,
+     "monatOhneMond": 137,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:11",
+       "bis": "05:56",
+       "hoch": 16,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:17",
+       "bis": "02:43",
+       "hoch": 87,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "19:17",
+       "bis": "02:21",
+       "hoch": 87,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "06:01",
+     "untergang": "19:05",
+     "dunkelAb": "20:25",
+     "dunkelBis": "04:41",
+     "dunkelStd": 8.3,
+     "taglaenge": 783,
+     "mittag": 89,
+     "monatDunkel": 256,
+     "monatOhneMond": 129,
+     "planeten": {
+      "MERKUR": {
+       "von": "19:28",
+       "bis": "20:01",
+       "hoch": 12,
+       "mag": -0.6
+      },
+      "VENUS": {
+       "von": "05:08",
+       "bis": "05:37",
+       "hoch": 12,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:28",
+       "bis": "01:11",
+       "hoch": 83,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "19:28",
+       "bis": "00:28",
+       "hoch": 75,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "04:39",
+       "bis": "05:37",
+       "hoch": 19,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "05:58",
+     "untergang": "19:16",
+     "dunkelAb": "20:39",
+     "dunkelBis": "04:35",
+     "dunkelStd": 7.9,
+     "taglaenge": 798,
+     "mittag": 86,
+     "monatDunkel": 238,
+     "monatOhneMond": 113,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:22",
+       "bis": "05:34",
+       "hoch": 8,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:40",
+       "bis": "23:52",
+       "hoch": 63,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "19:40",
+       "bis": "22:40",
+       "hoch": 47,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "02:47",
+       "bis": "05:34",
+       "hoch": 44,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "06:07",
+     "untergang": "19:18",
+     "dunkelAb": "20:40",
+     "dunkelBis": "04:45",
+     "dunkelStd": 8.1,
+     "taglaenge": 791,
+     "mittag": 88,
+     "monatDunkel": 252,
+     "monatOhneMond": 123,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:06",
+       "bis": "05:43",
+       "hoch": 13,
+       "mag": 0.3
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:42",
+       "bis": "22:43",
+       "hoch": 47,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "19:42",
+       "bis": "21:00",
+       "hoch": 23,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "00:56",
+       "bis": "05:43",
+       "hoch": 71,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "06:17",
+     "untergang": "19:05",
+     "dunkelAb": "20:21",
+     "dunkelBis": "05:01",
+     "dunkelStd": 8.7,
+     "taglaenge": 767,
+     "mittag": 85,
+     "monatDunkel": 269,
+     "monatOhneMond": 134,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "19:27",
+       "bis": "21:38",
+       "hoch": 34,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "22:56",
+       "bis": "05:55",
+       "hoch": 79,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:24",
+     "untergang": "18:39",
+     "dunkelAb": "19:52",
+     "dunkelBis": "05:11",
+     "dunkelStd": 9.3,
+     "taglaenge": 735,
+     "mittag": 73,
+     "monatDunkel": 279,
+     "monatOhneMond": 138,
+     "planeten": {
+      "MERKUR": {
+       "von": "19:01",
+       "bis": "19:27",
+       "hoch": 11,
+       "mag": 0
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:01",
+       "bis": "20:40",
+       "hoch": 27,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "20:51",
+       "bis": "06:02",
+       "hoch": 78,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "06:31",
+     "untergang": "18:13",
+     "dunkelAb": "19:27",
+     "dunkelBis": "05:18",
+     "dunkelStd": 9.9,
+     "taglaenge": 702,
+     "mittag": 62,
+     "monatDunkel": 306,
+     "monatOhneMond": 159,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "18:36",
+       "bis": "18:46",
+       "hoch": 7,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:36",
+       "bis": "19:56",
+       "hoch": 22,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "04:26",
+       "bis": "06:09",
+       "hoch": 29,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "18:46",
+       "bis": "06:09",
+       "hoch": 77,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "06:44",
+     "untergang": "17:58",
+     "dunkelAb": "19:14",
+     "dunkelBis": "05:29",
+     "dunkelStd": 10.3,
+     "taglaenge": 673,
+     "mittag": 52,
+     "monatDunkel": 308,
+     "monatOhneMond": 158,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:07",
+       "bis": "06:22",
+       "hoch": 8,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "18:21",
+       "bis": "19:06",
+       "hoch": 14,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:21",
+       "bis": "19:25",
+       "hoch": 18,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "02:47",
+       "bis": "06:22",
+       "hoch": 55,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "18:21",
+       "bis": "04:09",
+       "hoch": 77,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "07:03",
+     "untergang": "18:01",
+     "dunkelAb": "19:19",
+     "dunkelBis": "05:45",
+     "dunkelStd": 10.4,
+     "taglaenge": 658,
+     "mittag": 47,
+     "monatDunkel": 323,
+     "monatOhneMond": 171,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "18:25",
+       "bis": "19:52",
+       "hoch": 23,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "18:25",
+       "bis": "19:07",
+       "hoch": 14,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "01:04",
+       "bis": "06:39",
+       "hoch": 73,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "18:25",
+       "bis": "02:06",
+       "hoch": 76,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [
+    "2027-05-17",
+    "2027-07-26"
+   ],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 36,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "06:31",
+      "h": -10
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "07:36",
+      "h": 4
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "08:52",
+      "h": 21
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 26,
+     "beginn": {
+      "d": "2029-01-14",
+      "z": "09:18",
+      "h": 25
+     },
+     "max": {
+      "d": "2029-01-14",
+      "z": "10:34",
+      "h": 38
+     },
+     "ende": {
+      "d": "2029-01-14",
+      "z": "11:57",
+      "h": 48
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 39,
+     "beginn": {
+      "d": "2031-11-14",
+      "z": "15:20",
+      "h": 32
+     },
+     "max": {
+      "d": "2031-11-14",
+      "z": "16:31",
+      "h": 18
+     },
+     "ende": {
+      "d": "2031-11-14",
+      "z": "17:32",
+      "h": 5
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 11,
+     "beginn": {
+      "d": "2034-09-12",
+      "z": "07:49",
+      "h": 19
+     },
+     "max": {
+      "d": "2034-09-12",
+      "z": "08:37",
+      "h": 31
+     },
+     "ende": {
+      "d": "2034-09-12",
+      "z": "09:30",
+      "h": 43
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-11",
+      "z": "21:44",
+      "h": 47
+     },
+     "max": {
+      "d": "2028-01-11",
+      "z": "22:13",
+      "h": 54
+     },
+     "ende": {
+      "d": "2028-01-11",
+      "z": "22:42",
+      "h": 60
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-25",
+      "z": "19:32",
+      "h": 4
+     },
+     "max": {
+      "d": "2029-06-25",
+      "z": "21:22",
+      "h": 25
+     },
+     "ende": {
+      "d": "2029-06-25",
+      "z": "23:12",
+      "h": 41
+     },
+     "totalVon": {
+      "d": "2029-06-25",
+      "z": "20:31",
+      "h": 15
+     },
+     "totalBis": {
+      "d": "2029-06-25",
+      "z": "22:13",
+      "h": 33
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "14:55",
+      "h": -35
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "16:42",
+      "h": -16
+     },
+     "ende": {
+      "d": "2029-12-20",
+      "z": "18:29",
+      "h": 5
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "16:14",
+      "h": -22
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "17:09",
+      "h": -11
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2033-10-08",
+      "z": "03:14",
+      "h": 45
+     },
+     "max": {
+      "d": "2033-10-08",
+      "z": "04:55",
+      "h": 22
+     },
+     "ende": {
+      "d": "2033-10-08",
+      "z": "06:37",
+      "h": 0
+     },
+     "totalVon": {
+      "d": "2033-10-08",
+      "z": "04:15",
+      "h": 31
+     },
+     "totalBis": {
+      "d": "2033-10-08",
+      "z": "05:35",
+      "h": 13
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-03",
+      "z": "21:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 46,
+     "um": "06:17",
+     "rate": 57,
+     "mondlicht": 11,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-22",
+      "z": "19:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 75,
+     "um": "04:41",
+     "rate": 17,
+     "mondlicht": 94,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "09:03"
+     },
+     "nacht": "2027-05-05",
+     "hoch": 41,
+     "um": "05:11",
+     "rate": 33,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "13:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 55,
+     "um": "02:44",
+     "rate": 21,
+     "mondlicht": 2,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "01:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": 50,
+     "um": "05:26",
+     "rate": 85,
+     "mondlicht": 86,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-21",
+      "z": "18:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 87,
+     "um": "04:57",
+     "rate": 20,
+     "mondlicht": 55,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-17",
+      "z": "23:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 75,
+     "um": "05:52",
+     "rate": 14,
+     "mondlicht": 80,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "13:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 76,
+     "um": "02:32",
+     "rate": 146,
+     "mondlicht": 96,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Polaris"
+    ],
+    "nie": [],
+    "oben": [
+     "Arcturus",
+     "Aldebaran"
+    ]
+   }
+  },
+  {
+   "id": "santiago-de-chile",
+   "lat": -33.4569,
+   "lon": -70.6483,
+   "hoehe": 556,
+   "tz": "America/Santiago",
+   "land": "CL",
+   "namen": {
+    "en": "Santiago de Chile",
+    "es": "Santiago de Chile",
+    "fr": "Santiago du Chili"
+   },
+   "utc": [
+    -180,
+    -240
+   ],
+   "pol": 33,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "06:48",
+     "untergang": "20:55",
+     "dunkelAb": "22:34",
+     "dunkelBis": "05:10",
+     "dunkelStd": 6.6,
+     "taglaenge": 847,
+     "mittag": 78,
+     "monatDunkel": 206,
+     "monatOhneMond": 107,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:08",
+       "bis": "06:21",
+       "hoch": 32,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "23:49",
+       "bis": "06:21",
+       "hoch": 45,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "22:56",
+       "bis": "06:21",
+       "hoch": 42,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "21:23",
+       "bis": "00:11",
+       "hoch": 38,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "07:18",
+     "untergang": "20:34",
+     "dunkelAb": "22:03",
+     "dunkelBis": "05:50",
+     "dunkelStd": 7.8,
+     "taglaenge": 796,
+     "mittag": 69,
+     "monatDunkel": 217,
+     "monatOhneMond": 110,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:29",
+       "bis": "06:53",
+       "hoch": 34,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "21:29",
+       "bis": "06:53",
+       "hoch": 42,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "21:00",
+       "bis": "06:27",
+       "hoch": 41,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "21:00",
+       "bis": "22:15",
+       "hoch": 20,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "07:42",
+     "untergang": "20:01",
+     "dunkelAb": "21:24",
+     "dunkelBis": "06:19",
+     "dunkelStd": 8.9,
+     "taglaenge": 739,
+     "mittag": 59,
+     "monatDunkel": 278,
+     "monatOhneMond": 140,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:59",
+       "bis": "07:18",
+       "hoch": 21,
+       "mag": 0.2
+      },
+      "VENUS": {
+       "von": "05:12",
+       "bis": "07:18",
+       "hoch": 31,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "20:25",
+       "bis": "04:38",
+       "hoch": 39,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "20:25",
+       "bis": "04:21",
+       "hoch": 40,
+       "mag": -2.4
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "07:05",
+     "untergang": "18:20",
+     "dunkelAb": "19:43",
+     "dunkelBis": "05:43",
+     "dunkelStd": 10,
+     "taglaenge": 675,
+     "mittag": 47,
+     "monatDunkel": 300,
+     "monatOhneMond": 149,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:30",
+       "bis": "06:40",
+       "hoch": 7,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "05:07",
+       "bis": "06:40",
+       "hoch": 24,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:45",
+       "bis": "01:36",
+       "hoch": 40,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "18:45",
+       "bis": "01:14",
+       "hoch": 40,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "07:27",
+     "untergang": "17:51",
+     "dunkelAb": "19:17",
+     "dunkelBis": "06:01",
+     "dunkelStd": 10.7,
+     "taglaenge": 624,
+     "mittag": 38,
+     "monatDunkel": 333,
+     "monatOhneMond": 166,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:01",
+       "bis": "07:01",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:17",
+       "bis": "00:21",
+       "hoch": 44,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "18:17",
+       "bis": "23:24",
+       "hoch": 40,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "05:15",
+       "bis": "07:01",
+       "hoch": 26,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "07:45",
+     "untergang": "17:41",
+     "dunkelAb": "19:10",
+     "dunkelBis": "06:16",
+     "dunkelStd": 11.1,
+     "taglaenge": 597,
+     "mittag": 33,
+     "monatDunkel": 332,
+     "monatOhneMond": 161,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "07:04",
+       "bis": "07:18",
+       "hoch": 8,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:09",
+       "bis": "23:27",
+       "hoch": 49,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "18:09",
+       "bis": "21:41",
+       "hoch": 38,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "03:28",
+       "bis": "07:18",
+       "hoch": 44,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "07:45",
+     "untergang": "17:53",
+     "dunkelAb": "19:20",
+     "dunkelBis": "06:17",
+     "dunkelStd": 10.9,
+     "taglaenge": 608,
+     "mittag": 35,
+     "monatDunkel": 338,
+     "monatOhneMond": 170,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:45",
+       "bis": "07:17",
+       "hoch": 11,
+       "mag": 0.3
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "18:20",
+       "bis": "22:46",
+       "hoch": 53,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "18:20",
+       "bis": "20:10",
+       "hoch": 25,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "01:39",
+       "bis": "07:17",
+       "hoch": 48,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "07:21",
+     "untergang": "18:14",
+     "dunkelAb": "19:37",
+     "dunkelBis": "05:56",
+     "dunkelStd": 10.3,
+     "taglaenge": 653,
+     "mittag": 43,
+     "monatDunkel": 318,
+     "monatOhneMond": 159,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:39",
+       "bis": "22:12",
+       "hoch": 48,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:39",
+       "bis": "06:54",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "07:42",
+     "untergang": "19:34",
+     "dunkelAb": "20:57",
+     "dunkelBis": "06:18",
+     "dunkelStd": 9.4,
+     "taglaenge": 712,
+     "mittag": 54,
+     "monatDunkel": 280,
+     "monatOhneMond": 135,
+     "planeten": {
+      "MERKUR": {
+       "von": "19:59",
+       "bis": "21:05",
+       "hoch": 19,
+       "mag": 0
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:59",
+       "bis": "22:46",
+       "hoch": 40,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "22:32",
+       "bis": "07:16",
+       "hoch": 49,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "07:02",
+     "untergang": "19:56",
+     "dunkelAb": "21:22",
+     "dunkelBis": "05:34",
+     "dunkelStd": 8.2,
+     "taglaenge": 774,
+     "mittag": 65,
+     "monatDunkel": 253,
+     "monatOhneMond": 125,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:21",
+       "bis": "20:49",
+       "hoch": 11,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "20:21",
+       "bis": "22:28",
+       "hoch": 31,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "05:59",
+       "bis": "06:35",
+       "hoch": 12,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "20:23",
+       "bis": "06:35",
+       "hoch": 50,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "06:32",
+     "untergang": "20:23",
+     "dunkelAb": "21:59",
+     "dunkelBis": "04:56",
+     "dunkelStd": 6.9,
+     "taglaenge": 831,
+     "mittag": 75,
+     "monatDunkel": 208,
+     "monatOhneMond": 101,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:50",
+       "bis": "21:53",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "20:50",
+       "bis": "22:13",
+       "hoch": 21,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "04:12",
+       "bis": "06:04",
+       "hoch": 27,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "20:50",
+       "bis": "04:48",
+       "hoch": 50,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "06:27",
+     "untergang": "20:48",
+     "dunkelAb": "22:32",
+     "dunkelBis": "04:44",
+     "dunkelStd": 6.2,
+     "taglaenge": 861,
+     "mittag": 80,
+     "monatDunkel": 194,
+     "monatOhneMond": 100,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "21:17",
+       "bis": "22:34",
+       "hoch": 20,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "21:17",
+       "bis": "21:53",
+       "hoch": 12,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "02:23",
+       "bis": "05:58",
+       "hoch": 45,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "21:17",
+       "bis": "02:46",
+       "hoch": 51,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 62,
+     "beginn": {
+      "d": "2027-02-06",
+      "z": "10:27",
+      "h": 40
+     },
+     "max": {
+      "d": "2027-02-06",
+      "z": "12:04",
+      "h": 59
+     },
+     "ende": {
+      "d": "2027-02-06",
+      "z": "13:49",
+      "h": 72
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 5,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "10:00",
+      "h": 36
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "10:45",
+      "h": 45
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "11:32",
+      "h": 55
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 5,
+     "beginn": {
+      "d": "2032-05-09",
+      "z": "07:25",
+      "h": 0
+     },
+     "max": {
+      "d": "2032-05-09",
+      "z": "07:56",
+      "h": 6
+     },
+     "ende": {
+      "d": "2032-05-09",
+      "z": "08:29",
+      "h": 12
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 13,
+     "beginn": {
+      "d": "2033-09-23",
+      "z": "08:57",
+      "h": 17
+     },
+     "max": {
+      "d": "2033-09-23",
+      "z": "09:49",
+      "h": 28
+     },
+     "ende": {
+      "d": "2033-09-23",
+      "z": "10:47",
+      "h": 39
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "00:44",
+      "h": 31
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "01:13",
+      "h": 32
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "01:42",
+      "h": 33
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-25",
+      "z": "21:32",
+      "h": 47
+     },
+     "max": {
+      "d": "2029-06-25",
+      "z": "23:22",
+      "h": 69
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "01:12",
+      "h": 78
+     },
+     "totalVon": {
+      "d": "2029-06-25",
+      "z": "22:31",
+      "h": 59
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "00:13",
+      "h": 77
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "17:55",
+      "h": -33
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "19:42",
+      "h": -13
+     },
+     "ende": {
+      "d": "2029-12-20",
+      "z": "21:29",
+      "h": 6
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "19:14",
+      "h": -18
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "20:09",
+      "h": -7
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2033-10-08",
+      "z": "06:14",
+      "h": 11
+     },
+     "max": {
+      "d": "2033-10-08",
+      "z": "07:55",
+      "h": -9
+     },
+     "ende": {
+      "d": "2033-10-08",
+      "z": "09:37",
+      "h": -29
+     },
+     "totalVon": {
+      "d": "2033-10-08",
+      "z": "07:15",
+      "h": -1
+     },
+     "totalBis": {
+      "d": "2033-10-08",
+      "z": "08:35",
+      "h": -17
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "00:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": -13,
+     "um": "05:30",
+     "rate": 0,
+     "mondlicht": 12,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-22",
+      "z": "21:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 23,
+     "um": "04:46",
+     "rate": 7,
+     "mondlicht": 94,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "11:03"
+     },
+     "nacht": "2027-05-05",
+     "hoch": 47,
+     "um": "06:24",
+     "rate": 37,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "15:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 72,
+     "um": "02:49",
+     "rate": 24,
+     "mondlicht": 2,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "03:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": -1,
+     "um": "06:27",
+     "rate": 0,
+     "mondlicht": 86,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-21",
+      "z": "21:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 41,
+     "um": "05:57",
+     "rate": 13,
+     "mondlicht": 56,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "02:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 23,
+     "um": "05:26",
+     "rate": 6,
+     "mondlicht": 80,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "16:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 24,
+     "um": "03:37",
+     "rate": 60,
+     "mondlicht": 97,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Rigil Kentaurus",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "nie": [
+     "Polaris"
+    ],
+    "oben": [
+     "Fomalhaut"
+    ]
+   }
+  },
+  {
+   "id": "buenos-aires",
+   "lat": -34.6131,
+   "lon": -58.3772,
+   "hoehe": 31,
+   "tz": "America/Argentina/Buenos_Aires",
+   "land": "AR",
+   "namen": {
+    "en": "Buenos Aires",
+    "es": "Buenos Aires",
+    "fr": "Buenos Aires"
+   },
+   "utc": [
+    -180,
+    -180
+   ],
+   "pol": 35,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "05:56",
+     "untergang": "20:09",
+     "dunkelAb": "21:50",
+     "dunkelBis": "04:16",
+     "dunkelStd": 6.4,
+     "taglaenge": 853,
+     "mittag": 76,
+     "monatDunkel": 201,
+     "monatOhneMond": 104,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:17",
+       "bis": "05:29",
+       "hoch": 32,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "23:02",
+       "bis": "05:29",
+       "hoch": 44,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "22:09",
+       "bis": "05:29",
+       "hoch": 41,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "20:38",
+       "bis": "23:21",
+       "hoch": 37,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "06:28",
+     "untergang": "19:47",
+     "dunkelAb": "21:18",
+     "dunkelBis": "04:58",
+     "dunkelStd": 7.7,
+     "taglaenge": 799,
+     "mittag": 68,
+     "monatDunkel": 214,
+     "monatOhneMond": 109,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "03:37",
+       "bis": "06:02",
+       "hoch": 34,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "20:42",
+       "bis": "06:02",
+       "hoch": 41,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "20:13",
+       "bis": "05:36",
+       "hoch": 40,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "20:13",
+       "bis": "21:26",
+       "hoch": 20,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "06:53",
+     "untergang": "19:12",
+     "dunkelAb": "20:36",
+     "dunkelBis": "05:29",
+     "dunkelStd": 8.9,
+     "taglaenge": 739,
+     "mittag": 57,
+     "monatDunkel": 276,
+     "monatOhneMond": 139,
+     "planeten": {
+      "MERKUR": {
+       "von": "05:09",
+       "bis": "06:28",
+       "hoch": 21,
+       "mag": 0.2
+      },
+      "VENUS": {
+       "von": "04:22",
+       "bis": "06:28",
+       "hoch": 31,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:37",
+       "bis": "03:47",
+       "hoch": 38,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:37",
+       "bis": "03:30",
+       "hoch": 39,
+       "mag": -2.4
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "07:17",
+     "untergang": "18:30",
+     "dunkelAb": "19:54",
+     "dunkelBis": "05:53",
+     "dunkelStd": 10,
+     "taglaenge": 673,
+     "mittag": 46,
+     "monatDunkel": 300,
+     "monatOhneMond": 149,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:42",
+       "bis": "06:52",
+       "hoch": 7,
+       "mag": -0.8
+      },
+      "VENUS": {
+       "von": "05:17",
+       "bis": "06:52",
+       "hoch": 24,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:55",
+       "bis": "01:45",
+       "hoch": 39,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "18:55",
+       "bis": "01:22",
+       "hoch": 39,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "07:40",
+     "untergang": "17:59",
+     "dunkelAb": "19:27",
+     "dunkelBis": "06:13",
+     "dunkelStd": 10.8,
+     "taglaenge": 619,
+     "mittag": 36,
+     "monatDunkel": 334,
+     "monatOhneMond": 167,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:14",
+       "bis": "07:14",
+       "hoch": 16,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:26",
+       "bis": "00:30",
+       "hoch": 43,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "18:26",
+       "bis": "23:32",
+       "hoch": 39,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "05:27",
+       "bis": "07:14",
+       "hoch": 26,
+       "mag": 0.5
+      }
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "07:59",
+     "untergang": "17:49",
+     "dunkelAb": "19:20",
+     "dunkelBis": "06:29",
+     "dunkelStd": 11.2,
+     "taglaenge": 591,
+     "mittag": 32,
+     "monatDunkel": 334,
+     "monatOhneMond": 162,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "07:18",
+       "bis": "07:31",
+       "hoch": 7,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "18:17",
+       "bis": "23:36",
+       "hoch": 48,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "18:17",
+       "bis": "21:50",
+       "hoch": 37,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "03:40",
+       "bis": "07:31",
+       "hoch": 43,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "07:58",
+     "untergang": "18:01",
+     "dunkelAb": "19:30",
+     "dunkelBis": "06:29",
+     "dunkelStd": 11,
+     "taglaenge": 603,
+     "mittag": 34,
+     "monatDunkel": 339,
+     "monatOhneMond": 170,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:59",
+       "bis": "07:30",
+       "hoch": 10,
+       "mag": 0.3
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "18:29",
+       "bis": "22:56",
+       "hoch": 52,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "18:29",
+       "bis": "20:19",
+       "hoch": 25,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "01:51",
+       "bis": "07:30",
+       "hoch": 47,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "07:34",
+     "untergang": "18:23",
+     "dunkelAb": "19:48",
+     "dunkelBis": "06:08",
+     "dunkelStd": 10.3,
+     "taglaenge": 649,
+     "mittag": 41,
+     "monatDunkel": 319,
+     "monatOhneMond": 160,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:49",
+       "bis": "22:23",
+       "hoch": 48,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:51",
+       "bis": "07:07",
+       "hoch": 47,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:53",
+     "untergang": "18:45",
+     "dunkelAb": "20:09",
+     "dunkelBis": "05:28",
+     "dunkelStd": 9.3,
+     "taglaenge": 712,
+     "mittag": 52,
+     "monatDunkel": 279,
+     "monatOhneMond": 135,
+     "planeten": {
+      "MERKUR": {
+       "von": "19:10",
+       "bis": "20:16",
+       "hoch": 19,
+       "mag": 0
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "19:10",
+       "bis": "21:59",
+       "hoch": 39,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "21:44",
+       "bis": "06:27",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "06:12",
+     "untergang": "19:08",
+     "dunkelAb": "20:35",
+     "dunkelBis": "04:43",
+     "dunkelStd": 8.1,
+     "taglaenge": 776,
+     "mittag": 64,
+     "monatDunkel": 250,
+     "monatOhneMond": 124,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "19:33",
+       "bis": "20:02",
+       "hoch": 11,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "19:33",
+       "bis": "21:41",
+       "hoch": 31,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "05:11",
+       "bis": "05:45",
+       "hoch": 12,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "19:36",
+       "bis": "05:45",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "05:40",
+     "untergang": "19:36",
+     "dunkelAb": "21:14",
+     "dunkelBis": "04:02",
+     "dunkelStd": 6.8,
+     "taglaenge": 836,
+     "mittag": 74,
+     "monatDunkel": 204,
+     "monatOhneMond": 99,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:04",
+       "bis": "21:06",
+       "hoch": 17,
+       "mag": -3.9
+      },
+      "MARS": {
+       "von": "20:04",
+       "bis": "21:27",
+       "hoch": 21,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "03:23",
+       "bis": "05:12",
+       "hoch": 26,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "20:04",
+       "bis": "03:58",
+       "hoch": 49,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "05:35",
+     "untergang": "20:02",
+     "dunkelAb": "21:48",
+     "dunkelBis": "03:49",
+     "dunkelStd": 6,
+     "taglaenge": 868,
+     "mittag": 79,
+     "monatDunkel": 188,
+     "monatOhneMond": 97,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "20:32",
+       "bis": "21:47",
+       "hoch": 20,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "20:32",
+       "bis": "21:06",
+       "hoch": 12,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "01:35",
+       "bis": "05:06",
+       "hoch": 44,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "20:32",
+       "bis": "01:56",
+       "hoch": 50,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 82,
+     "beginn": {
+      "d": "2027-02-06",
+      "z": "10:46",
+      "h": 53
+     },
+     "max": {
+      "d": "2027-02-06",
+      "z": "12:32",
+      "h": 69
+     },
+     "ende": {
+      "d": "2027-02-06",
+      "z": "14:16",
+      "h": 66
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 2,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "10:28",
+      "h": 52
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "11:02",
+      "h": 58
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "11:36",
+      "h": 65
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 17,
+     "beginn": {
+      "d": "2032-05-09",
+      "z": "08:16",
+      "h": 7
+     },
+     "max": {
+      "d": "2032-05-09",
+      "z": "09:05",
+      "h": 15
+     },
+     "ende": {
+      "d": "2032-05-09",
+      "z": "09:59",
+      "h": 24
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 8,
+     "beginn": {
+      "d": "2033-09-23",
+      "z": "09:15",
+      "h": 30
+     },
+     "max": {
+      "d": "2033-09-23",
+      "z": "10:06",
+      "h": 39
+     },
+     "ende": {
+      "d": "2033-09-23",
+      "z": "11:00",
+      "h": 48
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "00:44",
+      "h": 32
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "01:13",
+      "h": 32
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "01:42",
+      "h": 31
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-25",
+      "z": "22:32",
+      "h": 57
+     },
+     "max": {
+      "d": "2029-06-26",
+      "z": "00:22",
+      "h": 76
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "02:12",
+      "h": 70
+     },
+     "totalVon": {
+      "d": "2029-06-25",
+      "z": "23:31",
+      "h": 68
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "01:13",
+      "h": 78
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "17:55",
+      "h": -24
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "19:42",
+      "h": -4
+     },
+     "ende": {
+      "d": "2029-12-20",
+      "z": "21:29",
+      "h": 14
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "19:14",
+      "h": -9
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "20:09",
+      "h": 1
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2033-10-08",
+      "z": "06:14",
+      "h": 1
+     },
+     "max": {
+      "d": "2033-10-08",
+      "z": "07:55",
+      "h": -19
+     },
+     "ende": {
+      "d": "2033-10-08",
+      "z": "09:37",
+      "h": -39
+     },
+     "totalVon": {
+      "d": "2033-10-08",
+      "z": "07:15",
+      "h": -11
+     },
+     "totalBis": {
+      "d": "2033-10-08",
+      "z": "08:35",
+      "h": -27
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "00:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": -14,
+     "um": "04:40",
+     "rate": 0,
+     "mondlicht": 12,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-22",
+      "z": "22:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 21,
+     "um": "04:57",
+     "rate": 7,
+     "mondlicht": 94,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "12:03"
+     },
+     "nacht": "2027-05-05",
+     "hoch": 46,
+     "um": "06:34",
+     "rate": 36,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "16:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 71,
+     "um": "02:59",
+     "rate": 24,
+     "mondlicht": 2,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "04:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": -2,
+     "um": "06:37",
+     "rate": 0,
+     "mondlicht": 85,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-21",
+      "z": "21:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 39,
+     "um": "05:05",
+     "rate": 13,
+     "mondlicht": 57,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "02:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 22,
+     "um": "04:35",
+     "rate": 6,
+     "mondlicht": 81,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "16:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 22,
+     "um": "02:48",
+     "rate": 57,
+     "mondlicht": 97,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "nie": [
+     "Polaris"
+    ],
+    "oben": [
+     "Fomalhaut"
+    ]
+   }
+  },
+  {
+   "id": "paris",
+   "lat": 48.8534,
+   "lon": 2.3488,
+   "hoehe": 42,
+   "tz": "Europe/Paris",
+   "land": "FR",
+   "namen": {
+    "en": "Paris",
+    "es": "París",
+    "fr": "Paris"
+   },
+   "utc": [
+    60,
+    120
+   ],
+   "pol": 49,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "08:39",
+     "untergang": "17:21",
+     "dunkelAb": "19:14",
+     "dunkelBis": "06:45",
+     "dunkelStd": 11.5,
+     "taglaenge": 522,
+     "mittag": 20,
+     "monatDunkel": 355,
+     "monatOhneMond": 198,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:49",
+       "bis": "08:02",
+       "hoch": 19,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "21:42",
+       "bis": "08:02",
+       "hoch": 52,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "20:27",
+       "bis": "08:02",
+       "hoch": 55,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:57",
+       "bis": "23:23",
+       "hoch": 42,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "07:59",
+     "untergang": "18:11",
+     "dunkelAb": "19:57",
+     "dunkelBis": "06:12",
+     "dunkelStd": 10.2,
+     "taglaenge": 612,
+     "mittag": 28,
+     "monatDunkel": 287,
+     "monatOhneMond": 152,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:32",
+       "bis": "07:25",
+       "hoch": 11,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "18:54",
+       "bis": "07:25",
+       "hoch": 56,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "18:43",
+       "bis": "07:24",
+       "hoch": 57,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "18:43",
+       "bis": "21:36",
+       "hoch": 31,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "07:05",
+     "untergang": "18:55",
+     "dunkelAb": "20:41",
+     "dunkelBis": "05:17",
+     "dunkelStd": 8.6,
+     "taglaenge": 711,
+     "mittag": 39,
+     "monatDunkel": 264,
+     "monatOhneMond": 148,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "19:27",
+       "bis": "05:53",
+       "hoch": 59,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:27",
+       "bis": "05:26",
+       "hoch": 58,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "19:27",
+       "bis": "20:03",
+       "hoch": 11,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "07:00",
+     "untergang": "20:42",
+     "dunkelAb": "22:41",
+     "dunkelBis": "05:00",
+     "dunkelStd": 6.3,
+     "taglaenge": 821,
+     "mittag": 51,
+     "monatDunkel": 187,
+     "monatOhneMond": 101,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:15",
+       "bis": "04:43",
+       "hoch": 58,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "21:15",
+       "bis": "04:21",
+       "hoch": 58,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "06:09",
+     "untergang": "21:25",
+     "dunkelAb": "23:59",
+     "dunkelBis": "03:35",
+     "dunkelStd": 3.6,
+     "taglaenge": 916,
+     "mittag": 60,
+     "monatDunkel": 108,
+     "monatOhneMond": 56,
+     "planeten": {
+      "MERKUR": {
+       "von": "22:03",
+       "bis": "22:29",
+       "hoch": 9,
+       "mag": -0.6
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "22:03",
+       "bis": "02:58",
+       "hoch": 49,
+       "mag": 0.5
+      },
+      "JUPITER": {
+       "von": "22:03",
+       "bis": "02:27",
+       "hoch": 47,
+       "mag": -2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "05:47",
+     "untergang": "21:56",
+     "dunkelAb": null,
+     "dunkelBis": null,
+     "dunkelStd": 0,
+     "taglaenge": 969,
+     "mittag": 64,
+     "monatDunkel": 13,
+     "monatOhneMond": 12,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "22:38",
+       "bis": "01:20",
+       "hoch": 31,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "22:38",
+       "bis": "00:34",
+       "hoch": 24,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "03:47",
+       "bis": "05:04",
+       "hoch": 18,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "06:03",
+     "untergang": "21:50",
+     "dunkelAb": "00:47",
+     "dunkelBis": "03:07",
+     "dunkelStd": 2.3,
+     "taglaenge": 947,
+     "mittag": 63,
+     "monatDunkel": 74,
+     "monatOhneMond": 28,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "22:30",
+       "bis": "23:49",
+       "hoch": 18,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "22:30",
+       "bis": "22:48",
+       "hoch": 8,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "01:54",
+       "bis": "05:24",
+       "hoch": 38,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "06:43",
+     "untergang": "21:07",
+     "dunkelAb": "23:15",
+     "dunkelBis": "04:35",
+     "dunkelStd": 5.3,
+     "taglaenge": 864,
+     "mittag": 55,
+     "monatDunkel": 167,
+     "monatOhneMond": 81,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:41",
+       "bis": "22:18",
+       "hoch": 11,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "23:54",
+       "bis": "06:09",
+       "hoch": 49,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "07:27",
+     "untergang": "20:04",
+     "dunkelAb": "21:53",
+     "dunkelBis": "05:39",
+     "dunkelStd": 7.8,
+     "taglaenge": 758,
+     "mittag": 44,
+     "monatDunkel": 233,
+     "monatOhneMond": 117,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:36",
+       "bis": "20:54",
+       "hoch": 8,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "21:51",
+       "bis": "06:56",
+       "hoch": 49,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "08:10",
+     "untergang": "19:02",
+     "dunkelAb": "20:46",
+     "dunkelBis": "06:27",
+     "dunkelStd": 9.7,
+     "taglaenge": 651,
+     "mittag": 33,
+     "monatDunkel": 301,
+     "monatOhneMond": 160,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "19:33",
+       "bis": "19:43",
+       "hoch": 6,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "05:31",
+       "bis": "07:40",
+       "hoch": 26,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "19:48",
+       "bis": "07:40",
+       "hoch": 48,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "07:59",
+     "untergang": "17:11",
+     "dunkelAb": "19:01",
+     "dunkelBis": "06:10",
+     "dunkelStd": 11.2,
+     "taglaenge": 552,
+     "mittag": 23,
+     "monatDunkel": 334,
+     "monatOhneMond": 177,
+     "planeten": {
+      "MERKUR": {
+       "von": "07:14",
+       "bis": "07:26",
+       "hoch": 7,
+       "mag": -0.8
+      },
+      "VENUS": null,
+      "MARS": null,
+      "JUPITER": {
+       "von": "02:59",
+       "bis": "07:26",
+       "hoch": 42,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "17:45",
+       "bis": "04:35",
+       "hoch": 47,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "08:37",
+     "untergang": "16:54",
+     "dunkelAb": "18:50",
+     "dunkelBis": "06:42",
+     "dunkelStd": 11.9,
+     "taglaenge": 497,
+     "mittag": 18,
+     "monatDunkel": 366,
+     "monatOhneMond": 199,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "17:31",
+       "bis": "18:28",
+       "hoch": 11,
+       "mag": -4
+      },
+      "MARS": null,
+      "JUPITER": {
+       "von": "01:20",
+       "bis": "08:01",
+       "hoch": 44,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "17:31",
+       "bis": "02:31",
+       "hoch": 47,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": [
+    "2027-06-12",
+    "2027-06-29",
+    18
+   ],
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 51,
+     "beginn": {
+      "d": "2027-08-02",
+      "z": "10:01",
+      "h": 34
+     },
+     "max": {
+      "d": "2027-08-02",
+      "z": "11:01",
+      "h": 43
+     },
+     "ende": {
+      "d": "2027-08-02",
+      "z": "12:05",
+      "h": 52
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 66,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "16:38",
+      "h": 7
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "17:51",
+      "h": -2
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "18:58",
+      "h": -13
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 53,
+     "beginn": {
+      "d": "2030-06-01",
+      "z": "06:19",
+      "h": 3
+     },
+     "max": {
+      "d": "2030-06-01",
+      "z": "07:17",
+      "h": 12
+     },
+     "ende": {
+      "d": "2030-06-01",
+      "z": "08:19",
+      "h": 21
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 1,
+     "beginn": {
+      "d": "2034-03-20",
+      "z": "10:58",
+      "h": 35
+     },
+     "max": {
+      "d": "2034-03-20",
+      "z": "11:20",
+      "h": 37
+     },
+     "ende": {
+      "d": "2034-03-20",
+      "z": "11:43",
+      "h": 38
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-12",
+      "z": "04:44",
+      "h": 38
+     },
+     "max": {
+      "d": "2028-01-12",
+      "z": "05:13",
+      "h": 33
+     },
+     "ende": {
+      "d": "2028-01-12",
+      "z": "05:42",
+      "h": 29
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2028-12-31",
+      "z": "16:07",
+      "h": -6
+     },
+     "max": {
+      "d": "2028-12-31",
+      "z": "17:52",
+      "h": 7
+     },
+     "ende": {
+      "d": "2028-12-31",
+      "z": "19:37",
+      "h": 23
+     },
+     "totalVon": {
+      "d": "2028-12-31",
+      "z": "17:16",
+      "h": 2
+     },
+     "totalBis": {
+      "d": "2028-12-31",
+      "z": "18:28",
+      "h": 12
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-26",
+      "z": "03:32",
+      "h": 13
+     },
+     "max": {
+      "d": "2029-06-26",
+      "z": "05:22",
+      "h": 3
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "07:12",
+      "h": -11
+     },
+     "totalVon": {
+      "d": "2029-06-26",
+      "z": "04:31",
+      "h": 9
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "06:13",
+      "h": -2
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "21:55",
+      "h": 47
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "23:42",
+      "h": 61
+     },
+     "ende": {
+      "d": "2029-12-21",
+      "z": "01:29",
+      "h": 63
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "23:14",
+      "h": 58
+     },
+     "totalBis": {
+      "d": "2029-12-21",
+      "z": "00:09",
+      "h": 63
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-04",
+      "z": "04:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 71,
+     "um": "07:23",
+     "rate": 76,
+     "mondlicht": 13,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-23",
+      "z": "03:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 74,
+     "um": "05:24",
+     "rate": 17,
+     "mondlicht": 95,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "17:03"
+     },
+     "nacht": "2027-05-06",
+     "hoch": 15,
+     "um": "04:56",
+     "rate": 13,
+     "mondlicht": 1,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "21:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 26,
+     "um": "03:57",
+     "rate": 11,
+     "mondlicht": 3,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "09:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": 67,
+     "um": "05:17",
+     "rate": 101,
+     "mondlicht": 84,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-22",
+      "z": "02:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 57,
+     "um": "06:14",
+     "rate": 17,
+     "mondlicht": 59,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "06:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 62,
+     "um": "06:47",
+     "rate": 13,
+     "mondlicht": 82,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "20:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 74,
+     "um": "02:46",
+     "rate": 144,
+     "mondlicht": 98,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Capella",
+     "Polaris"
+    ],
+    "nie": [
+     "Canopus",
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "oben": [
+     "Capella"
+    ]
+   }
+  },
+  {
+   "id": "montreal",
+   "lat": 45.5088,
+   "lon": -73.5878,
+   "hoehe": 216,
+   "tz": "America/Toronto",
+   "land": "CA",
+   "namen": {
+    "en": "Montreal",
+    "es": "Montreal",
+    "fr": "Montréal"
+   },
+   "utc": [
+    -300,
+    -240
+   ],
+   "pol": 46,
+   "monate": [
+    {
+     "m": 1,
+     "datum": "2027-01-15",
+     "aufgang": "07:31",
+     "untergang": "16:37",
+     "dunkelAb": "18:22",
+     "dunkelBis": "05:45",
+     "dunkelStd": 11.4,
+     "taglaenge": 546,
+     "mittag": 23,
+     "monatDunkel": 351,
+     "monatOhneMond": 195,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "04:40",
+       "bis": "06:57",
+       "hoch": 21,
+       "mag": -4.3
+      },
+      "MARS": {
+       "von": "20:49",
+       "bis": "06:57",
+       "hoch": 56,
+       "mag": -0.5
+      },
+      "JUPITER": {
+       "von": "19:36",
+       "bis": "06:57",
+       "hoch": 59,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:10",
+       "bis": "22:27",
+       "hoch": 46,
+       "mag": 0.6
+      }
+     }
+    },
+    {
+     "m": 2,
+     "datum": "2027-02-15",
+     "aufgang": "06:56",
+     "untergang": "17:21",
+     "dunkelAb": "19:01",
+     "dunkelBis": "05:16",
+     "dunkelStd": 10.2,
+     "taglaenge": 625,
+     "mittag": 32,
+     "monatDunkel": 287,
+     "monatOhneMond": 151,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "05:20",
+       "bis": "06:24",
+       "hoch": 13,
+       "mag": -4.2
+      },
+      "MARS": {
+       "von": "18:02",
+       "bis": "06:24",
+       "hoch": 59,
+       "mag": -1.2
+      },
+      "JUPITER": {
+       "von": "17:52",
+       "bis": "06:20",
+       "hoch": 60,
+       "mag": -2.5
+      },
+      "SATURN": {
+       "von": "17:52",
+       "bis": "20:39",
+       "hoch": 33,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 3,
+     "datum": "2027-03-15",
+     "aufgang": "07:07",
+     "untergang": "19:00",
+     "dunkelAb": "20:39",
+     "dunkelBis": "05:26",
+     "dunkelStd": 8.8,
+     "taglaenge": 713,
+     "mittag": 42,
+     "monatDunkel": 270,
+     "monatOhneMond": 151,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "06:19",
+       "bis": "06:36",
+       "hoch": 8,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "19:30",
+       "bis": "05:49",
+       "hoch": 62,
+       "mag": -0.8
+      },
+      "JUPITER": {
+       "von": "19:30",
+       "bis": "05:22",
+       "hoch": 61,
+       "mag": -2.4
+      },
+      "SATURN": {
+       "von": "19:30",
+       "bis": "20:06",
+       "hoch": 11,
+       "mag": 0.7
+      }
+     }
+    },
+    {
+     "m": 4,
+     "datum": "2027-04-15",
+     "aufgang": "06:09",
+     "untergang": "19:40",
+     "dunkelAb": "21:30",
+     "dunkelBis": "04:18",
+     "dunkelStd": 6.8,
+     "taglaenge": 811,
+     "mittag": 54,
+     "monatDunkel": 203,
+     "monatOhneMond": 108,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:11",
+       "bis": "03:39",
+       "hoch": 61,
+       "mag": 0
+      },
+      "JUPITER": {
+       "von": "20:11",
+       "bis": "03:17",
+       "hoch": 61,
+       "mag": -2.2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 5,
+     "datum": "2027-05-15",
+     "aufgang": "05:24",
+     "untergang": "20:18",
+     "dunkelAb": "22:30",
+     "dunkelBis": "03:11",
+     "dunkelStd": 4.7,
+     "taglaenge": 894,
+     "mittag": 63,
+     "monatDunkel": 144,
+     "monatOhneMond": 74,
+     "planeten": {
+      "MERKUR": {
+       "von": "20:53",
+       "bis": "21:22",
+       "hoch": 9,
+       "mag": -0.6
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "20:53",
+       "bis": "01:56",
+       "hoch": 53,
+       "mag": 0.6
+      },
+      "JUPITER": {
+       "von": "20:53",
+       "bis": "01:23",
+       "hoch": 50,
+       "mag": -2
+      },
+      "SATURN": null
+     }
+    },
+    {
+     "m": 6,
+     "datum": "2027-06-15",
+     "aufgang": "05:05",
+     "untergang": "20:45",
+     "dunkelAb": "23:22",
+     "dunkelBis": "02:28",
+     "dunkelStd": 3.1,
+     "taglaenge": 940,
+     "mittag": 68,
+     "monatDunkel": 96,
+     "monatOhneMond": 43,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "21:23",
+       "bis": "00:21",
+       "hoch": 35,
+       "mag": 0.9
+      },
+      "JUPITER": {
+       "von": "21:23",
+       "bis": "23:31",
+       "hoch": 27,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "02:52",
+       "bis": "04:27",
+       "hoch": 22,
+       "mag": 0.4
+      }
+     }
+    },
+    {
+     "m": 7,
+     "datum": "2027-07-15",
+     "aufgang": "05:20",
+     "untergang": "20:40",
+     "dunkelAb": "23:03",
+     "dunkelBis": "02:58",
+     "dunkelStd": 3.9,
+     "taglaenge": 920,
+     "mittag": 66,
+     "monatDunkel": 124,
+     "monatOhneMond": 57,
+     "planeten": {
+      "MERKUR": {
+       "von": "04:33",
+       "bis": "04:45",
+       "hoch": 7,
+       "mag": 0.3
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "21:16",
+       "bis": "22:54",
+       "hoch": 22,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "21:16",
+       "bis": "21:46",
+       "hoch": 10,
+       "mag": -1.8
+      },
+      "SATURN": {
+       "von": "00:59",
+       "bis": "04:45",
+       "hoch": 42,
+       "mag": 0.3
+      }
+     }
+    },
+    {
+     "m": 8,
+     "datum": "2027-08-15",
+     "aufgang": "05:55",
+     "untergang": "20:02",
+     "dunkelAb": "21:58",
+     "dunkelBis": "04:00",
+     "dunkelStd": 6,
+     "taglaenge": 847,
+     "mittag": 58,
+     "monatDunkel": 189,
+     "monatOhneMond": 93,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "20:34",
+       "bis": "21:28",
+       "hoch": 14,
+       "mag": 1.3
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "22:59",
+       "bis": "05:24",
+       "hoch": 53,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 9,
+     "datum": "2027-09-15",
+     "aufgang": "06:33",
+     "untergang": "19:06",
+     "dunkelAb": "20:47",
+     "dunkelBis": "04:52",
+     "dunkelStd": 8.1,
+     "taglaenge": 753,
+     "mittag": 47,
+     "monatDunkel": 243,
+     "monatOhneMond": 122,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "19:35",
+       "bis": "20:08",
+       "hoch": 10,
+       "mag": 1.4
+      },
+      "JUPITER": null,
+      "SATURN": {
+       "von": "20:55",
+       "bis": "06:04",
+       "hoch": 52,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 10,
+     "datum": "2027-10-15",
+     "aufgang": "07:10",
+     "untergang": "18:09",
+     "dunkelAb": "19:47",
+     "dunkelBis": "05:33",
+     "dunkelStd": 9.8,
+     "taglaenge": 659,
+     "mittag": 36,
+     "monatDunkel": 304,
+     "monatOhneMond": 161,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": null,
+      "MARS": {
+       "von": "18:39",
+       "bis": "19:02",
+       "hoch": 8,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "04:35",
+       "bis": "06:42",
+       "hoch": 27,
+       "mag": -1.7
+      },
+      "SATURN": {
+       "von": "18:53",
+       "bis": "06:42",
+       "hoch": 51,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 11,
+     "datum": "2027-11-15",
+     "aufgang": "06:53",
+     "untergang": "16:24",
+     "dunkelAb": "18:07",
+     "dunkelBis": "05:11",
+     "dunkelStd": 11.1,
+     "taglaenge": 571,
+     "mittag": 26,
+     "monatDunkel": 332,
+     "monatOhneMond": 174,
+     "planeten": {
+      "MERKUR": {
+       "von": "06:10",
+       "bis": "06:22",
+       "hoch": 7,
+       "mag": -0.8
+      },
+      "VENUS": null,
+      "MARS": {
+       "von": "16:56",
+       "bis": "17:17",
+       "hoch": 8,
+       "mag": 1.3
+      },
+      "JUPITER": {
+       "von": "02:02",
+       "bis": "06:22",
+       "hoch": 44,
+       "mag": -1.9
+      },
+      "SATURN": {
+       "von": "16:56",
+       "bis": "03:36",
+       "hoch": 51,
+       "mag": 0.1
+      }
+     }
+    },
+    {
+     "m": 12,
+     "datum": "2027-12-15",
+     "aufgang": "07:27",
+     "untergang": "16:11",
+     "dunkelAb": "17:59",
+     "dunkelBis": "05:40",
+     "dunkelStd": 11.7,
+     "taglaenge": 524,
+     "mittag": 21,
+     "monatDunkel": 361,
+     "monatOhneMond": 195,
+     "planeten": {
+      "MERKUR": null,
+      "VENUS": {
+       "von": "16:46",
+       "bis": "17:50",
+       "hoch": 13,
+       "mag": -4
+      },
+      "MARS": {
+       "von": "16:46",
+       "bis": "17:02",
+       "hoch": 7,
+       "mag": 1.2
+      },
+      "JUPITER": {
+       "von": "00:23",
+       "bis": "06:54",
+       "hoch": 47,
+       "mag": -2
+      },
+      "SATURN": {
+       "von": "16:46",
+       "bis": "01:32",
+       "hoch": 50,
+       "mag": 0.2
+      }
+     }
+    }
+   ],
+   "ohneDunkel": null,
+   "ohneNautisch": null,
+   "zenit": [],
+   "sofi": [
+    {
+     "art": "partial",
+     "bedeckt": 1,
+     "beginn": {
+      "d": "2028-01-26",
+      "z": "09:39",
+      "h": 18
+     },
+     "max": {
+      "d": "2028-01-26",
+      "z": "10:11",
+      "h": 21
+     },
+     "ende": {
+      "d": "2028-01-26",
+      "z": "10:43",
+      "h": 23
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 48,
+     "beginn": {
+      "d": "2029-01-14",
+      "z": "11:28",
+      "h": 23
+     },
+     "max": {
+      "d": "2029-01-14",
+      "z": "12:53",
+      "h": 22
+     },
+     "ende": {
+      "d": "2029-01-14",
+      "z": "14:14",
+      "h": 17
+     }
+    },
+    {
+     "art": "partial",
+     "bedeckt": 8,
+     "beginn": {
+      "d": "2033-03-30",
+      "z": "14:07",
+      "h": 46
+     },
+     "max": {
+      "d": "2033-03-30",
+      "z": "14:49",
+      "h": 42
+     },
+     "ende": {
+      "d": "2033-03-30",
+      "z": "15:30",
+      "h": 37
+     }
+    }
+   ],
+   "mofi": [
+    {
+     "art": "partial",
+     "bedeckt": 3,
+     "beginn": {
+      "d": "2028-01-11",
+      "z": "22:44",
+      "h": 62
+     },
+     "max": {
+      "d": "2028-01-11",
+      "z": "23:13",
+      "h": 65
+     },
+     "ende": {
+      "d": "2028-01-11",
+      "z": "23:42",
+      "h": 66
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-06-25",
+      "z": "21:32",
+      "h": 6
+     },
+     "max": {
+      "d": "2029-06-25",
+      "z": "23:22",
+      "h": 17
+     },
+     "ende": {
+      "d": "2029-06-26",
+      "z": "01:12",
+      "h": 20
+     },
+     "totalVon": {
+      "d": "2029-06-25",
+      "z": "22:31",
+      "h": 13
+     },
+     "totalBis": {
+      "d": "2029-06-26",
+      "z": "00:13",
+      "h": 20
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2029-12-20",
+      "z": "15:55",
+      "h": -2
+     },
+     "max": {
+      "d": "2029-12-20",
+      "z": "17:42",
+      "h": 14
+     },
+     "ende": {
+      "d": "2029-12-20",
+      "z": "19:29",
+      "h": 31
+     },
+     "totalVon": {
+      "d": "2029-12-20",
+      "z": "17:14",
+      "h": 9
+     },
+     "totalBis": {
+      "d": "2029-12-20",
+      "z": "18:09",
+      "h": 18
+     }
+    },
+    {
+     "art": "total",
+     "bedeckt": 100,
+     "beginn": {
+      "d": "2033-10-08",
+      "z": "05:14",
+      "h": 18
+     },
+     "max": {
+      "d": "2033-10-08",
+      "z": "06:55",
+      "h": 1
+     },
+     "ende": {
+      "d": "2033-10-08",
+      "z": "08:37",
+      "h": -15
+     },
+     "totalVon": {
+      "d": "2033-10-08",
+      "z": "06:15",
+      "h": 8
+     },
+     "totalBis": {
+      "d": "2033-10-08",
+      "z": "07:35",
+      "h": -5
+     }
+    }
+   ],
+   "meteore": [
+    {
+     "name": "QUA",
+     "de": "Quadrantiden",
+     "en": "Quadrantids",
+     "zhr": 80,
+     "max": {
+      "d": "2027-01-03",
+      "z": "22:22"
+     },
+     "nacht": "2027-01-03",
+     "hoch": 69,
+     "um": "06:20",
+     "rate": 75,
+     "mondlicht": 12,
+     "mondDa": true
+    },
+    {
+     "name": "LYR",
+     "de": "Lyriden",
+     "en": "Lyrids",
+     "zhr": 18,
+     "max": {
+      "d": "2027-04-22",
+      "z": "21:33"
+     },
+     "nacht": "2027-04-22",
+     "hoch": 78,
+     "um": "04:40",
+     "rate": 18,
+     "mondlicht": 94,
+     "mondDa": true
+    },
+    {
+     "name": "ETA",
+     "de": "Eta-Aquariiden",
+     "en": "Eta Aquariids",
+     "zhr": 50,
+     "max": {
+      "d": "2027-05-06",
+      "z": "11:03"
+     },
+     "nacht": "2027-05-05",
+     "hoch": 18,
+     "um": "04:16",
+     "rate": 15,
+     "mondlicht": 0,
+     "mondDa": false
+    },
+    {
+     "name": "SDA",
+     "de": "Südliche Delta-Aquariiden",
+     "en": "Southern Delta Aquariids",
+     "zhr": 25,
+     "max": {
+      "d": "2027-07-31",
+      "z": "15:21"
+     },
+     "nacht": "2027-07-31",
+     "hoch": 29,
+     "um": "03:01",
+     "rate": 12,
+     "mondlicht": 2,
+     "mondDa": false
+    },
+    {
+     "name": "PER",
+     "de": "Perseiden",
+     "en": "Perseids",
+     "zhr": 110,
+     "max": {
+      "d": "2027-08-13",
+      "z": "03:57"
+     },
+     "nacht": "2027-08-12",
+     "hoch": 67,
+     "um": "04:35",
+     "rate": 101,
+     "mondlicht": 86,
+     "mondDa": false
+    },
+    {
+     "name": "ORI",
+     "de": "Orioniden",
+     "en": "Orionids",
+     "zhr": 20,
+     "max": {
+      "d": "2027-10-21",
+      "z": "20:17"
+     },
+     "nacht": "2027-10-21",
+     "hoch": 60,
+     "um": "05:13",
+     "rate": 17,
+     "mondlicht": 56,
+     "mondDa": true
+    },
+    {
+     "name": "LEO",
+     "de": "Leoniden",
+     "en": "Leonids",
+     "zhr": 15,
+     "max": {
+      "d": "2027-11-18",
+      "z": "00:38"
+     },
+     "nacht": "2027-11-17",
+     "hoch": 66,
+     "um": "05:45",
+     "rate": 14,
+     "mondlicht": 80,
+     "mondDa": true
+    },
+    {
+     "name": "GEM",
+     "de": "Geminiden",
+     "en": "Geminids",
+     "zhr": 150,
+     "max": {
+      "d": "2027-12-14",
+      "z": "14:32"
+     },
+     "nacht": "2027-12-14",
+     "hoch": 77,
+     "um": "01:53",
+     "rate": 146,
+     "mondlicht": 97,
+     "mondDa": true
+    }
+   ],
+   "sterne": {
+    "immer": [
+     "Capella",
+     "Polaris"
+    ],
+    "nie": [
+     "Canopus",
+     "Rigil Kentaurus",
+     "Achernar",
+     "Hadar",
+     "Acrux",
+     "Mimosa"
+    ],
+    "oben": [
+     "Vega",
+     "Capella"
+    ]
+   }
+  }
+ ]
+}

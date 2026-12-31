@@ -302,7 +302,13 @@
   "wt_tauW": "Tau oder Reif möglich",
   "wt_std": "Stunde",
   "wt_kmh": "km/h",
-  "magErkl": "mag = scheinbare Helligkeit; je kleiner die Zahl, desto heller."
+  "magErkl": "mag = scheinbare Helligkeit; je kleiner die Zahl, desto heller.",
+  "j_sUnter": "Dabei geht die Sonne unter.",
+  "j_sAuf": "Die Sonne geht schon verfinstert auf.",
+  "j_mUnter": "Dabei geht der Mond unter.",
+  "j_mAuf": "Der Mond geht schon verfinstert auf.",
+  "j_polH": "Höhe {h}°, den ganzen Tag fast gleich.",
+  "wetterFern": "Für diese Nacht gibt es keine Vorhersage. Sie reicht nur wenige Nächte voraus."
  },
  "en": {
   "k_dunkel": "Dark",
@@ -607,7 +613,13 @@
   "wt_tauW": "Dew or frost possible",
   "wt_std": "Hour",
   "wt_kmh": "km/h",
-  "magErkl": "mag = apparent magnitude; the smaller the number, the brighter."
+  "magErkl": "mag = apparent magnitude; the smaller the number, the brighter.",
+  "j_sUnter": "The Sun sets during the eclipse.",
+  "j_sAuf": "The Sun rises already eclipsed.",
+  "j_mUnter": "The Moon sets during the eclipse.",
+  "j_mAuf": "The Moon rises already eclipsed.",
+  "j_polH": "Altitude {h}°, almost constant all day.",
+  "wetterFern": "There is no forecast for this night. It only covers the next few nights."
  },
  "es": {
   "k_dunkel": "Oscuridad",
@@ -912,7 +924,13 @@
   "wt_tauW": "Posible rocío o escarcha",
   "wt_std": "Hora",
   "wt_kmh": "km/h",
-  "magErkl": "mag = magnitud aparente; cuanto menor es el número, más brillante."
+  "magErkl": "mag = magnitud aparente; cuanto menor es el número, más brillante.",
+  "j_sUnter": "El Sol se pone durante el eclipse.",
+  "j_sAuf": "El Sol sale ya eclipsado.",
+  "j_mUnter": "La Luna se pone durante el eclipse.",
+  "j_mAuf": "La Luna sale ya eclipsada.",
+  "j_polH": "Altura {h}°, casi constante todo el día.",
+  "wetterFern": "No hay pronóstico para esta noche. Solo cubre las próximas noches."
  },
  "fr": {
   "k_dunkel": "Nuit noire",
@@ -1217,7 +1235,13 @@
   "wt_tauW": "Rosée ou givre possible",
   "wt_std": "Heure",
   "wt_kmh": "km/h",
-  "magErkl": "mag = magnitude apparente ; plus le nombre est petit, plus l’astre est brillant."
+  "magErkl": "mag = magnitude apparente ; plus le nombre est petit, plus l’astre est brillant.",
+  "j_sUnter": "Le Soleil se couche pendant l’éclipse.",
+  "j_sAuf": "Le Soleil se lève déjà éclipsé.",
+  "j_mUnter": "La Lune se couche pendant l’éclipse.",
+  "j_mAuf": "La Lune se lève déjà éclipsée.",
+  "j_polH": "Hauteur {h}°, presque constante toute la journée.",
+  "wetterFern": "Pas de prévision pour cette nuit. Elle ne couvre que les prochaines nuits."
  },
  "pt": {
   "k_dunkel": "Escuridão",
@@ -1522,7 +1546,13 @@
   "wt_tauW": "Possível orvalho ou geada",
   "wt_std": "Hora",
   "wt_kmh": "km/h",
-  "magErkl": "mag = magnitude aparente; quanto menor o número, mais brilhante."
+  "magErkl": "mag = magnitude aparente; quanto menor o número, mais brilhante.",
+  "j_sUnter": "O Sol se põe durante o eclipse.",
+  "j_sAuf": "O Sol já nasce eclipsado.",
+  "j_mUnter": "A Lua se põe durante o eclipse.",
+  "j_mAuf": "A Lua já nasce eclipsada.",
+  "j_polH": "Altura {h}°, quase constante o dia todo.",
+  "wetterFern": "Não há previsão para esta noite. Ela cobre só as próximas noites."
  },
  "ru": {
   "k_dunkel": "Темнота",
@@ -1827,7 +1857,13 @@
   "wt_tauW": "Возможна роса или иней",
   "wt_std": "Час",
   "wt_kmh": "км/ч",
-  "magErkl": "зв. вел. = видимая звёздная величина; чем меньше число, тем ярче."
+  "magErkl": "зв. вел. = видимая звёздная величина; чем меньше число, тем ярче.",
+  "j_sUnter": "Солнце заходит во время затмения.",
+  "j_sAuf": "Солнце восходит уже в затмении.",
+  "j_mUnter": "Луна заходит во время затмения.",
+  "j_mAuf": "Луна восходит уже в затмении.",
+  "j_polH": "Высота {h}°, почти не меняется весь день.",
+  "wetterFern": "Для этой ночи прогноза нет. Он охватывает только несколько ближайших ночей."
  },
  "zh": {
   "k_dunkel": "黑夜",
@@ -2132,7 +2168,13 @@
   "wt_tauW": "可能结露或结霜",
   "wt_std": "时刻",
   "wt_kmh": "km/h",
-  "magErkl": "“等”指视星等；数字越小越亮。"
+  "magErkl": "“等”指视星等；数字越小越亮。",
+  "j_sUnter": "日食过程中太阳落下。",
+  "j_sAuf": "太阳升起时日食已经开始。",
+  "j_mUnter": "月食过程中月亮落下。",
+  "j_mAuf": "月亮升起时月食已经开始。",
+  "j_polH": "高度 {h}°，全天几乎不变。",
+  "wetterFern": "这一夜没有预报。预报只覆盖未来几夜。"
  },
  "ja": {
   "k_dunkel": "暗い時間",
@@ -2437,7 +2479,13 @@
   "wt_tauW": "露や霜の可能性",
   "wt_std": "時刻",
   "wt_kmh": "km/h",
-  "magErkl": "「等」は見かけの等級です。数字が小さいほど明るく見えます。"
+  "magErkl": "「等」は見かけの等級です。数字が小さいほど明るく見えます。",
+  "j_sUnter": "食の途中で日の入りとなります。",
+  "j_sAuf": "日の出の時にはすでに欠けています。",
+  "j_mUnter": "食の途中で月の入りとなります。",
+  "j_mAuf": "月の出の時にはすでに欠けています。",
+  "j_polH": "高度{h}°、一日中ほとんど変わりません。",
+  "wetterFern": "この夜の予報はありません。予報は今後数夜分のみです。"
  },
  "hi": {
   "k_dunkel": "अंधेरा",
@@ -2742,7 +2790,13 @@
   "wt_tauW": "ओस या पाला संभव",
   "wt_std": "घंटा",
   "wt_kmh": "किमी/घं",
-  "magErkl": "mag = आभासी कांतिमान; संख्या जितनी छोटी, उतना अधिक चमकीला।"
+  "magErkl": "mag = आभासी कांतिमान; संख्या जितनी छोटी, उतना अधिक चमकीला।",
+  "j_sUnter": "ग्रहण के दौरान सूर्य अस्त हो जाता है।",
+  "j_sAuf": "सूर्य ग्रहण लगी अवस्था में ही उगता है।",
+  "j_mUnter": "ग्रहण के दौरान चंद्रमा अस्त हो जाता है।",
+  "j_mAuf": "चंद्रमा ग्रहण लगी अवस्था में ही उगता है।",
+  "j_polH": "ऊँचाई {h}°, पूरे दिन लगभग समान।",
+  "wetterFern": "इस रात का पूर्वानुमान नहीं है। वह केवल अगली कुछ रातों के लिए होता है।"
  },
  "ar": {
   "k_dunkel": "الظلام",
@@ -3047,6 +3101,12 @@
   "wt_tauW": "احتمال ندى أو صقيع",
   "wt_std": "الساعة",
   "wt_kmh": "كم/س",
-  "magErkl": "«قدر» هو القدر الظاهري؛ كلما صغر الرقم زاد اللمعان."
+  "magErkl": "«قدر» هو القدر الظاهري؛ كلما صغر الرقم زاد اللمعان.",
+  "j_sUnter": "تغرب الشمس أثناء الكسوف.",
+  "j_sAuf": "تشرق الشمس وهي في حالة كسوف.",
+  "j_mUnter": "يغرب القمر أثناء الخسوف.",
+  "j_mAuf": "يطلع القمر وهو في حالة خسوف.",
+  "j_polH": "الارتفاع {h}°، شبه ثابت طوال اليوم.",
+  "wetterFern": "لا توجد توقعات لهذه الليلة. فهي تغطي الليالي القليلة القادمة فقط."
  }
 }

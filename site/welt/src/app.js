@@ -378,7 +378,7 @@ async function wetterZeigen() {
     const zeile = (name, wert, k = '') => `<tr class="${k}"><th scope="row">${name}</th>${fen.map(s => `<td>${wert(s)}</td>`).join('')}</tr>`, oder = (x, g) => x === null ? '–' : g(x);
     const wert = (name, x) => `<div><dt>${name}</dt><dd>${x}</dd></div>`;
     return `<div class="w-wg"><div class="w-urteil">${ampel(n)}<p class="satz">${satzVon(n, fen)}${n.unsicher ? ` <small>(${T.unsicher})</small>` : ''}</p></div>
-      <dl class="w-werte">${wert(T.seeing, punkte(n.seeing))}${wert(T.transparenz, punkte(n.transparenz))}${t.length ? wert(T.wt_temp, `<bdi dir="ltr">${zahl(Math.min(...t))} … ${zahl(Math.max(...t))}${NB}°C</bdi>`) : ''}${w.length ? wert(T.wt_wind, `${zahl(Math.max(...w) * 3.6)}${NB}${T.wt_kmh}`) : ''}</dl>
+      <dl class="w-werte">${wert(T.seeing, punkte(n.seeing))}${wert(T.transparenz, punkte(n.transparenz))}${t.length ? wert(T.wt_temp, `<bdi dir="ltr">${[...new Set([zahl(Math.min(...t)), zahl(Math.max(...t))])].join(' … ')}${NB}°C</bdi>`) : ''}${w.length ? wert(T.wt_wind, `${zahl(Math.max(...w) * 3.6)}${NB}${T.wt_kmh}`) : ''}</dl>
       ${feucht ? `<p class="w-tau">💧 ${T.wt_tauW}</p>` : ''}
       <div class="w-stunden" tabindex="0" role="region" aria-label="${esc(T.wolken)}"><table><thead><tr><th scope="col">${T.wt_std}</th>${fen.map(s => `<th scope="col">${uhr(s.t)}</th>`).join('')}</tr></thead><tbody>
       ${zeile(T.wt_wolken, s => kachel(s, true) + `<b>${oder(s.b, x => zahl(x) + NB + '%')}</b>`, 'wolken')}${regen ? zeile(`${T.wt_regen} <small>mm</small>`, s => oder(s.regen, x => zahl(x, 1))) : ''}${t.length ? zeile(`${T.wt_temp} <small>°C</small>`, s => oder(s.temp, x => zahl(x))) + zeile(`${T.wt_tau} <small>°C</small>`, s => oder(s.tau, x => zahl(x))) : ''}${zeile(`${T.wt_wind} <small>${T.wt_kmh}</small>`, s => oder(s.wind, x => zahl(x * 3.6)))}</tbody></table></div></div>`;
@@ -386,7 +386,7 @@ async function wetterZeigen() {
   const rest = N.filter(n => n !== heute);
   if (heute) { const fen = heute.stunden.filter(s => s.fenster); S.wetterKurz = { lauf: S.lauf, html: fen.length ? `${sym[heute.ampel]} ${T[heute.ampel]} · ${satzVon(heute, fen)}` : T.wetterHell }; }
   kurz();
-  box.innerHTML = `${heute ? gross(heute) : ''}${rest.length ? `<h3 class="w-weitere">${T.weitereNaechte}</h3><div class="w-wetter">${rest.map(karte).join('')}</div>` : ''}
+  box.innerHTML = `${heute ? gross(heute) : `<p>${T.wetterFern}</p>`}${rest.length ? `<h3 class="w-weitere">${T.weitereNaechte}</h3><div class="w-wetter">${rest.map(karte).join('')}</div>` : ''}
     <p class="leise"><a href="https://open-meteo.com/">${T.wetterQuelle}</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). ${T.wetterModell}</p>`;
 }
 
@@ -462,10 +462,11 @@ function swZeigen() {
 }
 function ebenenEinrichten() {
   const box = $('#w-ebenen');
+  try { const m = JSON.parse(sessionStorage.getItem('yits-ebenen')) || {}; for (const [k] of EB) if (typeof m[k] === 'boolean') globus.ebene(k, m[k]); } catch { /* ohne Speicher */ }      // Ebenen bleiben beim Sprachwechsel an
   box.innerHTML = EB.map(([k, t]) => `<label><input type="checkbox" data-e="${k}"${globus.e[k] ? ' checked' : ''}><span>${T[t]}</span></label>`).join('');
   const zeig = () => { $('#w-zonenerkl').hidden = $('#w-zonehier').hidden = !globus.e.zonen; $('#w-iss').hidden = !globus.e.iss; if (!globus.e.polar) $('#w-sw').hidden = true; };
-  box.onchange = e => { const k = e.target.dataset.e; globus.ebene(k, e.target.checked); if (e.target.checked) ebeneLaden(k); zeig(); };
-  zeig(); ebeneLaden('grenzen');
+  box.onchange = e => { const k = e.target.dataset.e; globus.ebene(k, e.target.checked); if (e.target.checked) ebeneLaden(k); zeig(); try { sessionStorage.setItem('yits-ebenen', JSON.stringify(globus.e)); } catch { /* ohne Speicher */ } };
+  zeig(); ebeneLaden('grenzen'); for (const k of ['zonen', 'polar']) if (globus.e[k]) ebeneLaden(k);
 }
 
 // ---------------------------------------------------------------- Start

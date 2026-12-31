@@ -63,7 +63,7 @@ function fremd(seite, extra) {                      // Link auf /himmel/ und /he
   for (const k in extra) q.set(k, extra[k]);
   return `${W}${EN}${seite}/?${q}`;
 }
-const wand = ms => { const w = HimmelAnsicht.wandzeit(ms, S.ort.tz), z = n => String(n).padStart(2, '0'); return `${w.j}-${z(w.m)}-${z(w.t)}T${z(w.std)}:${z(w.min)}`; };
+const wand = ms => new Date(Math.round(ms / MIN) * MIN).toISOString().slice(0, 16) + 'Z';      // UTC: eindeutig auch bei der Zeitumstellung
 
 function waehle(o, opt = {}) {
   S.ort = o; S.vermutet = !!opt.vermutet; S.lauf++; S.wahl++;

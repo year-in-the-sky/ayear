@@ -97,7 +97,7 @@
  "titel": "Ciel nocturne à {ort} en {j} : planètes, éclipses, étoiles filantes",
  "h1": "Le ciel nocturne à {ort} en {j}",
  "beschreibung": "Le ciel nocturne à {ort} en {j} : quand il fait nuit noire, quelles planètes sont visibles chaque mois, horaires locaux des éclipses et pluies d’étoiles filantes.",
- "intro": "Heures de nuit noire, planètes, éclipses et pluies d’étoiles filantes, calculées pour {ort} et données en heure locale.",
+ "intro": "Heures de nuit noire, planètes, éclipses et pluies d’étoiles filantes, calculés pour {ort} et donnés en heure locale.",
  "knopf": "Cette nuit à {ort} : planètes, ISS, météo et carte du ciel",
  "dunkelT": "Quand il fait nuit noire",
  "dunkelI": "Les heures valent pour la nuit du 15 de chaque mois. Nuit noire signifie que le Soleil est au moins 18° sous l’horizon. Les deux dernières colonnes additionnent les heures de nuit noire du mois entier, au total et avec la Lune sous l’horizon.",

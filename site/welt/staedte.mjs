@@ -73,7 +73,7 @@ function stadt(id) {
   // --- Finsternisse
   const sofi = []; let e = A.SearchLocalSolarEclipse(new Date(Date.UTC(J, 0, 1)), ob);
   while (sofi.length < 4 && e.peak.time.date.getUTCFullYear() <= J + 9) {
-    const p = x => x && { ...punkt(+x.time.date), h: rund(x.altitude) };
+    const p = x => x && { ...punkt(+x.time.date), h: rund(x.altitude), oben: x.altitude > 0 };
     if (Math.max(e.partial_begin.altitude, e.peak.altitude, e.partial_end.altitude) > 0)
       sofi.push({ art: e.kind, bedeckt: rund(e.obscuration * 100), beginn: p(e.partial_begin), max: p(e.peak), ende: p(e.partial_end),
         ...(e.total_begin ? { zentralVon: p(e.total_begin), zentralSek: Math.round((e.total_end.time.date - e.total_begin.time.date) / 1000) } : {}) });
@@ -83,7 +83,7 @@ function stadt(id) {
   while (mofi.length < 4 && l.peak.date.getUTCFullYear() <= J + 9) {
     if (l.kind !== 'penumbral') {
       const mh = t => { const q = A.Equator('Moon', new Date(t), ob, true, true); return A.Horizon(new Date(t), ob, q.ra, q.dec, 'normal').altitude; };
-      const m = +l.peak.date, p = t => ({ ...punkt(t), h: rund(mh(t)) }), b = m - l.sd_partial * MIN, z = m + l.sd_partial * MIN;
+      const m = +l.peak.date, p = t => ({ ...punkt(t), h: rund(mh(t)), oben: mh(t) > 0 }), b = m - l.sd_partial * MIN, z = m + l.sd_partial * MIN;
       let da = false; for (let t = b; t <= z; t += 5 * MIN) if (mh(t) > 0) da = true;
       if (da) mofi.push({ art: l.kind, bedeckt: rund(l.obscuration * 100), beginn: p(b), max: p(m), ende: p(z), ...(l.sd_total ? { totalVon: p(m - l.sd_total * MIN), totalBis: p(m + l.sd_total * MIN) } : {}) });
     }

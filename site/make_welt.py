@@ -176,10 +176,10 @@ def stadtseite(lang, i):
     # Finsternisse
     def zeit(p, tag):
         z = p["z"] if p["d"] == tag else f'{p["z"]} ({datum(lang, p["d"], False, True)})'
-        return f'{z}<small>{e_(x["hoch"].format(h=p["h"]) if p["h"] >= 1 else x["unterH"])}</small>'
+        return f'{z}<small>{e_(x["hoch"].format(h=p["h"]) if p["oben"] else x["unterH"])}</small>'
 
     def finsternis(q, sonne):
-        art = f'{x["art"][q["art"]]}' + (f'<small>{x["prozent"].format(p=q["bedeckt"])}</small>' if sonne and q["art"] != "total" and q["max"]["h"] >= 1 else "")
+        art = f'{x["art"][q["art"]]}' + (f'<small>{x["prozent"].format(p=q["bedeckt"])}</small>' if sonne and q["art"] != "total" and q["max"]["oben"] else "")
         if q.get("zentralVon") and q["art"] == "total":
             art += f'<small>{x["sofiDauer"].format(a=q["zentralVon"]["z"], m=q["zentralSek"] // 60, s=q["zentralSek"] % 60)}</small>'
         if q.get("totalVon"):

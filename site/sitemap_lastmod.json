@@ -1564,16 +1564,16 @@
 "2026-12-13"
 ],
 "en/himmel/": [
-"c0b71383fb34982b",
-"2026-12-13"
+"365130af678875fa",
+"2026-12-31"
 ],
 "en/himmelsjahr-2027/": [
 "f484e894ad81258e",
 "2026-12-31"
 ],
 "en/impressum/": [
-"7feeefebcf168e3b",
-"2026-12-13"
+"61f87f71f7e0caae",
+"2026-12-31"
 ],
 "en/news/": [
 "58d27d243735732c",
@@ -1591,21 +1591,105 @@
 "fb770bc2e2228ea7",
 "2026-12-13"
 ],
+"en/world/": [
+"707f8325b02e73c7",
+"2026-12-31"
+],
+"en/world/buenos-aires/": [
+"23907a81f82af606",
+"2026-12-31"
+],
+"en/world/cape-town/": [
+"48f2eaeb8ade8585",
+"2026-12-31"
+],
+"en/world/london/": [
+"3700dd7b03368d4d",
+"2026-12-31"
+],
+"en/world/madrid/": [
+"28d1ab671fce7194",
+"2026-12-31"
+],
+"en/world/mexico-city/": [
+"06c35168fcbd9ac4",
+"2026-12-31"
+],
+"en/world/montreal/": [
+"fa67550108ec9db0",
+"2026-12-31"
+],
+"en/world/new-york/": [
+"aba4d7d40db7e8ff",
+"2026-12-31"
+],
+"en/world/paris/": [
+"b2e23aaadb0fd83d",
+"2026-12-31"
+],
+"en/world/reykjavik/": [
+"14ed3596e5f3bd76",
+"2026-12-31"
+],
+"en/world/santiago-de-chile/": [
+"03f39009da9c4c2f",
+"2026-12-31"
+],
+"en/world/sydney/": [
+"6d55ccf52ac4af15",
+"2026-12-31"
+],
+"en/world/tokyo/": [
+"4a96ec2a338072bb",
+"2026-12-31"
+],
+"es/mundo/": [
+"38e5acb39b84d974",
+"2026-12-31"
+],
+"es/mundo/buenos-aires/": [
+"5c7c454dddee5e68",
+"2026-12-31"
+],
+"es/mundo/ciudad-de-mexico/": [
+"feed683744d40d8e",
+"2026-12-31"
+],
+"es/mundo/madrid/": [
+"5d84592d7b85c5c1",
+"2026-12-31"
+],
+"es/mundo/santiago-de-chile/": [
+"418d41d0a7d69564",
+"2026-12-31"
+],
+"fr/monde-entier/": [
+"56ffa58ddb87458f",
+"2026-12-31"
+],
+"fr/monde-entier/montreal/": [
+"1a6b1f39ff0bfafa",
+"2026-12-31"
+],
+"fr/monde-entier/paris/": [
+"91fbb6d1bd1f2334",
+"2026-12-31"
+],
 "heute/": [
 "04d0b99e1a36ae26",
 "2026-12-13"
 ],
 "himmel/": [
-"f3e07da09cf487fc",
-"2026-12-13"
+"8d995e2f7760b694",
+"2026-12-31"
 ],
 "himmelsjahr-2027/": [
 "50a28c76a09307a3",
 "2026-12-31"
 ],
 "impressum/": [
-"13c30f598df3ce5a",
-"2026-12-13"
+"7d94ef67e07ca96e",
+"2026-12-31"
 ],
 "news/": [
 "a0eed68d5b9e188d",
@@ -1618,6 +1702,10 @@
 "sonnensystem/": [
 "ef371ff5bd4dfd1a",
 "2026-12-13"
+],
+"welt/": [
+"40fcfc117eb146af",
+"2026-12-31"
 ],
 "wolken/": [
 "72d15bf4aa692448",

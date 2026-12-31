@@ -25,6 +25,7 @@ def main():
     m.lade_orte(a.orte)
     o = next(x for x in m.ORTE if x["id"] == m.STANDARD)
     m.setze_ort(o)
+    m.ZIEL = klon / str(m.dt.date.today().year)       # Jahre fuer die Navigation (Planeten)
     (ziel / "himmel").mkdir(parents=True, exist_ok=True)
     m.schreibe_text(ziel / "seite.js", m.SEITE_JS)
     m.schreibe_text(ziel / "stil.css", m.CSS.strip() + "\n")
@@ -50,6 +51,7 @@ def main():
         shutil.copy2(m.HIER / n, ziel / "heute" / n)
     for lang, ordner in (("de", ziel / "heute"), ("en", ziel / "en" / "heute")):
         m.schreibe_text(ordner / "index.html", m.heuteseite(lang, klon))
+    m.himmelsjahr.dateien(m, klon, ziel)              # Neujahrsbeitrag /himmelsjahr-2027/
     m.wolken_dateien(ziel)                            # /wolken/ (Meteosat-Wolkenbild)
     if (m.SS / "sonnensystem.js").exists():          # Sonnensystem-Explorer (Daten aus data/sonnensystem)
         m.sonnensystem_dateien(ziel, klon)   # Geminiden-Daten aus den Ereignisdateien des Klons

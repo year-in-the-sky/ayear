@@ -46,6 +46,7 @@ sys.path.insert(0, str(HIER.parent / "tools" / "ereignisse"))
 from zeit import zonen_text, setze_zone, ortszeit  # noqa: E402
 import collections  # noqa: E402
 import math  # noqa: E402
+import himmelsjahr  # noqa: E402  (Neujahrsbeitrag /himmelsjahr-2027/)
 NS = {"k": "http://www.opengis.net/kml/2.2"}
 LEAFLET_LOKAL = HIER / "leaflet"          # leaflet.js, leaflet.css, images/, LICENSE (Leaflet 1.9.4, BSD-2-Clause,
                                           # von unpkg.com/leaflet@1.9.4, SRI-geprueft am 6.12.2026)
@@ -2549,6 +2550,7 @@ def startseite(repo, lang, gebaut):
               + S_T(lang, f"Was heute am Himmel über {kurz(ORT, lang)} los ist",
                     f"What's up in the sky over {kurz(ORT, lang)} tonight") + f'</p>'
               f'{ortwahl}</div></header><main id="inhalt">'
+              + himmelsjahr.hinweis(sys.modules[__name__], repo, tiefe, lang)
               + held(repo, tiefe, lang, pre) + heute_box + heute_kachel(tiefe, lang)
               + entdecken(tiefe, lang) + geminiden_kachel(repo, tiefe, lang, pre) +
               f'<section class="naechste flaeche" id="naechste" aria-labelledby="h-naechste">'
@@ -2563,7 +2565,7 @@ def startseite(repo, lang, gebaut):
               f'<div class="jahre">{links}</div>'
               f'<p style="font-size:.92rem;margin-top:.8rem"><a href="{geteilt(tiefe, lang, "himmel/")}">'
               + S_T(lang, "Himmel für einen beliebigen Ort und Zeitpunkt →", "Sky for any place and time →")
-              + f'</a></p></section>{abo_kasten(lang, jahre)}' + news_kachel(tiefe, lang)
+              + f'</a>{himmelsjahr.link(sys.modules[__name__], repo, tiefe, lang)}</p></section>{abo_kasten(lang, jahre)}' + news_kachel(tiefe, lang)
               + '</main>' + fusszeile(t, lang, tiefe))
     reg = ORT.get("region_" + lang) or ORT["name_" + lang]
     sp = f"{jahre[0]}–{jahre[-1]}" if jahre else ""
@@ -3693,6 +3695,7 @@ def main():
     for lang, ordner in (("de", repo / "sonne"), ("en", repo / "en" / "sonne")):
         schreibe_text(ordner / "index.html", sonnenseite(lang))
     wolken_dateien(repo)
+    himmelsjahr.dateien(sys.modules[__name__], repo)   # /himmelsjahr-2027/ (nur wenn das Jahr 2027 gebaut ist)
     if (SS / "sonnensystem.js").exists():
         sonnensystem_dateien(repo)
     (repo / ".nojekyll").write_text("", encoding="utf-8")

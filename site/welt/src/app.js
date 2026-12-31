@@ -77,12 +77,12 @@ function fremd(seite, extra) {                      // Link auf /himmel/ und /he
 const wand = ms => new Date(Math.round(ms / MIN) * MIN).toISOString().slice(0, 16) + 'Z';      // UTC: eindeutig auch bei der Zeitumstellung
 
 function waehle(o, opt = {}) {
-  const vorher = S.ort;
+  const vorher = S.ort, vorherDatum = S.datum;
   S.ort = o; S.vermutet = !!opt.vermutet; S.lauf++; S.wahl++; S.alleSat = false; S.ueberflug = null;
   S.datum = opt.datum || (S.datumFest && S.datum) || astro.abendDatum(Date.now(), o);
   if (!opt.vermutet) Y.setze({ id: o.id, name: o.name, name_de: o.name_de, name_en: o.name_en, lat: o.lat, lon: o.lon, h: o.h, tz: o.tz, land: o.land });
   if (opt.vonHand) {                                // bewusste Wahl: Sprache passend zum Ort, eigener Eintrag im Verlauf, Rueckmeldung
-    if (!opt.ohneSprache && sprachWechsel(o)) return;
+    if (!opt.ohneSprache && sprachWechsel(o)) { if (vorher) { S.ort = vorher; S.datum = vorherDatum; } return; }      // die Seite wird verlassen: bis dahin (und beim Zurueckblaettern) passen Uhr und Inhalt zusammen
     history.pushState({ welt: 1 }, '', adresse()); melden(o, vorher);
   } else if (!opt.still) history.replaceState(null, '', adresse());
   globus.wahl = { p: [o.lon, o.lat], name: o.name || koord(o), versatz: versatz(o.tz) }; zoneWaehlen(); swZeigen();
@@ -385,6 +385,7 @@ async function wetterZeigen() {
   };
   const rest = N.filter(n => n !== heute);
   if (heute) { const fen = heute.stunden.filter(s => s.fenster); S.wetterKurz = { lauf: S.lauf, html: fen.length ? `${sym[heute.ampel]} ${T[heute.ampel]} · ${satzVon(heute, fen)}` : T.wetterHell }; }
+  else S.wetterKurz = { lauf: S.lauf, html: T.k_wFern };
   kurz();
   box.innerHTML = `${heute ? gross(heute) : `<p>${T.wetterFern}</p>`}${rest.length ? `<h3 class="w-weitere">${T.weitereNaechte}</h3><div class="w-wetter">${rest.map(karte).join('')}</div>` : ''}
     <p class="leise"><a href="https://open-meteo.com/">${T.wetterQuelle}</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). ${T.wetterModell}</p>`;
@@ -502,7 +503,10 @@ async function start() {
     if (nr === S.wahl) waehle(o, opt);
     return true;
   };
-  addEventListener('popstate', () => { if ((location.hash && !location.search) || (S.ort && location.search === adresse())) return; const q = new URLSearchParams(location.search), d = q.get('nacht'); S.datumFest = !!d; $('#w-toast').hidden = true; ausAdresse(q, { still: true, datum: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : null }).then(ok => { if (ok) melden(S.ort, null, T.wieder); }); });
+  const ausVerlauf = () => { const q = new URLSearchParams(location.search), d = q.get('nacht'); S.datumFest = !!d; $('#w-toast').hidden = true; ausAdresse(q, { still: true, datum: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : null }).then(ok => { if (ok) melden(S.ort, null, T.wieder); }); };
+  addEventListener('popstate', () => { if ((location.hash && !location.search) || (S.ort && location.search === adresse())) return; ausVerlauf(); });
+  addEventListener('pageshow', e => { if (!e.persisted) return; Y.setzeSprache({ ...Y.sprache(), akt: L, gewechselt: false }); $('#w-sprachfolge').checked = !Y.sprache().fest; if (location.search) ausVerlauf(); });      // Seite aus dem Browserspeicher: Ort aus der Adresse gilt wieder ueberall
+  document.addEventListener('click', e => document.querySelectorAll('.w-menue[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; }));
   const y = Y.lies(), yst = y && y.id && S.orte.find(o => o.id === y.id);
   if (await ausAdresse(q, opt)) { /* Ort aus dem Link */ }
   else if (yst) waehle(stadt(yst), { ...opt, still: false });

@@ -308,7 +308,9 @@
   "j_mUnter": "Dabei geht der Mond unter.",
   "j_mAuf": "Der Mond geht schon verfinstert auf.",
   "j_polH": "Höhe {h}°, den ganzen Tag fast gleich.",
-  "wetterFern": "Für diese Nacht gibt es keine Vorhersage. Sie reicht nur wenige Nächte voraus."
+  "wetterFern": "Für diese Nacht gibt es keine Vorhersage. Sie reicht nur wenige Nächte voraus.",
+  "j_mvoll": "Ganz im Erdschatten {a}–{b}.",
+  "k_wFern": "keine Vorhersage"
  },
  "en": {
   "k_dunkel": "Dark",
@@ -619,7 +621,9 @@
   "j_mUnter": "The Moon sets during the eclipse.",
   "j_mAuf": "The Moon rises already eclipsed.",
   "j_polH": "Altitude {h}°, almost constant all day.",
-  "wetterFern": "There is no forecast for this night. It only covers the next few nights."
+  "wetterFern": "There is no forecast for this night. It only covers the next few nights.",
+  "j_mvoll": "Totality {a}–{b}.",
+  "k_wFern": "no forecast"
  },
  "es": {
   "k_dunkel": "Oscuridad",
@@ -930,7 +934,9 @@
   "j_mUnter": "La Luna se pone durante el eclipse.",
   "j_mAuf": "La Luna sale ya eclipsada.",
   "j_polH": "Altura {h}°, casi constante todo el día.",
-  "wetterFern": "No hay pronóstico para esta noche. Solo cubre las próximas noches."
+  "wetterFern": "No hay pronóstico para esta noche. Solo cubre las próximas noches.",
+  "j_mvoll": "Fase total {a}–{b}.",
+  "k_wFern": "sin pronóstico"
  },
  "fr": {
   "k_dunkel": "Nuit noire",
@@ -1241,7 +1247,9 @@
   "j_mUnter": "La Lune se couche pendant l’éclipse.",
   "j_mAuf": "La Lune se lève déjà éclipsée.",
   "j_polH": "Hauteur {h}°, presque constante toute la journée.",
-  "wetterFern": "Pas de prévision pour cette nuit. Elle ne couvre que les prochaines nuits."
+  "wetterFern": "Pas de prévision pour cette nuit. Elle ne couvre que les prochaines nuits.",
+  "j_mvoll": "Totalité {a}–{b}.",
+  "k_wFern": "pas de prévision"
  },
  "pt": {
   "k_dunkel": "Escuridão",
@@ -1552,7 +1560,9 @@
   "j_mUnter": "A Lua se põe durante o eclipse.",
   "j_mAuf": "A Lua já nasce eclipsada.",
   "j_polH": "Altura {h}°, quase constante o dia todo.",
-  "wetterFern": "Não há previsão para esta noite. Ela cobre só as próximas noites."
+  "wetterFern": "Não há previsão para esta noite. Ela cobre só as próximas noites.",
+  "j_mvoll": "Fase total {a}–{b}.",
+  "k_wFern": "sem previsão"
  },
  "ru": {
   "k_dunkel": "Темнота",
@@ -1863,7 +1873,9 @@
   "j_mUnter": "Луна заходит во время затмения.",
   "j_mAuf": "Луна восходит уже в затмении.",
   "j_polH": "Высота {h}°, почти не меняется весь день.",
-  "wetterFern": "Для этой ночи прогноза нет. Он охватывает только несколько ближайших ночей."
+  "wetterFern": "Для этой ночи прогноза нет. Он охватывает только несколько ближайших ночей.",
+  "j_mvoll": "Полная фаза {a}–{b}.",
+  "k_wFern": "нет прогноза"
  },
  "zh": {
   "k_dunkel": "黑夜",
@@ -2174,7 +2186,9 @@
   "j_mUnter": "月食过程中月亮落下。",
   "j_mAuf": "月亮升起时月食已经开始。",
   "j_polH": "高度 {h}°，全天几乎不变。",
-  "wetterFern": "这一夜没有预报。预报只覆盖未来几夜。"
+  "wetterFern": "这一夜没有预报。预报只覆盖未来几夜。",
+  "j_mvoll": "全食阶段 {a}–{b}。",
+  "k_wFern": "暂无预报"
  },
  "ja": {
   "k_dunkel": "暗い時間",
@@ -2485,7 +2499,9 @@
   "j_mUnter": "食の途中で月の入りとなります。",
   "j_mAuf": "月の出の時にはすでに欠けています。",
   "j_polH": "高度{h}°、一日中ほとんど変わりません。",
-  "wetterFern": "この夜の予報はありません。予報は今後数夜分のみです。"
+  "wetterFern": "この夜の予報はありません。予報は今後数夜分のみです。",
+  "j_mvoll": "皆既は{a}～{b}。",
+  "k_wFern": "予報なし"
  },
  "hi": {
   "k_dunkel": "अंधेरा",
@@ -2796,7 +2812,9 @@
   "j_mUnter": "ग्रहण के दौरान चंद्रमा अस्त हो जाता है।",
   "j_mAuf": "चंद्रमा ग्रहण लगी अवस्था में ही उगता है।",
   "j_polH": "ऊँचाई {h}°, पूरे दिन लगभग समान।",
-  "wetterFern": "इस रात का पूर्वानुमान नहीं है। वह केवल अगली कुछ रातों के लिए होता है।"
+  "wetterFern": "इस रात का पूर्वानुमान नहीं है। वह केवल अगली कुछ रातों के लिए होता है।",
+  "j_mvoll": "पूर्ण ग्रहण {a}–{b}।",
+  "k_wFern": "पूर्वानुमान नहीं"
  },
  "ar": {
   "k_dunkel": "الظلام",
@@ -3107,6 +3125,8 @@
   "j_mUnter": "يغرب القمر أثناء الخسوف.",
   "j_mAuf": "يطلع القمر وهو في حالة خسوف.",
   "j_polH": "الارتفاع {h}°، شبه ثابت طوال اليوم.",
-  "wetterFern": "لا توجد توقعات لهذه الليلة. فهي تغطي الليالي القليلة القادمة فقط."
+  "wetterFern": "لا توجد توقعات لهذه الليلة. فهي تغطي الليالي القليلة القادمة فقط.",
+  "j_mvoll": "المرحلة الكلية {a}–{b}.",
+  "k_wFern": "لا توقعات"
  }
 }

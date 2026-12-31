@@ -59,7 +59,9 @@ async function termine(J, ort, T, F) {
   for (let l = A.SearchLunarEclipse(new Date(Date.UTC(J, 0, 1) - TAG)); +l.peak.date < ende + TAG; l = A.NextLunarEclipse(l.peak)) {
     const m = +l.peak.date, b = m - l.sd_partial * MIN, z = m + l.sd_partial * MIN; if (l.kind === 'penumbral' || !imJahr(m)) continue;
     const w = sichtbar(b, z, mond);
-    if (w) { fin++; aus.push({ t: w.von, bis: w.bis, art: 'mofi', rang: 1, name: T['j_m' + l.kind], wann: F.tag(m), text: setze(T.j_mofi, { a: F.uhr(w.von), b: F.uhr(w.bis), m: F.uhr(m), h: mond(m) > 0 ? setze(T.j_mhoch, { h: F.zahl(mond(m)) }) : T.j_mteil }) + (w.auf ? ' ' + T.j_mAuf : '') + (w.unter ? ' ' + T.j_mUnter : '') }); }
+    // Totalitaet nur, soweit der Mond dabei ueber dem Horizont steht; sonst ist es am Ort eine partielle Finsternis
+    const v = w && l.kind === 'total' ? [Math.max(w.von, m - l.sd_total * MIN), Math.min(w.bis, m + l.sd_total * MIN)] : null, voll = v && v[1] - v[0] >= MIN;
+    if (w) { fin++; aus.push({ t: w.von, bis: w.bis, art: 'mofi', rang: 1, name: voll ? T.j_mtotal : T.j_mpartial, wann: F.tag(m), text: setze(T.j_mofi, { a: F.uhr(w.von), b: F.uhr(w.bis), m: F.uhr(m), h: mond(m) > 0 ? setze(T.j_mhoch, { h: F.zahl(mond(m)) }) : T.j_mteil }) + (voll ? ' ' + setze(T.j_mvoll, { a: F.uhr(v[0]), b: F.uhr(v[1]) }) : '') + (w.auf ? ' ' + T.j_mAuf : '') + (w.unter ? ' ' + T.j_mUnter : '') }); }
   }
   // Sternschnuppen: die Nacht am Ort, deren Dunkelheit dem Maximum am naechsten liegt
   for (const [k, laenge, ra, dec, zhr] of STROEME) {

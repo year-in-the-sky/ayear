@@ -1,7 +1,7 @@
 // Beobachtungswetter fuer beliebige Orte: Open-Meteo direkt aus dem Browser (erst nach Zustimmung, siehe app.js).
 // Formeln wie tools/sat/wetter.py; dort stehen die Begruendungen. Bei Aenderungen beide Stellen anpassen.
 import { azalt, abendDatum, mittag, STD, MIN } from './astro.js';
-const STUFEN = [850, 700, 500, 300, 250, 200], G = 9.81;
+const TAG = 86400e3, STUFEN = [850, 700, 500, 300, 250, 200], G = 9.81;
 const GRENZEN = [['cloud_cover', 0, 100], ['relative_humidity', 0, 100], ['wind_speed', 0, 200], ['wind_gusts', 0, 200],
   ['wind_direction', 0, 360], ['temperature', -100, 60], ['geopotential_height', -1000, 40000], ['visibility', 0, 1e6],
   ['aerosol_optical_depth', 0, 10]];
@@ -129,7 +129,7 @@ export function rechne(d, ort, jetzt, naechte = 4, vonStd = 0, anzahl = 24) {
     if (da < anzahl * 0.75) break;
     const e = bewerte(st), gew = e.beste ? st.slice(...e.beste) : st.filter(s => s.fenster);
     const med = f => { const w = gew.map(s => s[f]).filter(x => x !== null).sort((x, y) => x - y); return w.length ? w[Math.floor(w.length / 2)] : null; };
-    aus.push({ a, grenze, stunden: st, ...e, seeing: med('s'), transparenz: med('tr'), unsicher: a - jetzt > 54 * STD });
+    aus.push({ a, datum: new Date(Date.parse(erstes) + k * TAG).toISOString().slice(0, 10), grenze, stunden: st, ...e, seeing: med('s'), transparenz: med('tr'), unsicher: a - jetzt > 54 * STD });
   }
   return aus;
 }

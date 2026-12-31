@@ -4,7 +4,7 @@
   "description": "Weltseite mit Globus fuer year-in-the-sky.github.io/welt/ (Bau: npm install && npm run bau)",
   "type": "module",
   "scripts": {
-    "bau": "esbuild src/app.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=welt.js",
+    "bau": "esbuild src/app.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=welt.js && esbuild src/jahr.js --bundle --minify --format=iife --target=es2020 --legal-comments=eof --outfile=jahr.js",
     "staedte": "node staedte.mjs"
   },
   "devDependencies": {

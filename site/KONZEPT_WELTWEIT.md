@@ -8,18 +8,19 @@ Nacht, Planeten, Satelliten, Beobachtungswetter und Himmelskarte für genau dies
 
 | Frage | Entscheidung | Grund |
 |---|---|---|
-| Wo | eigene Seite im Haupt-Repo: `/welt/`, `/en/world/`, `/es/mundo/`, `/fr/monde-entier/` | `/sat/` gehört dem Container-Repo, Jahresseiten sind je Ort vorgerechnet |
+| Wo | eigene Seite im Haupt-Repo: `/welt/`, `/en/world/`, `/es/mundo/`, `/fr/monde-entier/`, `/pt/mundo/`, `/ru/mir/`, `/zh/shijie/`, `/ja/sekai/`, `/hi/duniya/`, `/ar/alam/` | `/sat/` gehört dem Container-Repo, Jahresseiten sind je Ort vorgerechnet |
 | Kiel | bleibt fester Standard aller bestehenden Seiten; Adressen, Canonicals und Texte unverändert | Auffindbarkeit |
 | Rechnen | alles im Browser: Bahnen aus `/himmel/bahnen_<J>.json` (SPICE), Satelliten per SGP4 (satellite.js, MIT) aus `/sat/bahnen.json` | keine Last auf dem Wyse, jeder Ort möglich |
-| Globus | Canvas mit d3-geo; Ziehen, Schwung, Zwei-Finger-Zoom und Flug wie im Weltquiz; Karte `land110.json` (Natural Earth, gemeinfrei) | Weltquiz-Daten sind zu groß (4,6 MB) und zeigen Grenzen aus deutscher Sicht; ohne Grenzen kein Streitfall |
+| Globus | Satellitenbild als WebGL-Kugel (`src/bild.js`), darüber Canvas mit d3-geo für Gradnetz, Grenzen, Orte und Ebenen; ohne WebGL bleibt die einfache Karte | Berge und Küsten erkennbar, Zoom bis zu einzelnen Inseln |
 | Startort | Adresse, sonst gemerkter Ort, sonst Stadt aus der Zeitzone des Browsers (Europe/Berlin: Kiel) | kein Netzabruf, keine Freigabe nötig; steht als Vermutung dabei |
-| Andere Seiten | Links nach `/himmel/` und `/heute/` tragen den Ort in der Adresse; der gemerkte Ort überstimmt Kiel dort nicht von selbst | Kiel-Seiten bleiben eindeutig |
+| Ein Ort für alles | `ort.js` (an `seite.js` angehängt, einzeln für `/sat/`): gewählter Ort und Sprache in sessionStorage, Ortszeile mit Ortszeit und Versatz auf allen DE/EN-Seiten, Links nehmen den Ort mit; Seiten mit festem Ort sagen das ausdrücklich | ohne Ortswahl bleiben die Kiel-Seiten unverändert |
 | Zeitzone | Stadt: hinterlegt; freier Punkt: nächste Stadt bis 600 km, sonst nautische Zone nach Länge; sichtbar und änderbar | an Grenzen ist die nächste Stadt nur ein Vorschlag |
 | Nacht | Ortsmittag bis Ortsmittag, Intervalle unter −6°, −12°, −18°; Polartag und Polarnacht werden benannt | ein festes Fenster 16–8 Uhr passt nicht überall |
 | Wetter | Open-Meteo direkt aus dem Browser, **erst nach Knopfdruck**, dann für alle Orte dieses Besuchs; Koordinaten auf 0,1° gerundet, 1 h im Speicher | IP und Koordinaten gehen an Dritte, Logs dort 90 Tage |
 | Wetterrechnung | dieselben Formeln wie `tools/sat/wetter.py` (Wolken, Transparenz, Seeing) | gleiche Aussage wie auf `/sat/`, gegeneinander prüfbar |
-| Sprachen | neu: Spanisch und Französisch, nur für Weltseite und Stadtseiten | großer Nutzerkreis bei tragbarer Pflege; Jahresseiten bleiben DE/EN |
-| Himmelskarte | in ES/FR mit englischer Beschriftung und Hinweis | `himmel.js` ist fest zweisprachig, Umbau lohnt noch nicht |
+| Sprachen | DE, EN, ES, FR, PT, RU, ZH, JA, HI, AR für die Weltseite; Stadtseiten in EN, ES, FR; Jahresseiten DE/EN | großer Nutzerkreis bei tragbarer Pflege |
+| Sprache folgt dem Ort | bei Ortswahl von Hand Wechsel in die Landessprache (`src/sprachzonen.json`), Knopf zurück in die bisherige Sprache; Sprachwahl von Hand gilt dann fest; „Mein Standort“, Meer und Pole wechseln nichts | Wunsch des Betreibers, nie ohne Rückweg |
+| Himmelskarte | außer Deutsch mit englischer Beschriftung und Hinweis; Satellitenbahn wird eingezeichnet | `himmel.js` ist fest zweisprachig, Umbau lohnt noch nicht |
 | hreflang | nur zwischen vorhandenen Fassungen; `x-default` der neuen Seiten ist Englisch | bestehende Seiten behalten ihre Zuordnung |
 
 Open-Meteo: ohne Schlüssel, nichtkommerziell, 10 000 Abrufe je Tag und IP, CC BY 4.0 mit Link neben den Daten.
@@ -28,7 +29,7 @@ Sydney, Quito, Tokio, den Südpol und den offenen Pazifik.
 
 ## Städte
 
-Auf dem Globus und in der Suche: alle rund 320 Orte aus `weltorte.json`, dazu jeder freie Punkt.
+Auf dem Globus und in der Suche: rund 320 Orte aus `weltorte.json`, dazu 64 822 Orte ab 5000 Einwohnern (GeoNames, 1 MB, erst bei Suche oder Zoom geladen) und jeder freie Punkt.
 
 Eigene Seiten nur für zwölf Städte, 18 Sprachfassungen: New York, London, Tokio, Sydney, Kapstadt, Reykjavík (EN);
 Madrid, Mexiko-Stadt, Santiago de Chile, Buenos Aires (ES, EN); Paris, Montréal (FR, EN).
@@ -42,6 +43,16 @@ Sonnenhöchststand, Sterne, die nie auf- oder untergehen. Weitere Städte erst, 
 
 Bedienbarer Globus unter 250 KB komprimiert. Himmelskarte mit Sternkatalog erst, wenn der Abschnitt in Sicht kommt,
 Zeitzonenpunkte nur bei freien Punkten, Wetter nur nach Knopfdruck. Keine fremden Skripte oder Schriften.
+
+## Ebenen und Datenquellen des Globus
+
+| Ebene | Quelle | Abruf |
+|---|---|---|
+| Satellitenbild, Nachtlichter | NASA GIBS, Blue Marble mit Relief und Black Marble; Kacheln in `/welt/karte/` (`karte_bauen.py`, nur im Pages-Repo, 38 MB) | eigene Seite |
+| Grenzen, Ländernamen | Natural Earth, `daten/grenzen.json`, `laender_<l>.json` | eigene Seite |
+| Zeitzonen | timezone-boundary-builder aus OpenStreetMap (ODbL), vereinfacht; Versatz rechnet der Browser für jetzt | eigene Seite |
+| Sonnenwind, Kp | `/sat/weltraum.json` | eigene Seite |
+| Polarlichtoval | NOAA SWPC, OVATION | direkt bei NOAA, erst nach dem Einschalten |
 
 ## Grenzen
 

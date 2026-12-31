@@ -16,7 +16,7 @@ export async function zeitzonen(basis, versatz) {
     const f = feature(d, g), text = v.get(g).replace(/UTC(\+0$)?/, '') || '0'; gebiete.push({ tz: g.properties.tzid, geo: f });
     for (const p of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) {
       const q = { type: 'Polygon', coordinates: p }, a = geoArea(q); if (a > 6) continue;           // verkehrt herum laufender Ring
-      if (a > .0004) { let m = geoCentroid(q); if (!geoContains(q, m)) m = p[0][Math.floor(p[0].length / 2)]; marken.push({ p: m, text, gross: a }); }
+      if (a > .0000005) { let m = geoCentroid(q); if (!geoContains(q, m)) m = p[0][Math.floor(p[0].length / 2)]; marken.push({ p: m, text, gross: a }); }
     }
   }
   marken.sort((a, b) => b.gross - a.gross);

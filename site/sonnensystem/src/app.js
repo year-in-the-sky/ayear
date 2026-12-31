@@ -106,7 +106,8 @@ let d = B.dJetzt();
 const D_MIN = B.datumZuD(Date.UTC(1977, 7, 21)), D_MAX = B.datumZuD(Date.UTC(2045, 0, 1));
 const regler = $('.ss-regler');
 regler.min = Math.ceil(D_MIN); regler.max = Math.floor(D_MAX); regler.step = 1;
-const fmt = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+const ORTZ = window.YISOrt && window.YISOrt.lies(), fmt_ = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', ...(ORTZ ? { timeZone: ORTZ.tz } : {}) });
+const fmt = { format: d => fmt_.format(d) + (ORTZ ? ' ' + window.YISOrt.versatz(ORTZ.tz, d) : '') };      // Ortszeit des gewaehlten Orts, sonst die des Browsers
 const fmtTag = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium' });
 
 function zeigeTempo() {

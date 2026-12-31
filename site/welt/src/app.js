@@ -31,7 +31,7 @@ function f(art, ms) {
   return (fmt[k] ||= new Intl.DateTimeFormat(T.locale, { timeZone: S.ort.tz, ...o })).format(ms);
 }
 const uhr = ms => f('uhr', ms);
-const spanne = ([a, b]) => `${uhr(a)}–${uhr(b)}`;
+const spanne = ([a, b]) => b - a > 23 * STD ? `24${NB}h` : `${uhr(a)}–${uhr(b)}${versatz(S.ort.tz, a) !== versatz(S.ort.tz, b) ? ` (${versatz(S.ort.tz, a)} → ${versatz(S.ort.tz, b)})` : ''}`;
 const spannen = iv => iv.map(spanne).join(LISTE);
 const dauer = ms => { const m = Math.round(ms / MIN); return setze(T.std, { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }).replace(/ /g, NB); };
 const richtung = az => T.kurz[Math.round(az / 22.5) % 16], richtungLang = az => T.richtungen[Math.round(az / 22.5) % 16];
@@ -85,7 +85,7 @@ function waehle(o, opt = {}) {
     if (!opt.ohneSprache && sprachWechsel(o)) return;
     history.pushState({ welt: 1 }, '', adresse()); melden(o, vorher);
   } else if (!opt.still) history.replaceState(null, '', adresse());
-  globus.wahl = { p: [o.lon, o.lat], name: o.name || koord(o) }; zoneWaehlen();
+  globus.wahl = { p: [o.lon, o.lat], name: o.name || koord(o), versatz: versatz(o.tz) }; zoneWaehlen(); swZeigen();
   if (opt.fliege !== false) globus.fliege(o.lon, o.lat, opt.zoom); else globus.neu();
   ortZeigen(); alles();
 }
@@ -96,9 +96,9 @@ const nimmPunkt = async (lat, lon, sprache = true) => {
   const n = naechste(o); if (n && n.km < 60) { o.name = n.km < 3 ? n.name : setze(T.naehe2, { ort: n.name }); }
   o.land = n && n.km < 60 ? n.land : ''; waehle(o, { vonHand: true, ohneSprache: !sprache });
 };
-function melden(o, vorher) {
+function melden(o, vorher, text = T.gewechselt) {
   const m = $('#w-toast'); clearTimeout(S.toast);
-  m.innerHTML = `<p><b>${esc(setze(T.gewechselt, { ort: o.name || koord(o) }))}</b><br>${T.ortszeit}: ${uhr(Date.now())}, ${versatz(o.tz)}</p>${vorher ? `<button type="button">${T.rueckgaengig}</button>` : ''}`;
+  m.innerHTML = `<p><b>${esc(setze(text, { ort: o.name || koord(o) }))}</b><br>${T.ortszeit}: ${uhr(Date.now())}, ${versatz(o.tz)}</p>${vorher ? `<button type="button">${T.rueckgaengig}</button>` : ''}`;
   m.hidden = false; const k = m.querySelector('button'); if (k) k.onclick = () => { m.hidden = true; history.back(); };
   S.toast = setTimeout(() => { m.hidden = true; }, 9000);
 }
@@ -184,8 +184,18 @@ function sucheEinrichten() {
       tr = [...tr.map(t => ({ ...t, r: voll({ name: ortsname(t.o), name_en: t.o.name_en }) ? 0 : t.p ? 3 : 2 })), ...mehr.map(o => ({ o, r: voll(o) ? 1 : 2.5 }))].sort((a, b) => a.r - b.r).slice(0, 9);
     }
     l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false">${t.o ? `<b>${esc(t.o.nr !== undefined ? t.o.name : ortsname(t.o))}</b> <span>${esc([t.o.region, land(t.o.land)].filter(Boolean).join(LISTE))}</span>` : esc(koord(t))}</li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`;
+    if (!k && q.length > 2 && (!tr.length || tr.every(t => norm(t.o.nr !== undefined ? t.o.name : ortsname(t.o)) !== q))) { const m = document.createElement('li'); m.className = 'mehr'; m.innerHTML = `<button type="button">${esc(T.mehrOrte)}</button>`; m.firstChild.onclick = () => mehrSuchen(e.value, m); l.append(m); }
     l.hidden = false; e.setAttribute('aria-expanded', 'true');
   });
+  const mehrSuchen = async (text, li) => {          // Orte unter 5000 Einwohnern: nur auf Knopfdruck
+    li.textContent = T.rechnet;
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=8&language=${L}&name=${encodeURIComponent(text.trim())}`); if (!r.ok) throw new Error(r.status);
+      if (e.value !== text) return;
+      tr = ((await r.json()).results || []).filter(o => o.timezone && zoneGueltig(o.timezone)).map(o => ({ o: { nr: -1, id: '', name: o.name, region: o.admin1 || '', land: o.country_code || '', lat: o.latitude, lon: o.longitude, h: o.elevation || 0, tz: o.timezone } }));
+      l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false"><b>${esc(t.o.name)}</b> <span>${esc([t.o.region, land(t.o.land)].filter(Boolean).join(LISTE))}</span></li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`; akt = -1; l.hidden = false;
+    } catch (x) { li.textContent = T.nichts; }
+  };
   e.addEventListener('keydown', x => {
     if (x.key === 'ArrowDown' || x.key === 'ArrowUp') { if (tr.length && !l.hidden) { akt = (akt + (x.key === 'ArrowDown' ? 1 : tr.length - (akt < 0 ? 0 : 1))) % tr.length; male(); } x.preventDefault(); }
     else if (x.key === 'Enter') { nimm(akt < 0 ? 0 : akt); x.preventDefault(); } else if (x.key === 'Escape') zu();
@@ -198,7 +208,7 @@ function sucheEinrichten() {
     $('#w-meldung').textContent = '';
     if (!navigator.geolocation) return nein();
     const nr = ++S.wahl;
-    navigator.geolocation.getCurrentPosition(p => nr === S.wahl && nimmPunkt(+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2), false), nein, { timeout: 15e3, maximumAge: 6e5 });
+    navigator.geolocation.getCurrentPosition(p => nr === S.wahl && nimmPunkt(+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2)), nein, { timeout: 15e3, maximumAge: 6e5 });
   };
 }
 
@@ -224,7 +234,9 @@ async function alles() {
   if (nr !== S.lauf) return;
   S.nacht = astro.nacht(S.datum, S.ort);
   $('#w-tag').textContent = S.datum === astro.abendDatum(Date.now(), S.ort) ? T.heuteNacht : T.nacht;
-  kurz(); nachtZeigen(); wetterZeigen(); karteStellen(); satZeigen();
+  const kt = `<b>${esc(setze(T.kontext, { ort: S.ort.name || koord(S.ort), n: setze(T.j_nacht, { a: new Intl.DateTimeFormat(T.locale, { timeZone: S.ort.tz, day: 'numeric', month: 'short' }).format(S.nacht.a), b: new Intl.DateTimeFormat(T.locale, { timeZone: S.ort.tz, day: 'numeric', month: 'short', year: 'numeric' }).format(S.nacht.b) }), v: versatz(S.ort.tz, S.nacht.tief) }))}</b>`;
+  document.querySelectorAll('.w-kontext').forEach(p => { p.innerHTML = kt; });
+  jahrStellen(); kurz(); nachtZeigen(); wetterZeigen(); karteStellen(); satZeigen();
 }
 function leiste(n, inhalt, klasse = '') { return `<div class="w-leiste ${klasse}" aria-hidden="true">${inhalt}</div>`; }
 function nachtZeigen() {
@@ -244,7 +256,7 @@ function nachtZeigen() {
   const mondT = setze(T.mondText, { p: zahl(n.licht.licht * 100), r: n.licht.zunehmend ? T.zunehmend : T.abnehmend }) + KOMMA + (!imBild.length ? T.mondNie : astro.dauer(n.mond) > n.b - n.a - MIN ? T.mondGanz : setze(T.mondDa, { z: spannen(imBild) }));
   const zeile = (name, text, bild, k = '') => `<li class="${k}"><b>${name}</b><span>${text}</span>${bild}</li>`;
   const pl = astro.planeten(n), da = pl.filter(p => p.sichtbar), weg = pl.filter(p => !p.sichtbar && !p.schwach);
-  const plz = da.map(p => zeile(T[p.name], `${setze(T.plText, { z: spannen(p.fenster), t: uhr(p.best.t), h: zahl(p.best.alt), r: richtungLang(p.best.az) })}${p.mag != null ? ` <small>${zahl(p.mag, 1)}${NB}${T.mag}${p.schwach ? KOMMA + (p.name === 'URANUS' ? T.fernglas : T.teleskop) : ''}</small>` : ''}`,
+  const plz = da.map(p => zeile(T[p.name], `${setze(p.fenster.some(w => Math.abs(p.best.t - w[0]) < 6 * MIN || Math.abs(p.best.t - w[1]) < 6 * MIN) ? T.plText2 : T.plText, { z: spannen(p.fenster), t: uhr(p.best.t), h: zahl(p.best.alt), r: richtungLang(p.best.az) })}${p.mag != null ? ` <small>${zahl(p.mag, 1)}${NB}${T.mag}${p.schwach ? KOMMA + (p.name === 'URANUS' ? T.fernglas : T.teleskop) : ''}</small>` : ''}`,
     leiste(n, grund + st(p.fenster, 'p') + `<u style="left:${pz(p.best.t)}%"></u>` + jz), p.schwach ? 'schwach' : ''));
   const tag2 = Date.parse(verschiebe(S.datum, 1)) + TAG / 2, ft = new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' }), fj = new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
   $('#w-nachtkopf').textContent = setze(T.nachtVom, { a: ft.format(Date.parse(S.datum) + TAG / 2), b: fj.format(tag2) });
@@ -268,6 +280,20 @@ function kurz(hell) {
   k.innerHTML = z(T.k_wetter, w || (S.wetterOk ? T.wetterLaedt : T.wetterLaden), 'wetter') + z(T.k_dunkel, voll ? T.polDunkel : dk.length ? spannen(dk) : T.k_keine, 'planeten') + z(T.k_planeten, plz.join('<br>') || T.k_keine, 'planeten')
     + z(T.k_iss, h === undefined ? T.rechnet : h ? `${esc(h.name)} ${uhr(h.max.t)}${KOMMA}${zahl(h.max.alt)}° ${richtung(h.max.az)}` : T.k_keine, 'sat');
   const wl = k.querySelector('a[href="#wetter"]'); if (wl && !S.wetterOk) wl.onclick = () => { S.wetterOk = true; wetterZeigen(); kurz(); };
+}
+
+// ---------------------------------------------------------------- Himmelsjahr
+let jahrSicht = false, jahrBuendel = null;
+function jahrStellen() {
+  const w = $('#w-jahrwahl'), J = Math.min(jahre.max, S.jahrFest || new Date(Date.parse(S.datum) + 14 * TAG).getUTCFullYear()), name = S.ort.name || koord(S.ort);
+  w.value = J; $('#w-jahrtitel').textContent = setze(T.jahrT, { j: J, ort: name });
+  if (!jahrSicht) return;
+  jahrBuendel ||= new Promise((ja, nein) => { const s = document.createElement('script'); s.src = CFG.jahrjs; s.onload = ja; s.onerror = nein; document.head.append(s); });
+  jahrBuendel.then(() => window.YISJahr.jahr($('#w-jahr'), { ort: S.ort, J, T, L, W, name })).catch(() => { jahrBuendel = null; $('#w-jahr').innerHTML = `<p>${T.nachtFehler}</p>`; });
+}
+function jahrEinrichten() {
+  $('#w-jahrwahl').onchange = e => { S.jahrFest = +e.target.value; jahrStellen(); };
+  new IntersectionObserver((e, b) => { if (e.some(x => x.isIntersecting)) { b.disconnect(); jahrSicht = true; if (S.nacht) jahrStellen(); } }, { rootMargin: '400px' }).observe($('#w-jahr'));
 }
 
 // ---------------------------------------------------------------- Satelliten
@@ -327,7 +353,7 @@ async function wetterZeigen() {
     S.wetterKurz = { lauf: S.lauf, html: T.wetterFehler }; kurz(); box.innerHTML = `<p>${T.wetterFehler}</p><p><button type="button" id="w-wnoch">${T.nochmal}</button></p>`; $('#w-wnoch').onclick = wetterZeigen; return;
   }
   if (nr !== S.lauf) return;
-  const N = wetter.rechne(d, S.ort, Date.now()), heute = N.find(n => new Date(n.a + 6 * STD).toISOString().slice(0, 10) === S.datum) || (S.datumFest ? null : N[0]);
+  const N = wetter.rechne(d, S.ort, Date.now()), heute = N.find(n => n.datum === S.datum) || (S.datumFest ? null : N[0]);
   S.wetterKurz = null;
   const sym = { gruen: '✓', gelb: '~', rot: '×' };
   const std = ms => uhr(ms), noten = x => x === null ? '–' : `${x}/5`;
@@ -373,6 +399,7 @@ async function karteZeichnen(genau) {
       S.karte.optionen.deepsky = false; S.karte.zusatz = bahnZeichnen;
       kartenJahr = j; $('#w-klaedt').hidden = true; svg.style.visibility = '';
     }
+    S.karte.optionen.namen = !S.ueberflug;                 // Flugbahn: Zeitmarken haben Vorrang vor Sternnamen
     S.karte.setzeOrt({ ...S.ort, name: S.ort.name || koord(S.ort) }); S.karte.setzeZeit(zeit());
   } catch (e) { if (nr !== kartenLauf) return; console.error(e); $('#w-klaedt').hidden = false; $('#w-klaedt').textContent = T.karteFehler; }
 }
@@ -398,6 +425,7 @@ function bahnZeichnen(h, g) {
 // ---------------------------------------------------------------- Ebenen des Globus
 const EB = [['bild', 'e_bild'], ['netz', 'e_netz'], ['grenzen', 'e_grenzen'], ['nacht', 'e_nacht'], ['zonen', 'e_zonen'], ['iss', 'e_iss'], ['polar', 'e_polar']];
 function zoneWaehlen() {
+  if (S.ort) $('#w-zonehier').textContent = setze(T.zoneHier, { z: /^Etc|^UTC/.test(S.ort.tz) ? '–' : S.ort.tz.replace(/_/g, ' '), v: versatz(S.ort.tz) });
   if (!globus.zonen || !S.ort) return;
   const v = versatz(S.ort.tz); globus.zonen.wahl = { type: 'GeometryCollection', geometries: globus.zonen.gebiete.filter(g => versatz(g.tz) === v).map(g => g.geo.geometry) }; globus.neu();
 }
@@ -405,17 +433,22 @@ async function ebeneLaden(k) {
   if (k === 'grenzen' && !globus.grenzen) { const g = await grenzen(DATEN, L).catch(() => null); if (g) { globus.grenzen = g.linien; globus.laender = g.laender; } }
   if (k === 'zonen' && !globus.zonen) { globus.zonen = await zeitzonen(DATEN, versatz).catch(() => null); zoneWaehlen(); }
   if (k === 'polar') {
-    const p = $('#w-sw'), std = t => `${uhr(t)} ${versatz(S.ort ? S.ort.tz : 'UTC', t)}`; p.hidden = false; p.textContent = T.rechnet;
+    if (!S.sw) { $('#w-sw').hidden = false; $('#w-sw').textContent = T.rechnet; }
     const [w, o] = await Promise.allSettled([sonnenwind(W), polarlicht()]);
     if (o.value) globus.polar = o.value.feld;
-    p.innerHTML = (w.value ? `<b>${setze(T.sw, { v: zahl(w.value.v), b: zahl(w.value.bz, 1), k: w.value.kp === null ? '–' : zahl(w.value.kp, 1), z: std(w.value.t) })}</b>` : T.swFehler) + '<br>' + (o.value ? setze(T.swErkl, { z: std(o.value.t) }) : T.swFehler) + `<br><small>${T.swQuelle}</small>`;
+    S.sw = { w, o, zeit: Date.now() }; swZeigen();
   }
   globus.neu();
+}
+function swZeigen() {
+  if (!S.sw || !globus.e.polar || !S.ort) return;
+  const p = $('#w-sw'), { w, o } = S.sw, std = t => `${f('tag', t)} ${uhr(t)} ${versatz(S.ort.tz, t)}`; p.hidden = false;
+    p.innerHTML = (w.value ? `<b>${setze(T.sw, { v: zahl(w.value.v), b: zahl(w.value.bz, 1), k: w.value.kp === null ? '–' : zahl(w.value.kp, 1), z: std(w.value.t) })}</b>` : T.swFehler) + '<br>' + (o.value ? setze(T.swErkl, { z: setze(T.swVorh, { z: std(o.value.t) }) }) : T.swFehler) + `<br><small>${T.swQuelle}</small>`;
 }
 function ebenenEinrichten() {
   const box = $('#w-ebenen');
   box.innerHTML = EB.map(([k, t]) => `<label><input type="checkbox" data-e="${k}"${globus.e[k] ? ' checked' : ''}><span>${T[t]}</span></label>`).join('');
-  const zeig = () => { $('#w-zonenerkl').hidden = !globus.e.zonen; $('#w-iss').hidden = !globus.e.iss; if (!globus.e.polar) $('#w-sw').hidden = true; };
+  const zeig = () => { $('#w-zonenerkl').hidden = $('#w-zonehier').hidden = !globus.e.zonen; $('#w-iss').hidden = !globus.e.iss; if (!globus.e.polar) $('#w-sw').hidden = true; };
   box.onchange = e => { const k = e.target.dataset.e; globus.ebene(k, e.target.checked); if (e.target.checked) ebeneLaden(k); zeig(); };
   zeig(); ebeneLaden('grenzen');
 }
@@ -425,7 +458,7 @@ async function start() {
   const H = window.HimmelAnsicht; H.zonenUrl = W + 'himmel/zonenpunkte.json'; astro.setzeHimmel(H);
   globus = new Globus($('#w-globus'), { bild: $('#w-bild'), basis: W + 'welt/karte/', hs: T.hs, rtl: L === 'ar', beiPunkt: (a, b) => nimmPunkt(a, b), beiNah: listeLaden,
     beiStadt: s => waehle(s.o ? stadt(s.o) : { ...S.liste.ort(s.nr), zonenArt: '' }, { vonHand: true }) });
-  spracheEinrichten(); ebenenEinrichten();
+  spracheEinrichten(); ebenenEinrichten(); jahrEinrichten();
   hol('land110.json').then(d => globus.setzeLand(d));
   $('#w-plus').onclick = () => globus.zoome(1.5); $('#w-minus').onclick = () => globus.zoome(1 / 1.5);
   $('#w-zumort').onclick = () => S.ort && globus.fliege(S.ort.lon, S.ort.lat, Math.max(globus.zoom, 5)); $('#w-erde').onclick = () => globus.fliege(...globus.mitte(), 1);
@@ -452,7 +485,7 @@ async function start() {
     if (nr === S.wahl) waehle(o, opt);
     return true;
   };
-  addEventListener('popstate', () => { if (location.hash && !location.search) return; const q = new URLSearchParams(location.search), d = q.get('nacht'); S.datumFest = !!d; ausAdresse(q, { still: true, datum: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : null }); });
+  addEventListener('popstate', () => { if ((location.hash && !location.search) || (S.ort && location.search === adresse())) return; const q = new URLSearchParams(location.search), d = q.get('nacht'); S.datumFest = !!d; $('#w-toast').hidden = true; ausAdresse(q, { still: true, datum: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : null }).then(ok => { if (ok) melden(S.ort, null, T.wieder); }); });
   const y = Y.lies(), yst = y && y.id && S.orte.find(o => o.id === y.id);
   if (await ausAdresse(q, opt)) { /* Ort aus dem Link */ }
   else if (yst) waehle(stadt(yst), { ...opt, still: false });
@@ -465,7 +498,7 @@ async function start() {
   }
   if (!location.search) history.replaceState(null, '', adresse() + location.hash);
   if (location.hash === '#ort') { const h = $('#ort'); if (h) h.focus({ preventScroll: true }); }
-  issStellen(); setInterval(() => { if (!document.hidden) { issStellen(); uhrStellen(); } }, 5000);
+  issStellen(); setInterval(() => { if (document.hidden) return; issStellen(); uhrStellen(); if (globus.e.polar && S.sw && Date.now() - S.sw.zeit > 10 * MIN) { S.sw.zeit = Date.now(); ebeneLaden('polar'); } }, 5000);
   new IntersectionObserver((e, b) => { if (e.some(x => x.isIntersecting)) { b.disconnect(); sicht = true; if (S.nacht) karteZeichnen(); } }, { rootMargin: '300px' }).observe($('#w-karte-box'));
 }
 start().catch(e => { console.error(e); $('#w-meldung').textContent = String(e.message || e); });

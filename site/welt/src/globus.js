@@ -83,7 +83,7 @@ export class Globus {
     if (e.grenzen && this.grenzen) { x.beginPath(); pfad(this.grenzen); x.lineWidth = 1; x.strokeStyle = foto ? 'rgba(255,255,255,.55)' : 'rgba(40,60,40,.6)'; x.stroke(); }
     if (e.zonen && this.zonen) this.zonenZeichnen();
     if (this.wahl && this.sichtbar(this.wahl.p)) {  // Platz fuer Marke und Name freihalten
-      const q = proj(this.wahl.p); x.font = '700 15px system-ui, sans-serif'; const w = x.measureText(this.wahl.name).width; this.belegt.push([q[0] - w / 2 - 6, q[1] - 34, w + 12, 50]);
+      const q = proj(this.wahl.p); x.font = '700 15px system-ui, sans-serif'; const w = x.measureText((this.wahl.name + (this.e.zonen && this.wahl.versatz ? ' · ' + this.wahl.versatz : ''))).width; this.belegt.push([q[0] - w / 2 - 6, q[1] - 34, w + 12, 50]);
     }
     if (e.zonen && this.zonen) this.zonenText();
     if (e.netz) this.netzText();
@@ -98,7 +98,7 @@ export class Globus {
       const q = proj(this.wahl.p);
       x.beginPath(); x.arc(q[0], q[1], 11, 0, 7); x.lineWidth = 3; x.strokeStyle = '#ff6b8f'; x.stroke();
       x.beginPath(); x.arc(q[0], q[1], 4, 0, 7); x.fillStyle = '#fff'; x.fill();
-      this.text(this.wahl.name, q[0], q[1] - 18, '#fff', '700 15px', 'center');
+      this.text((this.wahl.name + (this.e.zonen && this.wahl.versatz ? ' · ' + this.wahl.versatz : '')), q[0], q[1] - 18, '#fff', '700 15px', 'center');
     }
     kugel(); x.lineWidth = 1.5; x.strokeStyle = 'rgba(160,200,255,.5)'; x.stroke();
   }

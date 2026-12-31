@@ -40,7 +40,8 @@ export function unterPunkt(rec, ms) {
   const e = dreh(r, gstime(new Date(ms))), q = Math.hypot(e[0], e[1]);
   let lat = Math.atan2(e[2], q);
   for (let i = 0; i < 3; i++) { const n = A / Math.sqrt(1 - E2 * Math.sin(lat) ** 2); lat = Math.atan2(e[2] + E2 * n * Math.sin(lat), q); }
-  return { lat: lat * R2D, lon: Math.atan2(e[1], e[0]) * R2D, h: Math.hypot(...r) - 6371 };
+  const n = A / Math.sqrt(1 - E2 * Math.sin(lat) ** 2), h = Math.abs(lat) < 1.3 ? q / Math.cos(lat) - n : e[2] / Math.sin(lat) - n * (1 - E2);     // Hoehe ueber dem WGS84-Ellipsoid
+  return { lat: lat * R2D, lon: Math.atan2(e[1], e[0]) * R2D, h };
 }
 export function ort(rec, ms, B) {                  // {alt, az, d (km), r (TEME)}
   const r = teme(rec, ms);

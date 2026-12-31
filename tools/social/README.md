@@ -28,7 +28,9 @@ python tools/social/himmelsbot.py --probe --sonderpost tools/social/sonderpost/f
 
 ## Betrieb
 
-Workflow `.github/workflows/himmelsbot.yml`, täglich 15:30 Uhr Ortszeit (Cron 13:30 und 14:30 UTC, das Skript lässt die zur Jahreszeit unpassende aus; braucht Chrome und Pillow, beides im Runner). Ein einmaliger Beitrag mit eigenen Bildern geht über den Input `sonderpost` (JSON wie `sonderpost/funktionen.json`). Gepostet wird nur auf Plattformen, deren Zugangsdaten gesetzt sind. Ohne jede Zugangsdaten läuft er als Probe. Von Hand: Actions → himmelsbot → Run workflow (Standard: Probe).
+Die Tagesposts schickt der Wyse: Container `himmelsbot-x` (`wyse/x_lauf.py`), ab 15:30 Uhr Ortszeit auf Mastodon, Bluesky und X, je Plattform mit bis zu 4 Versuchen bis 22 Uhr. Es laufen nur Plattformen mit Zugangsdaten in `~/himmelsbot-x/.env`. `X_AUS=1` schaltet nur X ab, danach `docker compose up -d`. Bis 31.12.2026 lief das über einen GitHub-Zeitplan, der oft erst Stunden später startete.
+
+Der Workflow `.github/workflows/himmelsbot.yml` läuft nur noch von Hand (braucht Chrome und Pillow, beides im Runner). Ein einmaliger Beitrag mit eigenen Bildern geht über den Input `sonderpost` (JSON wie `sonderpost/funktionen.json`). Gepostet wird nur auf Plattformen, deren Zugangsdaten gesetzt sind. Ohne jede Zugangsdaten läuft er als Probe. Von Hand: Actions → himmelsbot → Run workflow (Standard: Probe).
 
 ## Einrichtung (Thomas)
 
@@ -70,7 +72,7 @@ X läuft nicht in GitHub Actions, sondern auf dem Wyse im Container `himmelsbot-
    scp x_token.json thomas@192.168.178.153:himmelsbot-x/daten/
    ```
    Danach `x_token.json` hier löschen. Wird das Token ungültig (zum Beispiel nach langem Ausfall), diesen Schritt wiederholen.
-5. `docker compose -p himmelsbot-x up -d --build`. Der Container postet täglich ab 15:30 Uhr einmal; `docker logs himmelsbot-x` zeigt die Läufe.
+5. `docker compose -p himmelsbot-x up -d --build`. Der Container postet täglich ab 15:30 Uhr; `docker logs himmelsbot-x` zeigt die Läufe.
 
 ### Danach
 

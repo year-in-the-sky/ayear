@@ -494,7 +494,9 @@ def tagesplan(tag, pf, ort="kiel", bilder=True, ordner=".", spr="de"):
     if not bild_url and ziele:
         # Bild: das beste Ziel mit Foto (Galaxie, Sternhaufen, Nebel); Planeten zeichnet die Karte
         # nur als Scheibchen, dann lieber der ganze Himmel um 22 Uhr
-        z = next((z for z in ziele[:6] if "foto=0" not in z["link"]), None)
+        # (Sterne fuellen das Okularfeld nur als ueberstrahlter Fleck: obj=S:... auslassen)
+        z = next((z for z in ziele[:6] if "foto=0" not in z["link"]
+                  and not urllib.parse.unquote(z["link"]).partition("obj=")[2].startswith("S:")), None)
         if z:
             bild_url = re.sub(r"&hinweis=[^&]*", "", z["link"])   # ohne Hinweisblase ueber der Karte
             wann = tag + dt.timedelta(days=1) if int(z["zeit"][:2]) < 12 else tag
@@ -507,13 +509,18 @@ def tagesplan(tag, pf, ort="kiel", bilder=True, ordner=".", spr="de"):
             alt = (f"All-sky chart from Year in the Sky for Kiel on {datum_lang(tag, 'en')} at 22:00." if en else
                    f"Ganzhimmelskarte von Year in the Sky für Kiel am {datum_lang(tag)} um 22 Uhr.")
     bild = []
-    if bilder and bild_url:
+    ersatz = (f"{himmel}?ansicht=ganzhimmel&t={tag:%Y-%m-%d}T22:00",
+              f"All-sky chart from Year in the Sky for Kiel on {datum_lang(tag, 'en')} at 22:00." if en else
+              f"Ganzhimmelskarte von Year in the Sky für Kiel am {datum_lang(tag)} um 22 Uhr.")
+    for url, alttext in dict([(bild_url, alt), ersatz]).items() if bilder and bild_url else ():
         try:
             pfad = os.path.join(ordner, f"bild-{schluessel}.png")
             if pfad not in _bilder_lauf:
-                _bilder_lauf[pfad] = karten_bild(bild_url, pfad)
-            bild = [{"pfad": _bilder_lauf[pfad], "alt": alt, "url": bild_url}]
-        except Exception as f:   # ohne Bild posten statt gar nicht
+                _bilder_lauf[pfad] = (karten_bild(url, pfad), url, alttext)
+            pfad, url, alttext = _bilder_lauf[pfad]
+            bild = [{"pfad": pfad, "alt": alttext, "url": url}]
+            break
+        except Exception as f:   # zweiter Anlauf mit der Ganzhimmelskarte, sonst ohne Bild posten statt gar nicht
             print("Bild fehlgeschlagen:", f)
     return [(schluessel, text, bild)]
 

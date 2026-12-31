@@ -13,7 +13,9 @@ services:
       X_CLIENT_ID: ${X_CLIENT_ID:-}
       X_TOKEN_DATEI: /daten/x_token.json
       X_PROBE: ${X_PROBE:-1}
-      # Polarlicht-Alarm auch auf Mastodon/Bluesky, sobald diese in .env stehen (Tagesposts dort: GitHub Actions)
+      # X_AUS=1 in .env: nichts mehr auf X (Tagespost und Polarlicht-Alarm); der Alarm auf Mastodon/Bluesky laeuft weiter
+      X_AUS: ${X_AUS:-0}
+      # Tagespost und Polarlicht-Alarm auch auf Mastodon/Bluesky, sobald diese in .env stehen
       MASTODON_INSTANZ: ${MASTODON_INSTANZ:-}
       MASTODON_TOKEN: ${MASTODON_TOKEN:-}
       BLUESKY_HANDLE: ${BLUESKY_HANDLE:-}

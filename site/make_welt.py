@@ -87,7 +87,7 @@ def rahmen(lang, pfade, titel, h1, intro, inhalt, beschr, js="", aktiv="welt"):
     tiefe, x = tiefe_von(pfade[lang]), TEXTE[lang]
     k = (f'<header><div class="innen">{nav(lang, pfade, aktiv)}<h1>{e_(h1)}</h1><p>{e_(intro)}</p></div></header>'
          f'<main id="inhalt">{inhalt}</main>{fuss(lang, tiefe)}')
-    css = f'<link rel="stylesheet" href="{"../" * tiefe}welt/welt.css?v={vers(WELT / "welt.css")}">\n'
+    css = '<meta name="format-detection" content="telephone=no,address=no,date=no"><meta name="chrome" content="nointentdetection">\n' + f'<link rel="stylesheet" href="{"../" * tiefe}welt/welt.css?v={vers(WELT / "welt.css")}">\n'
     basis = lang if lang in ("de", "en") else "en"
     s = m.seite(f"{titel} | Year in the Sky", basis, k, m.T[basis], tiefe, meta(titel, beschr, pfade, lang), js, css)
     if basis != lang:

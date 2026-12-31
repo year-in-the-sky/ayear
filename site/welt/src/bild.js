@@ -9,7 +9,7 @@ const FS = `precision highp float;varying vec2 t;varying float z;varying vec3 e;
 void main(){if(z<0.)discard;vec3 c=texture2D(b,t).rgb;c=pow(c,vec3(.8))*1.12;
 if(n>0.){float h=dot(normalize(e),o);float f=smoothstep(-.31,.02,h);
 vec2 u=vec2((k.x+(k.z-k.x)*t.x)/6.2831853+.5,.5-(k.y+(k.w-k.y)*t.y)/3.1415927);
-vec3 q=texture2D(l,u).rgb;vec3 w=c*vec3(.2,.24,.38)+max(q-vec3(.1,.1,.13),0.)*vec3(1.5,1.25,.85);c=mix(w,c,f);}
+vec3 q=texture2D(l,u).rgb;vec3 w=c*vec3(.2,.24,.38)+max(q-vec3(.1,.1,.13),0.)*vec3(1.5,1.25,.85)*n;c=mix(w,c,max(f,1.-n));}
 c*=.72+.28*smoothstep(0.,.35,z);gl_FragColor=vec4(c,1.);}`;
 
 export class Bild {
@@ -63,7 +63,7 @@ export class Bild {
     const g = this.g, w = Math.round(b * dpr); if (this.c.width !== w) this.c.width = this.c.height = w;
     g.viewport(0, 0, w, w); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); this.lauf++;
     const la = mitte[1] * R; g.uniform4f(this.u.m, mitte[0] * R, 0, Math.sin(la), Math.cos(la)); g.uniform2f(this.u.s, 2 * r / b, 0);
-    const an = sonne && this.nacht; g.uniform1f(this.u.n, an ? 1 : 0); g.uniform1i(this.u.b, 0); g.uniform1i(this.u.l, 1);
+    const an = sonne && this.nacht; g.uniform1f(this.u.n, an ? Math.max(.12, Math.min(1, 1 - (2 * r / b - 3) / 7)) : 0);      // nah heran: Gelaende statt Nachtlicht g.uniform1i(this.u.b, 0); g.uniform1i(this.u.l, 1);
     if (an) { const c = Math.cos(sonne.lat * R); g.uniform3f(this.u.o, c * Math.cos(sonne.lon * R), c * Math.sin(sonne.lon * R), Math.sin(sonne.lat * R)); }
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.nacht || this.leer); g.activeTexture(g.TEXTURE0);
     this.teil(this.kugel, this.grund, -180, 90, 180, -90);

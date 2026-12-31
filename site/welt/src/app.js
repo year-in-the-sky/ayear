@@ -472,6 +472,7 @@ async function start() {
   const H = window.HimmelAnsicht; H.zonenUrl = W + 'himmel/zonenpunkte.json'; astro.setzeHimmel(H);
   globus = new Globus($('#w-globus'), { bild: $('#w-bild'), basis: W + 'welt/karte/', hs: T.hs, rtl: L === 'ar', beiPunkt: (a, b) => nimmPunkt(a, b), beiNah: listeLaden,
     beiStadt: s => waehle(s.o ? stadt(s.o) : { ...S.liste.ort(s.nr), zonenArt: '' }, { vonHand: true }) });
+  globus.komma = zahl(1.5, 1).includes(',');
   spracheEinrichten(); ebenenEinrichten(); jahrEinrichten();
   hol('land110.json').then(d => globus.setzeLand(d));
   $('#w-plus').onclick = () => globus.zoome(1.5); $('#w-minus').onclick = () => globus.zoome(1 / 1.5);

@@ -115,9 +115,9 @@ export class Globus {
   netzText() {
     const s = this.schritteNetz(), [lo, la] = this.mitte(), n = v => +v.toFixed(1), runde = (v, k) => Math.round(v / k) * k;
     const wo = 62 / this.zoom, hoch = Math.max(-80, Math.min(80, la)), quer = Math.min(80, wo / Math.max(.25, Math.cos(hoch / R2D)));
-    const lonL = runde(lo - quer * .62, s), latL = runde(Math.max(-75, Math.min(75, la - wo * .75)), s), G = '°', W = v => ((v + 540) % 360) - 180;
-    for (let v = Math.ceil((la - wo) / s) * s; v <= la + wo; v += s) if (Math.abs(v) < 89) this.marke([W(lonL), v], `${n(Math.abs(v))}${G}${v ? ' ' + this.hs[v < 0 ? 1 : 0] : ''}`);
-    for (let v = Math.ceil((lo - quer) / s) * s; v <= lo + quer; v += s) { const l = n(W(v)); this.marke([l, latL], `${Math.abs(l)}${G}${l && Math.abs(l) !== 180 ? ' ' + this.hs[l < 0 ? 3 : 2] : ''}`); }
+    const lonL = runde(lo - quer * .62, s), latL = runde(Math.max(-75, Math.min(75, la - wo * .75)), s), G = '°', dz = x => this.komma ? String(x).replace('.', ',') : x, W = v => ((v + 540) % 360) - 180;
+    for (let v = Math.ceil((la - wo) / s) * s; v <= la + wo; v += s) if (Math.abs(v) < 89) this.marke([W(lonL), v], `${dz(n(Math.abs(v)))}${G}${v ? ' ' + this.hs[v < 0 ? 1 : 0] : ''}`);
+    for (let v = Math.ceil((lo - quer) / s) * s; v <= lo + quer; v += s) { const l = n(W(v)); this.marke([l, latL], `${dz(Math.abs(l))}${G}${l && Math.abs(l) !== 180 ? ' ' + this.hs[l < 0 ? 3 : 2] : ''}`); }
   }
   marke(p, t, farbe = 'rgba(255,255,255,.92)', schrift = '600 11px', polster = 3) {
     if (!this.sichtbar(p)) return false;

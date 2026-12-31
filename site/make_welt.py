@@ -43,7 +43,7 @@ def tiefe_von(pfad):
 
 def meta(titel, beschr, pfade, lang):
     """Canonical, hreflang nur zwischen vorhandenen Fassungen ({sprache: pfad}), x-default Englisch, OpenGraph"""
-    og = f"{m.BASIS}og/himmel_{'de' if lang == 'de' else 'en'}.png?v={m.OG_V}"
+    og = f"{m.BASIS}welt/og.jpg?v={hashlib.md5((WELT / 'og.jpg').read_bytes()).hexdigest()[:8]}"
     alt = "".join(f'<link rel="alternate" hreflang="{k}" href="{m.BASIS}{p}">\n' for k, p in pfade.items())
     return (f'<meta name="description" content="{e_(beschr)}">\n<link rel="canonical" href="{m.BASIS}{pfade[lang]}">\n{alt}'
             f'<link rel="alternate" hreflang="x-default" href="{m.BASIS}{pfade["en"]}">\n'
@@ -253,7 +253,7 @@ def welt_dateien(ziel, klon):
     vorher = m.ZIEL
     m.ZIEL = pathlib.Path(klon) / m.STANDARD          # kopfnav liest daraus die gebauten Jahre (Link „Planeten“)
     (ziel / "welt").mkdir(parents=True, exist_ok=True)
-    for n in ("welt.js", "jahr.js", "welt.css"):
+    for n in ("welt.js", "jahr.js", "welt.css", "og.jpg"):
         shutil.copy2(WELT / n, ziel / "welt" / n)
     for s in ("de", "en"):                             # Texte fuer jahr.js auf Start- und Jahresseiten (ort.js)
         m.schreibe_text(ziel / "welt" / f"texte_{s}.json", json.dumps(TEXTE[s], ensure_ascii=False, separators=(",", ":")) + "\n")

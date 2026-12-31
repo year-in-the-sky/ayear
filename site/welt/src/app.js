@@ -181,7 +181,7 @@ function sucheEinrichten() {
       .filter(x => x.p < 9).sort((a, b) => a.p - b.p || (GROSS.includes(b.o.id) - GROSS.includes(a.o.id)) || ortsname(a.o).localeCompare(ortsname(b.o))).slice(0, 8);
     if (!k && q && S.liste) {                       // dann die grosse Liste, ohne die schon genannten; genaue Treffer nach vorn
       const mehr = S.liste.suche(q, 24).filter(o => !tr.some(t => abstand(t.o, o) < 12)), voll = o => norm(o.name) === q || norm(o.name_en) === q;
-      tr = [...tr.map(t => ({ ...t, r: voll({ name: ortsname(t.o), name_en: t.o.name_en }) ? 0 : t.p ? 3 : 2 })), ...mehr.map(o => ({ o, r: voll(o) ? 1 : 2.5 }))].sort((a, b) => a.r - b.r).slice(0, 9);
+      tr = [...tr.map(t => ({ ...t, r: voll({ name: ortsname(t.o), name_en: t.o.name_en }) ? 0 : t.p ? 3 : /^[ (,]/.test(norm(ortsname(t.o)).slice(q.length)) ? .5 : 2 })), ...mehr.map(o => ({ o, r: voll(o) ? 1 : 2.5 }))].sort((a, b) => a.r - b.r).slice(0, 9);
     }
     l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false">${t.o ? `<b>${esc(t.o.nr !== undefined ? t.o.name : ortsname(t.o))}</b> <span>${esc([t.o.region, land(t.o.land)].filter(Boolean).join(LISTE))}</span>` : esc(koord(t))}</li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`;
     if (!k && q.length > 2 && (!tr.length || tr.every(t => norm(t.o.nr !== undefined ? t.o.name : ortsname(t.o)) !== q))) { const m = document.createElement('li'); m.className = 'mehr'; m.innerHTML = `<button type="button">${esc(T.mehrOrte)}</button>`; m.firstChild.onclick = () => mehrSuchen(e.value, m); l.append(m); }
@@ -266,6 +266,7 @@ function nachtZeigen() {
     ${zeile(T.sonne, sonne.join(PUNKT) || '–', leiste(n, grund + jz))}${zeile(T.mond, mondT, leiste(n, grund + st(n.mond, 'm') + jz))}</ul>
     ${n.art === 'polartag' || n.art === 'hell' ? '' : da.some(p => !p.schwach) ? '' : `<p>${T.keinePlaneten}</p>`}
     <ul class="w-zeilen">${plz.join('')}</ul>${weg.length ? `<p class="leise">${weg.map(p => T[p.name]).join(LISTE)}: ${T.plNicht}${PUNKT.trim()}</p>` : ''}
+    <p class="leise">${T.magErkl}</p>
     <p class="w-legende" aria-hidden="true"><span><i class="t"></i>${T.l_tag}</span><span><i class="d2"></i>${T.l_daemmerung}</span><span><i class="d4"></i>${T.l_dunkel}</span><span><i class="mo"></i>${T.l_mond}</span><span><i class="pl"></i>${T.l_planet}</span><span><i class="b"></i>${T.l_best}</span>${jz ? `<span><i class="j"></i>${T.l_jetzt}</span>` : ''}</p>`;
 }
 

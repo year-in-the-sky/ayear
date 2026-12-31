@@ -226,7 +226,7 @@
   "gewechselt": "Alles auf dieser Seite gilt jetzt für: {ort}.",
   "rueckgaengig": "Rückgängig",
   "sw": "Sonnenwind {v} km/s · Magnetfeld Bz {b} nT · Kp {k} · gemessen {z}",
-  "swErkl": "Grün bis Rot: Wo gerade Polarlicht möglich ist, schwach bis stark (Modell OVATION, {z}). Für deinen Ort ist das keine Zusage.",
+  "swErkl": "Grün bis Rot: Wo gerade Polarlicht möglich ist, schwach bis stark (Modell OVATION, {z}). Für deinen Ort ist das keine Zusage. Kp geht von 0 bis 9; je höher, desto weiter reicht das Polarlicht von den Polen weg. Negatives Bz begünstigt es.",
   "swQuelle": "Daten: NOAA SWPC. Das Polarlichtoval lädt dein Browser direkt von dort und überträgt dabei deine IP-Adresse.",
   "swFehler": "Die Daten zum Sonnenwind sind gerade nicht erreichbar.",
   "zonenErkl": "Die Zahlen zeigen den Abstand zur Weltzeit UTC, wie er heute gilt.",
@@ -268,9 +268,9 @@
   "j_begT": "{z}: Abstand {g}°, {h}° hoch im {r}.",
   "j_voll": "Vollmond",
   "j_neu": "Neumond",
-  "j_mars1": "Märzäquinoktium",
+  "j_mars1": "März-Tagundnachtgleiche",
   "j_juni": "Junisonnenwende",
-  "j_sept": "Septemberäquinoktium",
+  "j_sept": "September-Tagundnachtgleiche",
   "j_dez": "Dezembersonnenwende",
   "j_vorbei": "Schon vorbei",
   "j_nacht": "Nacht {a}/{b}",
@@ -301,7 +301,8 @@
   "wt_regen": "Niederschlag",
   "wt_tauW": "Tau oder Reif möglich",
   "wt_std": "Stunde",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "mag = scheinbare Helligkeit; je kleiner die Zahl, desto heller."
  },
  "en": {
   "k_dunkel": "Dark",
@@ -530,7 +531,7 @@
   "gewechselt": "Everything on this page is now for: {ort}.",
   "rueckgaengig": "Undo",
   "sw": "Solar wind {v} km/s · magnetic field Bz {b} nT · Kp {k} · measured {z}",
-  "swErkl": "Green to red: where aurora is possible right now, weak to strong (OVATION model, {z}). It is no promise for your place.",
+  "swErkl": "Green to red: where aurora is possible right now, weak to strong (OVATION model, {z}). It is no promise for your place. Kp runs from 0 to 9; the higher, the farther from the poles aurora can reach. Negative Bz favours it.",
   "swQuelle": "Data: NOAA SWPC. Your browser loads the aurora oval directly from there, which transmits your IP address.",
   "swFehler": "Solar wind data are not available right now.",
   "zonenErkl": "The numbers show the offset from UTC that applies today.",
@@ -605,7 +606,8 @@
   "wt_regen": "Precipitation",
   "wt_tauW": "Dew or frost possible",
   "wt_std": "Hour",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "mag = apparent magnitude; the smaller the number, the brighter."
  },
  "es": {
   "k_dunkel": "Oscuridad",
@@ -834,7 +836,7 @@
   "gewechselt": "Todo en esta página es ahora para: {ort}.",
   "rueckgaengig": "Deshacer",
   "sw": "Viento solar {v} km/s · campo magnético Bz {b} nT · Kp {k} · medido {z}",
-  "swErkl": "De verde a rojo: dónde puede haber auroras ahora, de débiles a intensas (modelo OVATION, {z}). No es una garantía para tu lugar.",
+  "swErkl": "De verde a rojo: dónde puede haber auroras ahora, de débiles a intensas (modelo OVATION, {z}). No es una garantía para tu lugar. Kp va de 0 a 9; cuanto más alto, más lejos de los polos llegan las auroras. Un Bz negativo las favorece.",
   "swQuelle": "Datos: NOAA SWPC. Tu navegador carga el óvalo auroral directamente de allí y transmite tu dirección IP.",
   "swFehler": "Los datos del viento solar no están disponibles ahora.",
   "zonenErkl": "Los números indican la diferencia con UTC vigente hoy.",
@@ -909,7 +911,8 @@
   "wt_regen": "Precipitación",
   "wt_tauW": "Posible rocío o escarcha",
   "wt_std": "Hora",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "mag = magnitud aparente; cuanto menor es el número, más brillante."
  },
  "fr": {
   "k_dunkel": "Nuit noire",
@@ -1138,7 +1141,7 @@
   "gewechselt": "Toute la page concerne maintenant : {ort}.",
   "rueckgaengig": "Annuler",
   "sw": "Vent solaire {v} km/s · champ magnétique Bz {b} nT · Kp {k} · mesuré {z}",
-  "swErkl": "Du vert au rouge : où des aurores sont possibles en ce moment, de faibles à fortes (modèle OVATION, {z}). Ce n’est pas une garantie pour votre lieu.",
+  "swErkl": "Du vert au rouge : où des aurores sont possibles en ce moment, de faibles à fortes (modèle OVATION, {z}). Ce n’est pas une garantie pour votre lieu. Kp va de 0 à 9 ; plus il est élevé, plus les aurores s’éloignent des pôles. Un Bz négatif les favorise.",
   "swQuelle": "Données : NOAA SWPC. Votre navigateur charge l’ovale auroral directement depuis ce site et transmet votre adresse IP.",
   "swFehler": "Les données du vent solaire sont indisponibles pour le moment.",
   "zonenErkl": "Les nombres indiquent le décalage avec UTC en vigueur aujourd’hui.",
@@ -1213,7 +1216,8 @@
   "wt_regen": "Précipitations",
   "wt_tauW": "Rosée ou givre possible",
   "wt_std": "Heure",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "mag = magnitude apparente ; plus le nombre est petit, plus l’astre est brillant."
  },
  "pt": {
   "k_dunkel": "Escuridão",
@@ -1442,7 +1446,7 @@
   "gewechselt": "Tudo nesta página agora vale para: {ort}.",
   "rueckgaengig": "Desfazer",
   "sw": "Vento solar {v} km/s · campo magnético Bz {b} nT · Kp {k} · medido {z}",
-  "swErkl": "Do verde ao vermelho: onde pode haver auroras agora, de fracas a fortes (modelo OVATION, {z}). Não é garantia para o seu lugar.",
+  "swErkl": "Do verde ao vermelho: onde pode haver auroras agora, de fracas a fortes (modelo OVATION, {z}). Não é garantia para o seu lugar. Kp vai de 0 a 9; quanto maior, mais longe dos polos chegam as auroras. Bz negativo as favorece.",
   "swQuelle": "Dados: NOAA SWPC. O seu navegador carrega o oval auroral diretamente de lá e transmite o seu endereço IP.",
   "swFehler": "Os dados do vento solar não estão disponíveis agora.",
   "zonenErkl": "Os números mostram a diferença em relação ao UTC válida hoje.",
@@ -1517,7 +1521,8 @@
   "wt_regen": "Precipitação",
   "wt_tauW": "Possível orvalho ou geada",
   "wt_std": "Hora",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "mag = magnitude aparente; quanto menor o número, mais brilhante."
  },
  "ru": {
   "k_dunkel": "Темнота",
@@ -1746,7 +1751,7 @@
   "gewechselt": "Теперь всё на странице относится к месту: {ort}.",
   "rueckgaengig": "Отменить",
   "sw": "Солнечный ветер {v} км/с · магнитное поле Bz {b} нТл · Kp {k} · измерено {z}",
-  "swErkl": "От зелёного к красному: где сейчас возможно полярное сияние, от слабого до сильного (модель OVATION, {z}). Для вашего места это не гарантия.",
+  "swErkl": "От зелёного к красному: где сейчас возможно полярное сияние, от слабого до сильного (модель OVATION, {z}). Для вашего места это не гарантия. Kp меняется от 0 до 9; чем он выше, тем дальше от полюсов видны сияния. Отрицательный Bz им способствует.",
   "swQuelle": "Данные: NOAA SWPC. Браузер загружает овал полярных сияний прямо оттуда и передаёт ваш IP-адрес.",
   "swFehler": "Данные о солнечном ветре сейчас недоступны.",
   "zonenErkl": "Числа показывают действующую сегодня разницу с UTC.",
@@ -1821,7 +1826,8 @@
   "wt_regen": "Осадки",
   "wt_tauW": "Возможна роса или иней",
   "wt_std": "Час",
-  "wt_kmh": "км/ч"
+  "wt_kmh": "км/ч",
+  "magErkl": "зв. вел. = видимая звёздная величина; чем меньше число, тем ярче."
  },
  "zh": {
   "k_dunkel": "黑夜",
@@ -2050,7 +2056,7 @@
   "gewechselt": "本页所有内容现在对应：{ort}。",
   "rueckgaengig": "撤销",
   "sw": "太阳风 {v} 公里/秒 · 磁场 Bz {b} nT · Kp {k} · 测量于 {z}",
-  "swErkl": "由绿到红：当前可能出现极光的区域，由弱到强（OVATION 模型，{z}）。并不保证你所在的地点能看到。",
+  "swErkl": "由绿到红：当前可能出现极光的区域，由弱到强（OVATION 模型，{z}）。并不保证你所在的地点能看到。Kp 从 0 到 9，数值越高，极光离两极越远也可能出现。Bz 为负时更有利。",
   "swQuelle": "数据：NOAA SWPC。浏览器会直接从该网站加载极光椭圆，并传送你的 IP 地址。",
   "swFehler": "太阳风数据暂时无法获取。",
   "zonenErkl": "数字表示今天与协调世界时（UTC）的时差。",
@@ -2125,7 +2131,8 @@
   "wt_regen": "降水",
   "wt_tauW": "可能结露或结霜",
   "wt_std": "时刻",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "“等”指视星等；数字越小越亮。"
  },
  "ja": {
   "k_dunkel": "暗い時間",
@@ -2354,7 +2361,7 @@
   "gewechselt": "このページの内容はすべて次の場所に切り替わりました：{ort}",
   "rueckgaengig": "元に戻す",
   "sw": "太陽風 {v} km/s · 磁場 Bz {b} nT · Kp {k} · 測定 {z}",
-  "swErkl": "緑から赤：いまオーロラの可能性がある範囲、弱から強（OVATIONモデル、{z}）。選んだ場所で見えることを保証するものではありません。",
+  "swErkl": "緑から赤：いまオーロラの可能性がある範囲、弱から強（OVATIONモデル、{z}）。選んだ場所で見えることを保証するものではありません。Kpは0～9で、大きいほど極から離れた地域でもオーロラが見える可能性があります。Bzが負のときに起こりやすくなります。",
   "swQuelle": "データ：NOAA SWPC。オーロラの範囲はブラウザが直接読み込み、その際にIPアドレスが送信されます。",
   "swFehler": "太陽風のデータを取得できません。",
   "zonenErkl": "数字は今日のUTCとの時差です。",
@@ -2429,7 +2436,8 @@
   "wt_regen": "降水量",
   "wt_tauW": "露や霜の可能性",
   "wt_std": "時刻",
-  "wt_kmh": "km/h"
+  "wt_kmh": "km/h",
+  "magErkl": "「等」は見かけの等級です。数字が小さいほど明るく見えます。"
  },
  "hi": {
   "k_dunkel": "अंधेरा",
@@ -2658,7 +2666,7 @@
   "gewechselt": "इस पृष्ठ पर सब कुछ अब इस स्थान के लिए है: {ort}।",
   "rueckgaengig": "पहले जैसा करें",
   "sw": "सौर पवन {v} किमी/से · चुंबकीय क्षेत्र Bz {b} nT · Kp {k} · मापा गया {z}",
-  "swErkl": "हरे से लाल: इस समय ध्रुवीय ज्योति कहाँ संभव है, कमज़ोर से तेज़ (OVATION मॉडल, {z})। आपके स्थान के लिए इसकी गारंटी नहीं है।",
+  "swErkl": "हरे से लाल: इस समय ध्रुवीय ज्योति कहाँ संभव है, कमज़ोर से तेज़ (OVATION मॉडल, {z})। आपके स्थान के लिए इसकी गारंटी नहीं है। Kp 0 से 9 तक होता है; जितना अधिक, ध्रुवों से उतनी दूर तक ध्रुवीय ज्योति संभव है। ऋणात्मक Bz इसमें सहायक है।",
   "swQuelle": "डेटा: NOAA SWPC। ध्रुवीय ज्योति का घेरा आपका ब्राउज़र सीधे वहाँ से लोड करता है और आपका IP पता भेजता है।",
   "swFehler": "सौर पवन का डेटा अभी उपलब्ध नहीं है।",
   "zonenErkl": "संख्याएँ आज लागू UTC से अंतर दिखाती हैं।",
@@ -2733,7 +2741,8 @@
   "wt_regen": "वर्षा",
   "wt_tauW": "ओस या पाला संभव",
   "wt_std": "घंटा",
-  "wt_kmh": "किमी/घं"
+  "wt_kmh": "किमी/घं",
+  "magErkl": "mag = आभासी कांतिमान; संख्या जितनी छोटी, उतना अधिक चमकीला।"
  },
  "ar": {
   "k_dunkel": "الظلام",
@@ -2962,7 +2971,7 @@
   "gewechselt": "كل ما في هذه الصفحة أصبح الآن خاصًا بـ: {ort}.",
   "rueckgaengig": "تراجع",
   "sw": "الرياح الشمسية {v} كم/ث · المجال المغناطيسي Bz {b} نانوتسلا · Kp {k} · وقت القياس {z}",
-  "swErkl": "من الأخضر إلى الأحمر: أين يمكن ظهور الشفق القطبي الآن، من الضعيف إلى القوي (نموذج OVATION، {z}). وهذا ليس ضمانًا لمكانك.",
+  "swErkl": "من الأخضر إلى الأحمر: أين يمكن ظهور الشفق القطبي الآن، من الضعيف إلى القوي (نموذج OVATION، {z}). وهذا ليس ضمانًا لمكانك. يتراوح Kp بين 0 و9؛ وكلما ارتفع امتد الشفق أبعد عن القطبين. وتساعد قيمة Bz السالبة على ظهوره.",
   "swQuelle": "البيانات: NOAA SWPC. يحمّل متصفحك نطاق الشفق مباشرة من هناك ويرسل عنوان IP الخاص بك.",
   "swFehler": "بيانات الرياح الشمسية غير متاحة الآن.",
   "zonenErkl": "تبيّن الأرقام فرق التوقيت عن UTC الساري اليوم.",
@@ -3037,6 +3046,7 @@
   "wt_regen": "الهطول",
   "wt_tauW": "احتمال ندى أو صقيع",
   "wt_std": "الساعة",
-  "wt_kmh": "كم/س"
+  "wt_kmh": "كم/س",
+  "magErkl": "«قدر» هو القدر الظاهري؛ كلما صغر الرقم زاد اللمعان."
  }
 }

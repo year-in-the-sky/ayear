@@ -17,6 +17,8 @@ Nacht, Planeten, Satelliten, Beobachtungswetter und Himmelskarte für genau dies
 | Zeitzone | Stadt: hinterlegt; freier Punkt: nächste Stadt bis 600 km, sonst nautische Zone nach Länge; sichtbar und änderbar | an Grenzen ist die nächste Stadt nur ein Vorschlag |
 | Nacht | Ortsmittag bis Ortsmittag, Intervalle unter −6°, −12°, −18°; Polartag und Polarnacht werden benannt | ein festes Fenster 16–8 Uhr passt nicht überall |
 | Wetter | Open-Meteo direkt aus dem Browser, **erst nach Knopfdruck**, dann für alle Orte dieses Besuchs; Koordinaten auf 0,1° gerundet, 1 h im Speicher | IP und Koordinaten gehen an Dritte, Logs dort 90 Tage |
+| Ortssuche | erst die eigene Ortsliste (Orte ab 5000 Einwohnern), kleinere Orte über die Open-Meteo-Ortssuche nur auf Knopfdruck | Dörfer finden, ohne beim Tippen etwas zu senden |
+| Himmelsjahr | `jahr.js` (astronomy-engine) rechnet Finsternisse, Mondphasen, Meteorströme, Planeten und Begegnungen für jeden Ort im Browser; `ort.js` stellt Start- und Jahresseiten damit auf den gewählten Ort um, der Kieler Inhalt bleibt aufklappbar darunter | ein Ort gilt überall; das ausgelieferte HTML bleibt Kiel |
 | Wetterrechnung | dieselben Formeln wie `tools/sat/wetter.py` (Wolken, Transparenz, Seeing) | gleiche Aussage wie auf `/sat/`, gegeneinander prüfbar |
 | Sprachen | DE, EN, ES, FR, PT, RU, ZH, JA, HI, AR für die Weltseite; Stadtseiten in EN, ES, FR; Jahresseiten DE/EN | großer Nutzerkreis bei tragbarer Pflege |
 | Sprache folgt dem Ort | bei Ortswahl von Hand Wechsel in die Landessprache (`src/sprachzonen.json`), Knopf zurück in die bisherige Sprache; Sprachwahl von Hand gilt dann fest; „Mein Standort“, Meer und Pole wechseln nichts | Wunsch des Betreibers, nie ohne Rückweg |
@@ -48,7 +50,7 @@ Zeitzonenpunkte nur bei freien Punkten, Wetter nur nach Knopfdruck. Keine fremde
 
 | Ebene | Quelle | Abruf |
 |---|---|---|
-| Satellitenbild, Nachtlichter | NASA GIBS, Blue Marble mit Relief und Black Marble; Kacheln in `/welt/karte/` (`karte_bauen.py`, nur im Pages-Repo, 38 MB) | eigene Seite |
+| Satellitenbild, Nachtlichter | NASA GIBS, Blue Marble mit Relief und Black Marble; Kacheln in `/welt/karte/` (`karte_bauen.py`, nur im Pages-Repo, Tag 38 MB, Lichter 7 MB) | eigene Seite |
 | Grenzen, Ländernamen | Natural Earth, `daten/grenzen.json`, `laender_<l>.json` | eigene Seite |
 | Zeitzonen | timezone-boundary-builder aus OpenStreetMap (ODbL), vereinfacht; Versatz rechnet der Browser für jetzt | eigene Seite |
 | Sonnenwind, Kp | `/sat/weltraum.json` | eigene Seite |
@@ -59,6 +61,7 @@ Zeitzonenpunkte nur bei freien Punkten, Wetter nur nach Knopfdruck. Keine fremde
 - Satelliten hängen am Wyse. Bahndaten älter als 3 Tage werden gekennzeichnet, ab 10 Tagen nicht mehr gezeigt.
 - Starlink-Ketten, Vorübergänge vor Sonne und Mond und Polarlicht gibt es weiter nur auf `/sat/` für die dortigen Orte.
 - Seeing ist eine grobe Schätzung.
+- Himmelsjahr ohne Sternbedeckungen und Kometen; diese gibt es nur in den Kieler Jahresseiten.
 
 ## Etappen
 
@@ -73,3 +76,4 @@ Zeitzonenpunkte nur bei freien Punkten, Wetter nur nach Knopfdruck. Keine fremde
 
 - `site/welt/`: Quelltext in `src/`, Bündel mit `npm run bau`. Seiten baut `site/make_welt.py` (auch über `teilbau_gemeinsam.py`).
 - Einmal im Jahr: `node staedte.mjs <Jahr>` in `site/welt/`, danach Teilbau.
+- Vorschaubild: `og_bild.py <kacheln>`; Lichterkacheln neu: `karte_bauen.py <zw> <ziel> nur-lichter`.

@@ -86,7 +86,7 @@ export class Globus {
       const q = proj(this.wahl.p); x.font = '700 15px system-ui, sans-serif'; const w = x.measureText((this.wahl.name + (this.e.zonen && this.wahl.versatz ? ' · ' + this.wahl.versatz : ''))).width; this.belegt.push([q[0] - w / 2 - 6, q[1] - 34, w + 12, 50]);
     }
     if (e.zonen && this.zonen) this.zonenText();
-    if (e.netz) this.netzText();
+    if (e.netz && !e.zonen) this.netzText();         // sonst stehen Gradzahlen neben den Stunden der Zeitzonen
     this.staedteZeichnen();
     if (this.zoom < 9 && !e.zonen) this.laenderText();
     if (e.iss && this.sat) {

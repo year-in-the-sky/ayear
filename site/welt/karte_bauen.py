@@ -2,7 +2,8 @@
 """karte_bauen.py <zwischenspeicher> <ziel> - Kacheln fuer den Globus (WebP) aus NASA GIBS, gemeinfrei.
 Quelle: BlueMarble_ShadedRelief_Bathymetry (EPSG:4326, 512er Kacheln), Stufe 6 = 0,98 km je Pixel; Stufen 3 bis 5
 werden daraus verkleinert. Stufe 6 nur dort, wo mehr als offenes Meer zu sehen ist. Dazu grund.webp (4096x2048) und
-nacht.webp (VIIRS Black Marble, 4096x2048). Fortsetzbar: vorhandene Kacheln werden nicht noch einmal geholt."""
+nacht.webp (VIIRS Black Marble, 4096x2048) und Lichterkacheln n3 bis n6 (nur wo Licht ist; "nur-lichter" als drittes Argument
+baut allein diese). Fortsetzbar: vorhandene Kacheln werden nicht noch einmal geholt."""
 import concurrent.futures as cf
 import io
 import json
@@ -51,6 +52,51 @@ def mosaik(ebene, zeit, z, breit, hoch, kante):
     return b
 
 
+def lichter():
+    """Lichterkacheln n3..n6: Grund abgezogen (sonst rauscht der Mondschein mit), Liste der vorhandenen in index.json"""
+    t0, idx = time.time(), json.loads((ZIEL / "index.json").read_text(encoding="utf-8"))
+    land = [(r, c) for r in range(40) for c in range(80) if idx["stufe6"][r][c] == "1"]
+    grund, voll = np.array([26, 26, 33]), Image.new("RGB", (80 * 256, 40 * 256), (26, 26, 33))
+
+    def lade(k):
+        try:
+            return k, hol(NACHT, "2016-01-01/", 6, *k)
+        except RuntimeError as e:
+            print("fehlt:", e, flush=True)
+            return k, None
+    with cf.ThreadPoolExecutor(12) as ex:
+        da = [x for x in ex.map(lade, land) if x[1]]
+    print("Nachtkacheln", len(da), "von", len(land), round(time.time() - t0), "s", flush=True)
+
+    def eine(x):
+        (r, c), p = x
+        a = np.asarray(Image.open(p).convert("RGB")).astype(int)
+        hell = a.max(axis=2) > 62                                            # Mondlicht auf Eis und Wueste bleibt darunter
+        a = np.maximum(np.where(hell[..., None] | (a[..., 0] > a[..., 2] + 6)[..., None], a, 0), grund).astype("uint8")
+        return (r, c), Image.fromarray(a), int(hell.sum())
+    stufen = {z: set() for z in (3, 4, 5, 6)}
+
+    def ab(b, z, r, c):
+        q = ZIEL / f"n{z}" / str(r); q.mkdir(parents=True, exist_ok=True)
+        b.save(q / f"{c}.webp", quality=62, method=4); stufen[z].add((r, c))
+    with cf.ThreadPoolExecutor(8) as ex:
+        for (r, c), b, n in ex.map(eine, da):
+            if n < 12:
+                continue
+            ab(b, 6, r, c); voll.paste(b.resize((256, 256), Image.BOX), (c * 256, r * 256))
+    for z in (5, 4, 3):
+        n = {5: (40, 20), 4: (20, 10), 3: (10, 5)}[z]
+        b = voll if z == 5 else voll.resize((n[0] * S, n[1] * S), Image.BOX)
+        for r in range(n[1]):
+            for c in range(n[0]):
+                t = b.crop((c * S, r * S, c * S + S, r * S + S))
+                if np.asarray(t).max() > 62:
+                    ab(t, z, r, c)
+    idx["licht"] = {z: ["".join("1" if (r, c) in m else "0" for c in range(80 >> (6 - z))) for r in range(40 >> (6 - z))] for z, m in stufen.items()}
+    (ZIEL / "index.json").write_text(json.dumps(idx, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    print({z: len(m) for z, m in stufen.items()}, round(sum(p.stat().st_size for z in stufen for p in (ZIEL / f"n{z}").rglob("*.webp")) / 1e6, 1), "MB,", round(time.time() - t0), "s")
+
+
 def main():
     t0 = time.time()
     alle(TAG, "", 6, 80, 40)
@@ -88,4 +134,8 @@ def main():
     print(len(land), "Landkacheln,", round(sum(p.stat().st_size for p in ZIEL.rglob("*.webp")) / 1e6, 1), "MB,", round(time.time() - t0), "s")
 
 
-main()
+if sys.argv[3:] == ["nur-lichter"]:
+    lichter()
+else:
+    main()
+    lichter()

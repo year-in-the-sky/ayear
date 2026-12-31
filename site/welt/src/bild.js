@@ -5,10 +5,10 @@ const VS = `attribute vec2 p;uniform vec4 k;uniform vec4 m;uniform vec2 s;varyin
 void main(){float lo=mix(k.x,k.z,p.x),la=mix(k.y,k.w,p.y),c=cos(la),d=lo-m.x;
 float y=m.w*sin(la)-m.z*c*cos(d);z=m.z*sin(la)+m.w*c*cos(d);e=vec3(c*cos(lo),c*sin(lo),sin(la));t=p;
 gl_Position=vec4(c*sin(d)*s.x,y*s.x,0.,1.);}`;
-const FS = `precision highp float;varying vec2 t;varying float z;varying vec3 e;uniform sampler2D b,l;uniform vec3 o;uniform float n;uniform vec4 k;
+const FS = `precision highp float;varying vec2 t;varying float z;varying vec3 e;uniform sampler2D b,l;uniform vec3 o;uniform float n;uniform float h;uniform vec4 k;
 void main(){if(z<0.)discard;vec3 c=texture2D(b,t).rgb;c=pow(c,vec3(.8))*1.12;
-if(n>0.){float h=dot(normalize(e),o);float f=smoothstep(-.31,.02,h);
-vec2 u=vec2((k.x+(k.z-k.x)*t.x)/6.2831853+.5,.5-(k.y+(k.w-k.y)*t.y)/3.1415927);
+if(n>0.){float s=dot(normalize(e),o);float f=smoothstep(-.31,.02,s);
+vec2 u=vec2((k.x+(k.z-k.x)*t.x)/6.2831853+.5,.5-(k.y+(k.w-k.y)*t.y)/3.1415927);if(h>.5)u=t;
 vec3 q=texture2D(l,u).rgb;vec3 w=c*vec3(.2,.24,.38)+max(q-vec3(.1,.1,.13),0.)*vec3(1.5,1.25,.85)*n;c=mix(w,c,max(f,1.-n));}
 c*=.72+.28*smoothstep(0.,.35,z);gl_FragColor=vec4(c,1.);}`;
 
@@ -25,11 +25,11 @@ export class Bild {
     const g = this.g, p = g.createProgram();
     for (const [a, q] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]]) { const s = g.createShader(a); g.shaderSource(s, q); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) { console.warn(g.getShaderInfoLog(s)); return false; } g.attachShader(p, s); }
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) return false;
-    g.useProgram(p); this.u = Object.fromEntries(['k', 'm', 's', 'b', 'l', 'o', 'n'].map(x => [x, g.getUniformLocation(p, x)]));
+    g.useProgram(p); this.u = Object.fromEntries(['k', 'm', 's', 'b', 'l', 'o', 'n', 'h'].map(x => [x, g.getUniformLocation(p, x)]));
     const gitter = n => { const v = [], i = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) v.push(x / n, y / n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = y * (n + 1) + x; i.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
       const vb = g.createBuffer(), ib = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, vb); g.bufferData(g.ARRAY_BUFFER, new Float32Array(v), g.STATIC_DRAW); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(i), g.STATIC_DRAW); return { vb, ib, n: i.length }; };
     this.fein = gitter(N); this.kugel = gitter(120); g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, 'p'); g.linkProgram(p); g.useProgram(p);
-    this.u = Object.fromEntries(['k', 'm', 's', 'b', 'l', 'o', 'n'].map(x => [x, g.getUniformLocation(p, x)]));
+    this.u = Object.fromEntries(['k', 'm', 's', 'b', 'l', 'o', 'n', 'h'].map(x => [x, g.getUniformLocation(p, x)]));
     this.leer = this.textur(null); return true;
   }
   textur(bild) {
@@ -43,7 +43,7 @@ export class Bild {
   async lade() {
     if (!this.gibtEs || this.geladen) return; this.geladen = true;
     try { this.grund = this.textur(await this.hol('grund_klein.webp')); this.neu(); } catch (e) { this.geladen = false; return; }
-    fetch(this.basis + 'index.json').then(r => r.json()).then(d => { this.index = d.stufe6; this.neu(); }).catch(() => {});
+    fetch(this.basis + 'index.json').then(r => r.json()).then(d => { this.index = d.stufe6; this.licht = d.licht; this.neu(); }).catch(() => {});
     this.hol('nacht.webp').then(b => { this.nacht = this.textur(b); this.neu(); }).catch(() => {});
     if (this.g.getParameter(this.g.MAX_TEXTURE_SIZE) >= 4096) this.hol('grund.webp').then(b => { this.g.deleteTexture(this.grund); this.grund = this.textur(b); this.neu(); }).catch(() => {});
   }
@@ -63,19 +63,19 @@ export class Bild {
     const g = this.g, w = Math.round(b * dpr); if (this.c.width !== w) this.c.width = this.c.height = w;
     g.viewport(0, 0, w, w); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); this.lauf++;
     const la = mitte[1] * R; g.uniform4f(this.u.m, mitte[0] * R, 0, Math.sin(la), Math.cos(la)); g.uniform2f(this.u.s, 2 * r / b, 0);
-    const an = sonne && this.nacht; g.uniform1f(this.u.n, an ? Math.max(.12, Math.min(1, 1 - (2 * r / b - 3) / 7)) : 0);      // nah heran: Gelaende statt Nachtlicht g.uniform1i(this.u.b, 0); g.uniform1i(this.u.l, 1);
+    const an = sonne && this.nacht; g.uniform1f(this.u.n, an ? Math.max(.7, Math.min(1, 1 - (2 * r / b - 3) / 25)) : 0); g.uniform1i(this.u.b, 0); g.uniform1i(this.u.l, 1);
     if (an) { const c = Math.cos(sonne.lat * R); g.uniform3f(this.u.o, c * Math.cos(sonne.lon * R), c * Math.sin(sonne.lon * R), Math.sin(sonne.lat * R)); }
     g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, this.nacht || this.leer); g.activeTexture(g.TEXTURE0);
     this.teil(this.kugel, this.grund, -180, 90, 180, -90);
     const bedarf = r * dpr * R; let z = 0;                       // Bildpunkte je Grad; Stufe z hat 512 / (288 / 2^z)
     for (const k of [3, 4, 5, 6]) if (bedarf > 512 / (288 / 2 ** k) * .62 || (k === 3 && bedarf > 11.5)) z = k;
     if (z) for (let k = Math.max(4, z - 1); k <= z; k++) for (const [s, q, c] of this.auswahl(k, r, b, umkehr)) {
-      const t = this.kachel(s, q, c), sp = 288 / 2 ** s; if (t) this.teil(this.fein, t, -180 + c * sp, 90 - q * sp, -180 + (c + 1) * sp, 90 - (q + 1) * sp);
+      const t = this.kachel(s, q, c), sp = 288 / 2 ** s, l = an && this.licht && this.licht[s] && this.licht[s][q][c] === '1' ? this.kachel('n' + s, q, c) : null; if (t) this.teil(this.fein, t, -180 + c * sp, 90 - q * sp, -180 + (c + 1) * sp, 90 - (q + 1) * sp, l);
     }
     return true;
   }
-  teil(m, t, w, n, o, s) {
-    const g = this.g; g.bindBuffer(g.ARRAY_BUFFER, m.vb); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.ib);
+  teil(m, t, w, n, o, s, licht) {                     // licht: eigene Lichterkachel, sonst das Weltbild der Nacht
+    const g = this.g; g.uniform1f(this.u.h, licht ? 1 : 0); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, licht || this.nacht || this.leer); g.activeTexture(g.TEXTURE0); g.bindBuffer(g.ARRAY_BUFFER, m.vb); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.ib);
     g.bindTexture(g.TEXTURE_2D, t); g.uniform4f(this.u.k, w * R, n * R, o * R, s * R); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_SHORT, 0);
   }
   kachel(z, q, c) {
@@ -87,7 +87,7 @@ export class Bild {
     return null;
   }
   raeumen() {
-    if (this.k.size < 90) return;
+    if (this.k.size < 150) return;
     for (const [n, e] of [...this.k].sort((a, b) => a[1].l - b[1].l).slice(0, 30)) if (e.l < this.lauf - 1) { if (e.t) this.g.deleteTexture(e.t); this.k.delete(n); }
   }
 }

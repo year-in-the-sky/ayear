@@ -356,22 +356,36 @@ async function wetterZeigen() {
   const N = wetter.rechne(d, S.ort, Date.now()), heute = N.find(n => n.datum === S.datum) || (S.datumFest ? null : N[0]);
   S.wetterKurz = null;
   const sym = { gruen: '✓', gelb: '~', rot: '×' };
-  const std = ms => uhr(ms), noten = x => x === null ? '–' : `${x}/5`;
-  const karte = n => {
-    const fen = n.stunden.filter(s => s.fenster), kopf = `<h3>${f('tag', n.a + 6 * STD)}</h3>`;
-    if (!fen.length) return `<div class="w-wn">${kopf}<p>${T.wetterHell}</p></div>`;
+  const std = ms => uhr(ms), punkte = x => x === null ? '–' : `<span class="noten" role="img" aria-label="${x}/5">${[1, 2, 3, 4, 5].map(i => `<i${i <= x ? ' class="an"' : ''}></i>`).join('')}</span>`;
+  const satzVon = (n, fen) => {
     const wolkenlos = n.von && n.art !== 'ganz' && fen.every(s => s.himmel === 'klar');     // nur die Durchsicht schwankt
-    const satz = setze(wolkenlos ? T.w_wolkenlos : T['w_' + n.art], { a: n.von ? std(n.von) : '', b: n.bis ? std(n.bis) : '' }) + (n.zusatz ? KOMMA + T['z_' + n.zusatz] : '');
-    return `<div class="w-wn">${kopf}<p class="ampel ${n.ampel}"><span class="punkt" aria-hidden="true">${sym[n.ampel]}</span>${T[n.ampel]}</p><p class="satz">${satz}${n.unsicher ? ` <small>(${T.unsicher})</small>` : ''}</p>
-      <div class="w-wolken" role="img" aria-label="${esc(T.wolken + ': ' + fen.map(s => `${uhr(s.t)} ${s.b === null ? '–' : zahl(s.b) + ' %'}`).join(LISTE))}">${fen.map(s => `<i class="${s.himmel || 'leer'}" title="${uhr(s.t)}: ${s.b === null ? '–' : zahl(s.b) + NB + '%'}"></i>`).join('')}</div>
+    return setze(wolkenlos ? T.w_wolkenlos : T['w_' + n.art], { a: n.von ? std(n.von) : '', b: n.bis ? std(n.bis) : '' }) + (n.zusatz ? KOMMA + T['z_' + n.zusatz] : '');
+  };
+  // Himmel je Stunde: Kachel nachtblau, Wolken decken sie von oben nach Anteil zu
+  const kachel = (s, zahlen) => `<i class="w-himmel${s.b === null ? ' leer' : s.b < 15 ? ' frei' : ''}" style="--b:${s.b === null ? 0 : Math.round(s.b)}%"${zahlen ? '' : ` title="${uhr(s.t)}: ${s.b === null ? '–' : zahl(s.b) + NB + '%'}"`}></i>`;
+  const kurzname = n => f('tag', n.a + 6 * STD), ampel = n => `<span class="w-ampel ${n.ampel}"><span aria-hidden="true">${sym[n.ampel]}</span> ${T[n.ampel]}</span>`;
+  const karte = n => {                              // weitere Naechte: kleine Karte
+    const fen = n.stunden.filter(s => s.fenster); if (!fen.length) return `<div class="w-wn"><h3>${kurzname(n)}</h3><p>${T.wetterHell}</p></div>`;
+    return `<div class="w-wn"><h3>${kurzname(n)} ${ampel(n)}</h3><p class="satz">${satzVon(n, fen)}${n.unsicher ? ` <small>(${T.unsicher})</small>` : ''}</p>
+      <div class="w-streifen" role="img" aria-label="${esc(T.wolken + ': ' + fen.map(s => `${uhr(s.t)} ${s.b === null ? '–' : zahl(s.b) + ' %'}`).join(LISTE))}">${fen.map(s => kachel(s)).join('')}</div>
       <p class="w-von"><span>${uhr(fen[0].t)}</span><span>${uhr(fen[fen.length - 1].t + STD)}</span></p>
-      <p class="leise">${T.seeing} ${noten(n.seeing)} · ${T.transparenz} ${noten(n.transparenz)}</p></div>`;
+      <p class="w-noten"><span>${T.seeing}</span>${punkte(n.seeing)}<span>${T.transparenz}</span>${punkte(n.transparenz)}</p></div>`;
+  };
+  const gross = n => {                              // gewaehlte Nacht: Urteil, Kennwerte, Stunde fuer Stunde
+    const fen = n.stunden.filter(s => s.fenster); if (!fen.length) return `<div class="w-wg"><p>${T.wetterHell}</p></div>`;
+    const da = k => fen.map(s => s[k]).filter(x => x !== null), t = da('temp'), w = da('wind'), feucht = fen.some(s => s.temp !== null && s.tau !== null && s.temp - s.tau < 2), regen = da('regen').some(x => x >= .1);
+    const zeile = (name, wert, k = '') => `<tr class="${k}"><th scope="row">${name}</th>${fen.map(s => `<td>${wert(s)}</td>`).join('')}</tr>`, oder = (x, g) => x === null ? '–' : g(x);
+    const wert = (name, x) => `<div><dt>${name}</dt><dd>${x}</dd></div>`;
+    return `<div class="w-wg"><div class="w-urteil">${ampel(n)}<p class="satz">${satzVon(n, fen)}${n.unsicher ? ` <small>(${T.unsicher})</small>` : ''}</p></div>
+      <dl class="w-werte">${wert(T.seeing, punkte(n.seeing))}${wert(T.transparenz, punkte(n.transparenz))}${t.length ? wert(T.wt_temp, `<bdi dir="ltr">${zahl(Math.min(...t))} … ${zahl(Math.max(...t))}${NB}°C</bdi>`) : ''}${w.length ? wert(T.wt_wind, `${zahl(Math.max(...w) * 3.6)}${NB}${T.wt_kmh}`) : ''}</dl>
+      ${feucht ? `<p class="w-tau">💧 ${T.wt_tauW}</p>` : ''}
+      <div class="w-stunden" tabindex="0" role="region" aria-label="${esc(T.wolken)}"><table><thead><tr><th scope="col">${T.wt_std}</th>${fen.map(s => `<th scope="col">${uhr(s.t)}</th>`).join('')}</tr></thead><tbody>
+      ${zeile(T.wt_wolken, s => kachel(s, true) + `<b>${oder(s.b, x => zahl(x) + NB + '%')}</b>`, 'wolken')}${regen ? zeile(`${T.wt_regen} <small>mm</small>`, s => oder(s.regen, x => zahl(x, 1))) : ''}${t.length ? zeile(`${T.wt_temp} <small>°C</small>`, s => oder(s.temp, x => zahl(x))) + zeile(`${T.wt_tau} <small>°C</small>`, s => oder(s.tau, x => zahl(x))) : ''}${zeile(`${T.wt_wind} <small>${T.wt_kmh}</small>`, s => oder(s.wind, x => zahl(x * 3.6)))}</tbody></table></div></div>`;
   };
   const rest = N.filter(n => n !== heute);
-  if (heute) { const u = document.createElement('div'); u.innerHTML = karte(heute); S.wetterKurz = { lauf: S.lauf, html: `${heute.ampel && u.querySelector('.ampel') ? sym[heute.ampel] + ' ' + T[heute.ampel] + ' · ' : ''}${(u.querySelector('.satz') || u.querySelector('p')).innerHTML}` }; }
+  if (heute) { const fen = heute.stunden.filter(s => s.fenster); S.wetterKurz = { lauf: S.lauf, html: fen.length ? `${sym[heute.ampel]} ${T[heute.ampel]} · ${satzVon(heute, fen)}` : T.wetterHell }; }
   kurz();
-  box.innerHTML = `${heute ? `<div class="w-wetter eins">${karte(heute)}</div>` : ''}<details class="w-mehr"${heute ? '' : ' open'}><summary>${T.weitereNaechte}</summary><div class="w-wetter">${rest.map(karte).join('')}</div></details>
-    <p class="w-legende" aria-hidden="true"><span><i class="klar"></i>${T.klar}</span><span><i class="teils"></i>${T.teils}</span><span><i class="zu"></i>${T.zu}</span></p>
+  box.innerHTML = `${heute ? gross(heute) : ''}${rest.length ? `<h3 class="w-weitere">${T.weitereNaechte}</h3><div class="w-wetter">${rest.map(karte).join('')}</div>` : ''}
     <p class="leise"><a href="https://open-meteo.com/">${T.wetterQuelle}</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). ${T.wetterModell}</p>`;
 }
 

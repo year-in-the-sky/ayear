@@ -3,7 +3,7 @@
 import { azalt, abendDatum, mittag, STD, MIN } from './astro.js';
 const TAG = 86400e3, STUFEN = [850, 700, 500, 300, 250, 200], G = 9.81;
 const GRENZEN = [['cloud_cover', 0, 100], ['relative_humidity', 0, 100], ['wind_speed', 0, 200], ['wind_gusts', 0, 200],
-  ['wind_direction', 0, 360], ['temperature', -100, 60], ['geopotential_height', -1000, 40000], ['visibility', 0, 1e6],
+  ['wind_direction', 0, 360], ['temperature', -100, 60], ['dew_point', -100, 60], ['precipitation', 0, 500], ['geopotential_height', -1000, 40000], ['visibility', 0, 1e6],
   ['aerosol_optical_depth', 0, 10]];
 const speicher = new Map();                        // nur im Arbeitsspeicher, 1 Stunde
 
@@ -21,7 +21,7 @@ export async function abruf(ort) {
   const k = raster(ort.lat) + ',' + raster(ort.lon), alt = speicher.get(k);
   if (alt && Date.now() - alt.zeit < STD) return alt;
   const lage = { latitude: raster(ort.lat), longitude: raster(ort.lon), timezone: 'UTC', forecast_days: 6, past_days: 1 };
-  const felder = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'relative_humidity_2m', 'wind_speed_10m', 'wind_gusts_10m'];
+  const felder = ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'relative_humidity_2m', 'wind_speed_10m', 'wind_gusts_10m', 'temperature_2m', 'dew_point_2m', 'precipitation'];
   for (const p of STUFEN) felder.push(`wind_speed_${p}hPa`, `wind_direction_${p}hPa`, `temperature_${p}hPa`, `geopotential_height_${p}hPa`);
   const [icon, mix, cams] = await Promise.all([
     hol('https://api.open-meteo.com/v1/dwd-icon', { ...lage, hourly: felder.join(','), wind_speed_unit: 'ms' }),
@@ -123,7 +123,7 @@ export function rechne(d, ort, jetzt, naechte = 4, vonStd = 0, anzahl = 24) {
       }
       const b = ok ? bedeckung(...w) : null, wind = g('wind_speed_10m');
       st.push({ t, w: ok ? w : null, b, himmel: b === null ? null : klasse(b), s: seeing(stufen, wind, g('wind_gusts_10m')),
-        tr: transparenz(mitte(aod, t), rf, v === null ? null : v / 1000), rf, sicht: v === null ? null : v / 1000, wind,
+        tr: transparenz(mitte(aod, t), rf, v === null ? null : v / 1000), rf, sicht: v === null ? null : v / 1000, wind, temp: g('temperature_2m'), tau: g('dew_point_2m'), regen: g('precipitation'),
         sonne: hs, fenster: hs < grenze });
     });
     if (da < anzahl * 0.75) break;

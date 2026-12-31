@@ -30,11 +30,13 @@ async function termine(J, ort, T, F) {
   const azalt = (n, t) => astro.azalt(n, t, ort), nachtText = d => setze(T.j_nacht, { a: F.kurz(astro.mittag(d, ort)), b: F.kurz(astro.mittag(d, ort, 1)) });
   // Finsternisse
   let fin = 0, naechste = null;
+  const grad = e => e.kind !== 'total' && e.obscuration > .99 ? F.zahl(Math.min(99.9, e.obscuration * 100), 1) : F.zahl(e.obscuration * 100);      // „100 %“ nur bei totaler Finsternis
+  const hms = new Intl.DateTimeFormat(T.locale, { timeZone: ort.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   for (let e = A.SearchLocalSolarEclipse(new Date(Date.UTC(J, 0, 1) - TAG), ob), i = 0; i < 8; e = A.NextLocalSolarEclipse(e.peak.time, ob), i++) {
     if (Math.max(e.partial_begin.altitude, e.peak.altitude, e.partial_end.altitude) <= 0) continue;
     const t = +e.peak.time.date; if (t < ende && !imJahr(t)) continue;
-    if (!imJahr(t)) { naechste = { d: F.lang(t), p: F.zahl(e.obscuration * 100) }; break; }
-    fin++; aus.push({ t: +e.partial_begin.time.date, bis: +e.partial_end.time.date, art: 'sofi', rang: 1, name: T['j_' + e.kind], wann: F.tag(t), text: setze(T.j_sofi, { a: F.uhr(+e.partial_begin.time.date), b: F.uhr(+e.partial_end.time.date), m: F.uhr(t), p: F.zahl(e.obscuration * 100) }) });
+    if (!imJahr(t)) { naechste = { d: F.lang(t), p: grad(e) }; break; }
+    fin++; aus.push({ t: +e.partial_begin.time.date, bis: +e.partial_end.time.date, art: 'sofi', rang: 1, name: T['j_' + e.kind], wann: F.tag(t), text: setze(T.j_sofi, { a: F.uhr(+e.partial_begin.time.date), b: F.uhr(+e.partial_end.time.date), m: F.uhr(t), p: grad(e) }) + (e.kind === 'total' && e.total_begin ? ' ' + setze(T.j_voellig, { a: hms.format(+e.total_begin.time.date), b: hms.format(+e.total_end.time.date) }) : '') });
   }
   await pause();
   const mond = t => azalt('MOND', t)[1];

@@ -292,7 +292,16 @@
    "LEO": "Leoniden",
    "GEM": "Geminiden",
    "URS": "Ursiden"
-  }
+  },
+  "j_voellig": "Ganz verdeckt {a}–{b}.",
+  "wt_wolken": "Wolken",
+  "wt_temp": "Temperatur",
+  "wt_tau": "Taupunkt",
+  "wt_wind": "Wind",
+  "wt_regen": "Niederschlag",
+  "wt_tauW": "Tau oder Reif möglich",
+  "wt_std": "Stunde",
+  "wt_kmh": "km/h"
  },
  "en": {
   "k_dunkel": "Dark",
@@ -587,7 +596,16 @@
    "LEO": "Leonids",
    "GEM": "Geminids",
    "URS": "Ursids"
-  }
+  },
+  "j_voellig": "Fully covered {a}–{b}.",
+  "wt_wolken": "Clouds",
+  "wt_temp": "Temperature",
+  "wt_tau": "Dew point",
+  "wt_wind": "Wind",
+  "wt_regen": "Precipitation",
+  "wt_tauW": "Dew or frost possible",
+  "wt_std": "Hour",
+  "wt_kmh": "km/h"
  },
  "es": {
   "k_dunkel": "Oscuridad",
@@ -882,7 +900,16 @@
    "LEO": "Leónidas",
    "GEM": "Gemínidas",
    "URS": "Úrsidas"
-  }
+  },
+  "j_voellig": "Totalmente cubierto {a}–{b}.",
+  "wt_wolken": "Nubes",
+  "wt_temp": "Temperatura",
+  "wt_tau": "Punto de rocío",
+  "wt_wind": "Viento",
+  "wt_regen": "Precipitación",
+  "wt_tauW": "Posible rocío o escarcha",
+  "wt_std": "Hora",
+  "wt_kmh": "km/h"
  },
  "fr": {
   "k_dunkel": "Nuit noire",
@@ -1177,7 +1204,16 @@
    "LEO": "Léonides",
    "GEM": "Géminides",
    "URS": "Ursides"
-  }
+  },
+  "j_voellig": "Entièrement couvert {a}–{b}.",
+  "wt_wolken": "Nuages",
+  "wt_temp": "Température",
+  "wt_tau": "Point de rosée",
+  "wt_wind": "Vent",
+  "wt_regen": "Précipitations",
+  "wt_tauW": "Rosée ou givre possible",
+  "wt_std": "Heure",
+  "wt_kmh": "km/h"
  },
  "pt": {
   "k_dunkel": "Escuridão",
@@ -1472,7 +1508,16 @@
    "LEO": "Leônidas",
    "GEM": "Gemínidas",
    "URS": "Úrsidas"
-  }
+  },
+  "j_voellig": "Totalmente coberto {a}–{b}.",
+  "wt_wolken": "Nuvens",
+  "wt_temp": "Temperatura",
+  "wt_tau": "Ponto de orvalho",
+  "wt_wind": "Vento",
+  "wt_regen": "Precipitação",
+  "wt_tauW": "Possível orvalho ou geada",
+  "wt_std": "Hora",
+  "wt_kmh": "km/h"
  },
  "ru": {
   "k_dunkel": "Темнота",
@@ -1767,7 +1812,16 @@
    "LEO": "Леониды",
    "GEM": "Геминиды",
    "URS": "Урсиды"
-  }
+  },
+  "j_voellig": "Полная фаза {a}–{b}.",
+  "wt_wolken": "Облачность",
+  "wt_temp": "Температура",
+  "wt_tau": "Точка росы",
+  "wt_wind": "Ветер",
+  "wt_regen": "Осадки",
+  "wt_tauW": "Возможна роса или иней",
+  "wt_std": "Час",
+  "wt_kmh": "км/ч"
  },
  "zh": {
   "k_dunkel": "黑夜",
@@ -2014,7 +2068,7 @@
   "heuteNacht": "今夜",
   "jahrT": "{j}年天象：{ort}",
   "jahrK": "全年天象",
-  "jahrI": "日食、月食、流星雨、行星与近距离相会，均按{ort}计算，时间均为当地时间。",
+  "jahrI": "日食、月食、流星雨、行星和天体相合，均按{ort}计算，时间均为当地时间。",
   "jahrW": "年份",
   "j_total": "日全食",
   "j_annular": "日环食",
@@ -2062,7 +2116,16 @@
    "LEO": "狮子座流星雨",
    "GEM": "双子座流星雨",
    "URS": "小熊座流星雨"
-  }
+  },
+  "j_voellig": "全食阶段 {a}–{b}。",
+  "wt_wolken": "云量",
+  "wt_temp": "气温",
+  "wt_tau": "露点",
+  "wt_wind": "风速",
+  "wt_regen": "降水",
+  "wt_tauW": "可能结露或结霜",
+  "wt_std": "时刻",
+  "wt_kmh": "km/h"
  },
  "ja": {
   "k_dunkel": "暗い時間",
@@ -2357,7 +2420,16 @@
    "LEO": "しし座流星群",
    "GEM": "ふたご座流星群",
    "URS": "こぐま座流星群"
-  }
+  },
+  "j_voellig": "皆既は{a}～{b}。",
+  "wt_wolken": "雲量",
+  "wt_temp": "気温",
+  "wt_tau": "露点",
+  "wt_wind": "風速",
+  "wt_regen": "降水量",
+  "wt_tauW": "露や霜の可能性",
+  "wt_std": "時刻",
+  "wt_kmh": "km/h"
  },
  "hi": {
   "k_dunkel": "अंधेरा",
@@ -2604,7 +2676,7 @@
   "heuteNacht": "आज रात",
   "jahrT": "आकाश का साल {j}: {ort}",
   "jahrK": "आकाश का साल",
-  "jahrI": "ग्रहण, उल्का वर्षा, ग्रह और निकट मुलाकातें, {ort} के लिए गणना की गई। सभी समय स्थानीय हैं।",
+  "jahrI": "ग्रहण, उल्का वर्षा, ग्रह और युतियाँ, {ort} के लिए गणना की गई। सभी समय स्थानीय हैं।",
   "jahrW": "वर्ष",
   "j_total": "पूर्ण सूर्य ग्रहण",
   "j_annular": "वलयाकार सूर्य ग्रहण",
@@ -2652,7 +2724,16 @@
    "LEO": "लियोनिड्स",
    "GEM": "जेमिनिड्स",
    "URS": "उर्सिड्स"
-  }
+  },
+  "j_voellig": "पूर्ण ग्रहण {a}–{b}।",
+  "wt_wolken": "बादल",
+  "wt_temp": "तापमान",
+  "wt_tau": "ओसांक",
+  "wt_wind": "हवा",
+  "wt_regen": "वर्षा",
+  "wt_tauW": "ओस या पाला संभव",
+  "wt_std": "घंटा",
+  "wt_kmh": "किमी/घं"
  },
  "ar": {
   "k_dunkel": "الظلام",
@@ -2947,6 +3028,15 @@
    "LEO": "الأسديات",
    "GEM": "التوأميات",
    "URS": "الدبيات"
-  }
+  },
+  "j_voellig": "المرحلة الكلية {a}–{b}.",
+  "wt_wolken": "الغيوم",
+  "wt_temp": "الحرارة",
+  "wt_tau": "نقطة الندى",
+  "wt_wind": "الرياح",
+  "wt_regen": "الهطول",
+  "wt_tauW": "احتمال ندى أو صقيع",
+  "wt_std": "الساعة",
+  "wt_kmh": "كم/س"
  }
 }

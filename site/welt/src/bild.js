@@ -9,7 +9,7 @@ const FS = `precision highp float;varying vec2 t;varying float z;varying vec3 e;
 void main(){if(z<0.)discard;vec3 c=texture2D(b,t).rgb;c=pow(c,vec3(.8))*1.12;
 if(n>0.){float s=dot(normalize(e),o);float f=smoothstep(-.31,.02,s);
 vec2 u=vec2((k.x+(k.z-k.x)*t.x)/6.2831853+.5,.5-(k.y+(k.w-k.y)*t.y)/3.1415927);if(h>.5)u=t;
-vec3 q=texture2D(l,u).rgb;vec3 w=c*vec3(.2,.24,.38)+max(q-vec3(.1,.1,.13),0.)*vec3(1.5,1.25,.85)*n;c=mix(w,c,max(f,1.-n));}
+vec3 q=texture2D(l,u).rgb;vec3 w=c*vec3(.2,.24,.38)+pow(max(q-vec3(.12,.12,.15),0.),vec3(.62))*vec3(1.35,1.1,.7)*n;c=mix(w,c,max(f,1.-n));}
 c*=.72+.28*smoothstep(0.,.35,z);gl_FragColor=vec4(c,1.);}`;
 
 export class Bild {

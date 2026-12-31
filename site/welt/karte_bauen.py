@@ -71,8 +71,8 @@ def lichter():
     def eine(x):
         (r, c), p = x
         a = np.asarray(Image.open(p).convert("RGB")).astype(int)
-        hell = a.max(axis=2) > 62                                            # Mondlicht auf Eis und Wueste bleibt darunter
-        a = np.maximum(np.where(hell[..., None] | (a[..., 0] > a[..., 2] + 6)[..., None], a, 0), grund).astype("uint8")
+        hell = (a[..., 0] >= a[..., 2]) & (a[..., 0] > 44) | (a.min(axis=2) > 190)   # Stadtlicht ist gelb bis weiss, Mondlicht auf Sand und Eis blaeulich
+        a = np.maximum(np.where(hell[..., None], a, 0), grund).astype("uint8")
         return (r, c), Image.fromarray(a), int(hell.sum())
     stufen = {z: set() for z in (3, 4, 5, 6)}
 
@@ -84,6 +84,7 @@ def lichter():
             if n < 12:
                 continue
             ab(b, 6, r, c); voll.paste(b.resize((256, 256), Image.BOX), (c * 256, r * 256))
+    voll.resize((4096, 2048), Image.BOX).save(ZIEL / "nacht.webp", quality=72, method=6)      # Weltbild ohne Mondschein
     for z in (5, 4, 3):
         n = {5: (40, 20), 4: (20, 10), 3: (10, 5)}[z]
         b = voll if z == 5 else voll.resize((n[0] * S, n[1] * S), Image.BOX)

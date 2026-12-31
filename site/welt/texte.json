@@ -456,7 +456,7 @@
    "Your browser computes the satellite passes from current orbital data. A pass is listed when the satellite is in sunlight, the observer is in the dark and the path climbs to at least 10°.",
    "A night here runs from noon to noon. This also works at high latitudes, in the southern hemisphere and wherever the clock is far from solar time."
   ],
-  "datenschutz": "Privacy: the chosen place and all calculations stay in your browser. Only the weather request goes to Open-Meteo, when you press the button. “My location” is rounded to 0.01° and stays only in your browser until you close the tab. Searching for smaller places sends the search text to Open-Meteo, only when you ask for it. GoatCounter counts page views without cookies. The chosen place and language stay in your browser until you close the tab, so the whole site can use them; “Remember this place for 30 days” keeps the place longer. The aurora oval is loaded directly from NOAA only when you switch it on.",
+  "datenschutz": "Privacy: the chosen place and all calculations stay in your browser. Only the weather request goes to Open-Meteo, when you press the button. “My location” is rounded to 0.01° and stays only in your browser until you close the tab. Searching for smaller places sends the search text to Open-Meteo, only when you ask for it. GoatCounter counts page views without cookies. The chosen place and language stay in your browser until you close the tab, so the whole site can use them; “Remember place for 30 days” keeps the place longer. The aurora oval is loaded directly from NOAA only when you switch it on.",
   "quellen": "Data: NAIF SPICE DE442, CelesTrak, Open-Meteo (CC BY 4.0), GeoNames (CC BY 4.0), NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC, Hipparcos. No warranty.",
   "richtungen": [
    "north",
@@ -760,7 +760,7 @@
    "Tu navegador calcula los pasos de los satélites con datos orbitales actuales. Se muestran los pasos en los que el satélite recibe luz del Sol, el observador está a oscuras y la trayectoria alcanza al menos 10° de altura.",
    "Aquí una noche va de mediodía a mediodía. Así funciona también en latitudes altas, en el hemisferio sur y donde el reloj se aparta mucho de la hora solar."
   ],
-  "datenschutz": "Privacidad: el lugar elegido y los cálculos se quedan en tu navegador. Solo la consulta del tiempo se envía a Open-Meteo, cuando pulsas el botón. «Mi ubicación» se redondea a 0,01° y queda solo en tu navegador hasta cerrar la pestaña. La búsqueda de lugares más pequeños envía el texto a Open-Meteo solo cuando la pides. GoatCounter cuenta las visitas sin cookies. El lugar y el idioma elegidos se guardan en el navegador hasta cerrar la pestaña, para que todo el sitio los use. El óvalo auroral se carga directamente de NOAA solo cuando lo activas.",
+  "datenschutz": "Privacidad: el lugar elegido y los cálculos se quedan en tu navegador. Solo la consulta del tiempo se envía a Open-Meteo, cuando pulsas el botón. «Mi ubicación» se redondea a 0,01° y queda solo en tu navegador hasta cerrar la pestaña. La búsqueda de lugares más pequeños envía el texto a Open-Meteo solo cuando la pides. GoatCounter cuenta las visitas sin cookies. El lugar y el idioma elegidos se guardan en el navegador hasta cerrar la pestaña, para que todo el sitio los use; «Recordar el lugar 30 días» conserva el lugar más tiempo. El óvalo auroral se carga directamente de NOAA solo cuando lo activas.",
   "quellen": "Datos: NAIF SPICE DE442, CelesTrak, Open-Meteo (CC BY 4.0), GeoNames (CC BY 4.0), NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC, Hipparcos. Sin garantía.",
   "richtungen": [
    "norte",
@@ -1064,7 +1064,7 @@
    "Votre navigateur calcule les passages des satellites à partir de données orbitales récentes. Un passage est affiché si le satellite est éclairé par le Soleil, l’observateur dans l’obscurité et la trajectoire à au moins 10° de hauteur.",
    "Une nuit va ici de midi à midi. Ce découpage convient aussi aux hautes latitudes, dans l’hémisphère sud et là où l’horloge s’écarte beaucoup de l’heure solaire."
   ],
-  "datenschutz": "Confidentialité : le lieu choisi et les calculs restent dans votre navigateur. Seule la requête météo part vers Open-Meteo, quand vous appuyez sur le bouton. « Ma position » est arrondie à 0,01° et reste uniquement dans votre navigateur jusqu’à la fermeture de l’onglet. La recherche de lieux plus petits envoie le texte à Open-Meteo, uniquement à votre demande. GoatCounter compte les visites sans cookies. Le lieu et la langue choisis restent dans le navigateur jusqu’à la fermeture de l’onglet, pour que tout le site les utilise. L’ovale auroral n’est chargé directement depuis NOAA que si vous l’activez.",
+  "datenschutz": "Confidentialité : le lieu choisi et les calculs restent dans votre navigateur. Seule la requête météo part vers Open-Meteo, quand vous appuyez sur le bouton. « Ma position » est arrondie à 0,01° et reste uniquement dans votre navigateur jusqu’à la fermeture de l’onglet. La recherche de lieux plus petits envoie le texte à Open-Meteo, uniquement à votre demande. GoatCounter compte les visites sans cookies. Le lieu et la langue choisis restent dans le navigateur jusqu’à la fermeture de l’onglet, pour que tout le site les utilise ; « Mémoriser le lieu 30 jours » conserve le lieu plus longtemps. L’ovale auroral n’est chargé directement depuis NOAA que si vous l’activez.",
   "quellen": "Données : NAIF SPICE DE442, CelesTrak, Open-Meteo (CC BY 4.0), GeoNames (CC BY 4.0), NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC, Hipparcos. Sans garantie.",
   "richtungen": [
    "nord",
@@ -1187,7 +1187,7 @@
   "j_vorbei": "Déjà passé",
   "j_nacht": "Nuit du {a} au {b}",
   "j_auge": "à l’œil nu",
-  "j_naechst": "Prochainement à {ort}",
+  "j_naechst": "Prochainement : {ort}",
   "kontext": "{ort} · {n} · heure locale {v}",
   "zoneHier": "Fuseau horaire du lieu choisi : {z}, actuellement {v}.",
   "mehrOrte": "Chercher des lieux plus petits (requête à Open-Meteo)",
@@ -1368,7 +1368,7 @@
    "O seu navegador calcula as passagens dos satélites a partir de dados orbitais atuais. Uma passagem aparece na lista quando o satélite está iluminado pelo Sol, o observador está no escuro e a trajetória chega a pelo menos 10° de altura.",
    "Aqui, uma noite vai de meio-dia a meio-dia. Assim, ela também funciona em latitudes altas, no hemisfério sul e onde o relógio está muito distante da hora solar."
   ],
-  "datenschutz": "Privacidade: o lugar escolhido e todos os cálculos ficam no seu navegador. Só a consulta do tempo vai para o Open-Meteo, quando você aperta o botão. “Minha localização” é arredondada para 0,01° e fica só no seu navegador até você fechar a aba. A busca por lugares menores envia o texto ao Open-Meteo, só quando você pede. O GoatCounter conta as visualizações de página sem cookies. O lugar e o idioma escolhidos ficam no navegador até você fechar a aba, para que todo o site os use. O oval auroral só é carregado diretamente da NOAA quando você o ativa.",
+  "datenschutz": "Privacidade: o lugar escolhido e todos os cálculos ficam no seu navegador. Só a consulta do tempo vai para o Open-Meteo, quando você aperta o botão. “Minha localização” é arredondada para 0,01° e fica só no seu navegador até você fechar a aba. A busca por lugares menores envia o texto ao Open-Meteo, só quando você pede. O GoatCounter conta as visualizações de página sem cookies. O lugar e o idioma escolhidos ficam no navegador até você fechar a aba, para que todo o site os use; “Lembrar o lugar por 30 dias” mantém o lugar por mais tempo. O oval auroral só é carregado diretamente da NOAA quando você o ativa.",
   "quellen": "Dados: NAIF SPICE DE442, CelesTrak, Open-Meteo (CC BY 4.0), GeoNames (CC BY 4.0), NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC, Hipparcos. Informações sem garantia.",
   "richtungen": [
    "norte",
@@ -1672,7 +1672,7 @@
    "Пролёты спутников рассчитывает ваш браузер по актуальным орбитальным данным. Показаны те пролёты, при которых спутник освещён Солнцем, наблюдатель находится в темноте, а спутник поднимается не менее чем на 10° над горизонтом.",
    "Ночь здесь длится от полудня до полудня. Поэтому расчёт верен и в высоких широтах, и в Южном полушарии, и там, где время на часах сильно отличается от солнечного."
   ],
-  "datenschutz": "Конфиденциальность: выбранное место и все расчёты остаются в браузере. Только запрос погоды отправляется в Open-Meteo, и лишь после нажатия кнопки. «Моё местоположение» округляется до 0,01° и хранится только в браузере до закрытия вкладки. Поиск небольших мест отправляет текст запроса в Open-Meteo только по вашей команде. Просмотры страниц считает GoatCounter без файлов cookie. Выбранные место и язык хранятся в браузере до закрытия вкладки, чтобы ими пользовался весь сайт. Овал полярных сияний загружается напрямую с NOAA только после включения слоя.",
+  "datenschutz": "Конфиденциальность: выбранное место и все расчёты остаются в браузере. Только запрос погоды отправляется в Open-Meteo, и лишь после нажатия кнопки. «Моё местоположение» округляется до 0,01° и хранится только в браузере до закрытия вкладки. Поиск небольших мест отправляет текст запроса в Open-Meteo только по вашей команде. Просмотры страниц считает GoatCounter без файлов cookie. Выбранные место и язык хранятся в браузере до закрытия вкладки, чтобы ими пользовался весь сайт; «Запомнить место на 30 дней» сохраняет место дольше. Овал полярных сияний загружается напрямую с NOAA только после включения слоя.",
   "quellen": "Данные: NAIF SPICE DE442, CelesTrak, Open-Meteo (CC BY 4.0), GeoNames (CC BY 4.0), NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC, Hipparcos. Все сведения приводятся без гарантии.",
   "richtungen": [
    "севере",
@@ -1764,7 +1764,7 @@
   "heuteNacht": "Сегодня ночью",
   "jahrT": "Астрономический год {j}: {ort}",
   "jahrK": "Астрономический год",
-  "jahrI": "Затмения, метеорные потоки, планеты и сближения, рассчитанные для места: {ort}. Всё время местное.",
+  "jahrI": "Затмения, метеорные потоки, планеты и сближения, рассчитанные для места: {ort}. Время везде местное.",
   "jahrW": "Год",
   "j_total": "Полное солнечное затмение",
   "j_annular": "Кольцеобразное солнечное затмение",
@@ -1780,7 +1780,7 @@
   "j_metT": "Лучше всего около {z}; радиант на высоте {h}°, Луна освещена на {p} %{m}.",
   "j_metM": ", не мешает (под горизонтом)",
   "j_opp": "Противостояние: {p}",
-  "j_oppT": "Видна всю ночь, ярче всего в году. Наибольшая высота {h}° на {r}.",
+  "j_oppT": "Планета видна всю ночь и ярче всего в году. Наибольшая высота {h}° на {r}.",
   "j_abend": "{p}: хорошая вечерняя видимость",
   "j_morgen": "{p}: хорошая утренняя видимость",
   "j_eloT": "{z}: высота {h}° на {r}. Наибольшее удаление от Солнца ({g}°).",
@@ -1976,7 +1976,7 @@
    "卫星过境由你的浏览器根据最新轨道数据计算。只列出同时满足以下条件的过境：卫星被太阳照亮，观测者处于黑暗中，且卫星最高达到至少 10° 的地平高度。",
    "这里的一夜是指从正午到次日正午。这样在高纬度地区、南半球以及钟表时间与太阳时相差很大的地方同样适用。"
   ],
-  "datenschutz": "隐私：所选地点和计算过程都只留在浏览器中。只有在你点击按钮时，才会向 Open-Meteo 请求天气数据。“我的位置”会四舍五入到 0.01°，只保留在浏览器中，直到关闭标签页。只有在你点击搜索更小的地点时，搜索文字才会发送给 Open-Meteo。GoatCounter 统计页面访问量，不使用 Cookie。所选地点和语言会保存在浏览器中，直到关闭标签页，以便整个网站使用。只有在你开启该图层时，才会直接从 NOAA 加载极光椭圆。",
+  "datenschutz": "隐私：所选地点和计算过程都只留在浏览器中。只有在你点击按钮时，才会向 Open-Meteo 请求天气数据。“我的位置”会四舍五入到 0.01°，只保留在浏览器中，直到关闭标签页。只有在你点击搜索更小的地点时，搜索文字才会发送给 Open-Meteo。GoatCounter 统计页面访问量，不使用 Cookie。所选地点和语言会保存在浏览器中，直到关闭标签页，以便整个网站使用；选择“记住此地点 30 天”后，地点会保存更久。只有在你开启该图层时，才会直接从 NOAA 加载极光椭圆。",
   "quellen": "数据：NAIF SPICE DE442、CelesTrak、Open-Meteo（CC BY 4.0）、GeoNames（CC BY 4.0）、NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC、Hipparcos。所有信息不作任何保证。",
   "richtungen": [
    "正北",
@@ -2280,7 +2280,7 @@
    "人工衛星の通過は、最新の軌道データを使ってブラウザーが計算します。衛星に太陽光が当たり、観測者が暗い場所にいて、最大高度が10°以上になる通過を表示します。",
    "ここでの一夜は、正午から翌日の正午までです。これにより、高緯度地域や南半球、時計の時刻が太陽時と大きくずれている場所でも正しく扱えます。"
   ],
-  "datenschutz": "プライバシー：選んだ場所と計算内容はブラウザー内にとどまります。ボタンを押したときの天気の取得だけが、Open-Meteoに送信されます。「現在地」は0.01°単位に丸められ、タブを閉じるまでブラウザー内にのみ残ります。小さな場所の検索では、操作したときだけ検索語がOpen-Meteoに送信されます。ページの閲覧数は、GoatCounterがCookieを使わずに集計します。選んだ場所と言語は、サイト全体で使えるように、タブを閉じるまでブラウザに保存されます。オーロラの範囲は、レイヤーをオンにしたときだけNOAAから直接読み込みます。",
+  "datenschutz": "プライバシー：選んだ場所と計算内容はブラウザー内にとどまります。ボタンを押したときの天気の取得だけが、Open-Meteoに送信されます。「現在地」は0.01°単位に丸められ、タブを閉じるまでブラウザー内にのみ残ります。小さな場所の検索では、操作したときだけ検索語がOpen-Meteoに送信されます。ページの閲覧数は、GoatCounterがCookieを使わずに集計します。選んだ場所と言語は、サイト全体で使えるように、タブを閉じるまでブラウザーに保存されます。「この場所を30日間保存」を選ぶと、場所はより長く保存されます。オーロラの範囲は、レイヤーをオンにしたときだけNOAAから直接読み込みます。",
   "quellen": "データ：NAIF SPICE DE442、CelesTrak、Open-Meteo（CC BY 4.0）、GeoNames（CC BY 4.0）、NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC、Hipparcos。内容の正確性は保証しません。",
   "richtungen": [
    "北",
@@ -2584,7 +2584,7 @@
    "उपग्रहों के गुज़रने का समय आपका ब्राउज़र कक्षा के ताज़ा डेटा से निकालता है। वही उपग्रह दिखाए जाते हैं जो गुज़रते समय धूप में हों, जबकि देखने वाला अंधेरे में हो, और जो कम से कम 10° की ऊँचाई तक पहुँचें।",
    "यहाँ एक रात दोपहर से अगली दोपहर तक गिनी जाती है। इसलिए यह ऊँचे अक्षांशों पर, दक्षिणी गोलार्ध में और उन जगहों पर भी सही रहती है जहाँ घड़ी का समय सौर समय से बहुत अलग है।"
   ],
-  "datenschutz": "निजता: चुनी हुई जगह और सारी गणनाएँ आपके ब्राउज़र में ही रहती हैं। सिर्फ़ मौसम का अनुरोध Open-Meteo को जाता है, वह भी आपके बटन दबाने पर। “मेरी लोकेशन” को 0.01° तक पूर्णांकित किया जाता है और टैब बंद होने तक केवल आपके ब्राउज़र में रहती है। छोटी जगहों की खोज आपके कहने पर ही खोज शब्द Open-Meteo को भेजती है। GoatCounter बिना कुकी के पेज व्यू गिनता है। चुना हुआ स्थान और भाषा टैब बंद होने तक ब्राउज़र में रहते हैं, ताकि पूरी वेबसाइट उनका उपयोग कर सके। ध्रुवीय ज्योति का घेरा परत चालू करने पर ही सीधे NOAA से लोड होता है।",
+  "datenschutz": "निजता: चुनी हुई जगह और सारी गणनाएँ आपके ब्राउज़र में ही रहती हैं। सिर्फ़ मौसम का अनुरोध Open-Meteo को जाता है, वह भी आपके बटन दबाने पर। “मेरी लोकेशन” को 0.01° तक पूर्णांकित किया जाता है और टैब बंद होने तक केवल आपके ब्राउज़र में रहती है। छोटी जगहों की खोज आपके कहने पर ही खोज शब्द Open-Meteo को भेजती है। GoatCounter बिना कुकी के पेज व्यू गिनता है। चुना हुआ स्थान और भाषा टैब बंद होने तक ब्राउज़र में रहते हैं, ताकि पूरी वेबसाइट उनका उपयोग कर सके; “जगह 30 दिन तक याद रखें” चुनने पर जगह ज़्यादा समय तक सहेजी रहती है। ध्रुवीय ज्योति का घेरा परत चालू करने पर ही सीधे NOAA से लोड होता है।",
   "quellen": "डेटा: NAIF SPICE DE442, CelesTrak, Open-Meteo (CC BY 4.0), GeoNames (CC BY 4.0), NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC, Hipparcos। किसी भी जानकारी की गारंटी नहीं है।",
   "richtungen": [
    "उत्तर",
@@ -2888,7 +2888,7 @@
    "يحسب متصفحك مرات عبور الأقمار الصناعية من بيانات مدارية حديثة. يُعرض العبور عندما يكون القمر الصناعي في ضوء الشمس والراصد في الظلام ويبلغ ارتفاع المسار 10° على الأقل.",
    "تمتد الليلة هنا من الظهر إلى الظهر. وبذلك يصح الحساب أيضًا في خطوط العرض العليا وفي نصف الكرة الجنوبي وحيث يختلف توقيت الساعة كثيرًا عن التوقيت الشمسي."
   ],
-  "datenschutz": "الخصوصية: يبقى المكان المختار وكل الحسابات في متصفحك. طلب الطقس وحده يُرسل إلى Open-Meteo عند الضغط على الزر. يُقرَّب «موقعي» إلى 0.01° ويبقى في متصفحك فقط حتى إغلاق علامة التبويب. ولا يُرسل نص البحث عن الأماكن الأصغر إلى Open-Meteo إلا عند طلبك. يحصي GoatCounter مشاهدات الصفحة دون ملفات تعريف الارتباط. يُحفظ المكان واللغة المختاران في المتصفح حتى إغلاق علامة التبويب ليستخدمهما الموقع كله. ولا يُحمَّل نطاق الشفق مباشرة من NOAA إلا عند تشغيل الطبقة.",
+  "datenschutz": "الخصوصية: يبقى المكان المختار وكل الحسابات في متصفحك. طلب الطقس وحده يُرسل إلى Open-Meteo عند الضغط على الزر. يُقرَّب «موقعي» إلى 0.01° ويبقى في متصفحك فقط حتى إغلاق علامة التبويب. ولا يُرسل نص البحث عن الأماكن الأصغر إلى Open-Meteo إلا عند طلبك. يحصي GoatCounter مشاهدات الصفحة دون ملفات تعريف الارتباط. يُحفظ المكان واللغة المختاران في المتصفح حتى إغلاق علامة التبويب ليستخدمهما الموقع كله؛ أما «تذكّر المكان لمدة 30 يومًا» فيحفظ المكان مدة أطول. ولا يُحمَّل نطاق الشفق مباشرة من NOAA إلا عند تشغيل الطبقة.",
   "quellen": "البيانات: NAIF SPICE DE442، CelesTrak، Open-Meteo (CC BY 4.0)، GeoNames (CC BY 4.0)، NASA Blue Marble / Black Marble, Natural Earth, © OpenStreetMap contributors (ODbL), NOAA SWPC، Hipparcos. جميع المعلومات دون ضمان.",
   "richtungen": [
    "الشمال",
@@ -2980,7 +2980,7 @@
   "heuteNacht": "هذه الليلة",
   "jahrT": "سماء عام {j}: {ort}",
   "jahrK": "سماء العام",
-  "jahrI": "الكسوف والخسوف وزخات الشهب والكواكب والاقترانات، محسوبة لـ{ort}. جميع الأوقات محلية.",
+  "jahrI": "الكسوف والخسوف وزخات الشهب والكواكب والاقترانات، محسوبة للمكان: {ort}. جميع الأوقات محلية.",
   "jahrW": "السنة",
   "j_total": "كسوف كلي للشمس",
   "j_annular": "كسوف حلقي للشمس",
@@ -3017,7 +3017,7 @@
   "mehrOrte": "البحث عن أماكن أصغر (طلب إلى Open-Meteo)",
   "wieder": "تم اختياره مجددًا: {ort}",
   "plText2": "{z}، الأفضل عند {t}: {h}° في اتجاه {r}",
-  "swVorh": "توقع لـ{z}",
+  "swVorh": "توقع ليوم {z}",
   "meteore": {
    "QUA": "الرباعيات",
    "LYR": "القيثاريات",

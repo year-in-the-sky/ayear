@@ -11,6 +11,7 @@ import { name as ortsname } from './src/orte.js';
 const J = +process.argv[2], K = process.argv[3] || '../../../seite', H = globalThis.HimmelAnsicht, { MIN, STD, TAG } = astro;
 if (!J) throw new Error('Jahr fehlt');
 export const IDS = ['new-york', 'london', 'tokio', 'sydney', 'kapstadt', 'reykjavik', 'madrid', 'mexiko-stadt', 'santiago-de-chile', 'buenos-aires', 'paris', 'montreal'];
+const NAMEN = JSON.parse(fs.readFileSync('namen.json', 'utf8'));
 const lies = p => JSON.parse(fs.readFileSync(`${K}/${p}`, 'utf8'));
 astro.setzeHimmel(H);
 for (const j of [J - 1, J, J + 1]) if (fs.existsSync(`${K}/himmel/bahnen_${j}.json`)) astro.setzeBahnen(j, lies(`himmel/bahnen_${j}.json`));
@@ -111,7 +112,7 @@ function stadt(id) {
   const nie = [], immer = [], oben = [];
   for (const n of STERNE) { const d = stern.get(n), unten = -90 + Math.abs(o.lat + d), kulm = 90 - Math.abs(o.lat - d);
     if (unten > 1) immer.push(n); else if (kulm < 0) nie.push(n); if (kulm > 83) oben.push(n); }
-  return { id, lat: o.lat, lon: o.lon, hoehe: o.hoehe, tz: o.tz, land: o.land, namen: { en: o.name_en, es: ortsname(o, 'es'), fr: ortsname(o, 'fr') },
+  return { id, lat: o.lat, lon: o.lon, hoehe: o.hoehe, tz: o.tz, land: o.land, namen: { en: o.name_en, es: ortsname(o, 'es', NAMEN.es), fr: ortsname(o, 'fr', NAMEN.fr) },
     utc: [zone(`${J}-01-15`), zone(`${J}-07-15`)], pol: rund(Math.abs(o.lat)), monate, ohneDunkel: ohne.length ? [ohne[0], ohne[ohne.length - 1], ohne.length] : null,
     ohneNautisch: ohneNautisch.length ? [ohneNautisch[0], ohneNautisch[ohneNautisch.length - 1], ohneNautisch.length] : null,
     zenit, sofi, mofi, meteore, sterne: { immer, nie, oben } };

@@ -99,7 +99,8 @@ export class Globus {
       if (s.rang > this.zoom - 1 && s.rang) continue;
       x.font = '12px system-ui, sans-serif';
       const k = [q[0] + 6, q[1] - 8, x.measureText(s.name).width + 4, 15];
-      if (k[0] + k[2] > this.b || belegt.some(o => k[0] < o[0] + o[2] && o[0] < k[0] + k[2] && k[1] < o[1] + o[3] && o[1] < k[1] + k[3])) continue;
+      const m = this.b / 2, rand = a => Math.hypot(a - m, q[1] - m) > m - 6;       // Schrift nicht am runden Rand abschneiden
+      if (rand(k[0]) || rand(k[0] + k[2]) || belegt.some(o => k[0] < o[0] + o[2] && o[0] < k[0] + k[2] && k[1] < o[1] + o[3] && o[1] < k[1] + k[3])) continue;
       belegt.push(k); this.text(s.name, q[0] + 6, q[1] + 4, '#f3f6ff', '12px');
     }
   }

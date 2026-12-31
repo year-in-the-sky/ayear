@@ -3453,7 +3453,7 @@ def sitemap(repo):
         # der Menuepunkt „Weltweit“ (31.12.2026) zaehlt nicht als Aenderung, sonst waeren alle Seiten „neu“
         glatt = re.sub(r'<a href="[^"]*(?:welt|world)/">(?:Weltweit|Worldwide)</a>', "", re.sub(r"\?v=[0-9a-zA-Z_.-]+", "", text))
         h = hashlib.sha1(glatt.encode("utf-8")).hexdigest()[:16]
-        if rel == "welt" or rel.startswith(("en/world", "es/", "fr/")):      # Weltseiten: Sprachfassungen aus dem Seitenkopf
+        if rel == "welt" or rel.startswith(("en/world", "es/", "fr/", "pt/", "ru/", "zh/", "ja/", "hi/", "ar/")):      # Weltseiten: Sprachfassungen aus dem Seitenkopf
             welt[pf] = re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', text)
         alt = stand.get(pf)
         lastmod[pf] = alt[1] if alt and alt[0] == h else heute

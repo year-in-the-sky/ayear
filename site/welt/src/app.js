@@ -1,17 +1,18 @@
-// Weltseite: Globus, Ortswahl und alles, was fuer den gewaehlten Ort gerechnet wird. Texte in ../texte.json.
-import TEXTE from '../texte.json';
+// Weltseite: Globus, Ortswahl und alles, was fuer den gewaehlten Ort gerechnet wird. Texte und Ortsnamen der Sprache stehen in window.WELT (make_welt.py).
 import * as astro from './astro.js';
 import * as sat from './satelliten.js';
 import * as wetter from './wetter.js';
 import { Globus } from './globus.js';
-import { GROSS, name as ortsname } from './orte.js';
+import { GROSS, name } from './orte.js';
 
-const CFG = window.WELT, L = CFG.sprache, T = TEXTE[L], W = CFG.wurzel, EN = L === 'de' ? '' : 'en/';
+const CFG = window.WELT, L = CFG.sprache, T = CFG.texte, W = CFG.wurzel, EN = L === 'de' ? '' : 'en/';
 const { MIN, STD, TAG } = astro, NB = '\u00a0', $ = s => document.querySelector(s);
+const ortsname = o => name(o, L, CFG.namen);
+const LISTE = { ar: '، ', zh: '、', ja: '、' }[L] || ', ', KOMMA = L === 'zh' ? '，' : LISTE, PUNKT = { zh: '。', ja: '。', hi: '। ' }[L] || '. ';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const setze = (s, w) => s.replace(/\{(\w+)\}/g, (_, k) => w[k]);
 const hol = u => fetch(W + u).then(r => r.ok ? r.json() : Promise.reject(new Error(u + ' ' + r.status)));
-const zahl = (x, n = 0) => new Intl.NumberFormat(T.locale, { minimumFractionDigits: n, maximumFractionDigits: n }).format(Math.abs(x) < .5 / 10 ** n ? 0 : x).replace('-', '−');
+const zahl = (x, n = 0) => new Intl.NumberFormat(T.locale, { minimumFractionDigits: n, maximumFractionDigits: n }).format(Math.abs(x) < .5 / 10 ** n ? 0 : x).replace(/^[\u200e\u200f\u061c]?-/, L === 'ar' ? '\u200e−' : '−');
 const GEMERKT = 'yits-welt-ort', HEL_SAT = 2.5;
 
 const S = { ort: null, datum: null, nacht: null, orte: [], bahn: null, sats: null, lauf: 0, wahl: 0, bereit: false, wetterOk: false, alleSat: false, karte: null };
@@ -27,15 +28,15 @@ function f(art, ms) {
 }
 const uhr = ms => f('uhr', ms);
 const spanne = ([a, b]) => `${uhr(a)}–${uhr(b)}`;
-const spannen = iv => iv.map(spanne).join(', ');
+const spannen = iv => iv.map(spanne).join(LISTE);
 const dauer = ms => { const m = Math.round(ms / MIN); return setze(T.std, { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }).replace(/ /g, NB); };
 const richtung = az => T.kurz[Math.round(az / 22.5) % 16], richtungLang = az => T.richtungen[Math.round(az / 22.5) % 16];
-const koord = o => `${zahl(Math.abs(o.lat), 2)}°${NB}${T.hs[o.lat < 0 ? 1 : 0]}, ${zahl(Math.abs(o.lon), 2)}°${NB}${T.hs[o.lon < 0 ? 3 : 2]}`;
+const koord = o => `${zahl(Math.abs(o.lat), 2)}°${NB}${T.hs[o.lat < 0 ? 1 : 0]}${KOMMA}${zahl(Math.abs(o.lon), 2)}°${NB}${T.hs[o.lon < 0 ? 3 : 2]}`;
 const abstand = (a, b) => { const r = Math.PI / 180, c = Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((a.lon - b.lon) * r); return Math.acos(Math.max(-1, Math.min(1, c))) * 6371; };
 function naechste(p) { let best = null; for (const o of S.orte) { const km = abstand(p, o); if (!best || km < best.km) best = { o, km }; } return best; }
 
 // ---------------------------------------------------------------- Ort
-const stadt = o => ({ id: o.id, name: ortsname(o, L), lat: o.lat, lon: o.lon, h: o.hoehe || 0, tz: o.tz });
+const stadt = o => ({ id: o.id, name: ortsname(o), lat: o.lat, lon: o.lon, h: o.hoehe || 0, tz: o.tz });
 const zoneGueltig = z => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (e) { return false; } };
 const kanon = z => new Intl.DateTimeFormat('en', { timeZone: z }).resolvedOptions().timeZone;
 async function punkt(lat, lon, tz, name, h) {
@@ -86,7 +87,7 @@ function ortZeigen() {
   if (!zonen.includes('UTC')) zonen.push('UTC');
   if (!zonen.includes(o.tz)) zonen.push(o.tz);
   $('#w-ort').innerHTML = `<h2>${esc(o.name || T.punkt)}</h2>
-    <p class="w-koord">${koord(o)}${n ? `<br>${esc(setze(T.naehe, { km: zahl(n.km), ort: ortsname(n.o, L) }))}` : ''}</p>
+    <p class="w-koord">${koord(o)}${n ? `<br>${esc(setze(T.naehe, { km: zahl(n.km), ort: ortsname(n.o) }))}` : ''}</p>
     <p class="w-uhr"><span>${T.ortszeit}</span> <b id="w-uhr"></b></p>
     ${S.vermutet ? `<p class="w-vermutet">${T.vermutet}</p>` : ''}
     ${o.id ? '' : `<label class="w-zone">${T.zone}<select id="w-zone">${zonen.map(z => `<option${z === o.tz ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label>${o.zonenArt ? `<p class="leise">${{ see: T.zoneSee, pol: T.zonePol, fehler: T.zoneFehler }[o.zonenArt] || T.zoneVorschlag}</p>` : ''}`}
@@ -103,10 +104,10 @@ function ortZeigen() {
     } catch (e) { /* Speicher gesperrt */ }
   };
 }
-function uhrStellen() { const u = $('#w-uhr'); if (u) u.textContent = `${uhr(Date.now())}, ${f('tag', Date.now())}`; }
+function uhrStellen() { const u = $('#w-uhr'); if (u) u.textContent = `${uhr(Date.now())}${KOMMA}${f('tag', Date.now())}`; }
 
 // ---------------------------------------------------------------- Suche
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 function sucheEinrichten() {
   const e = $('#w-suche'), l = $('#w-treffer'); let tr = [], akt = -1;
   const land = (() => { try { const d = new Intl.DisplayNames([T.locale], { type: 'region' }); return c => c ? d.of(c) : ''; } catch (x) { return c => c || ''; } })();
@@ -118,9 +119,9 @@ function sucheEinrichten() {
     akt = -1; e.removeAttribute('aria-activedescendant');
     if (k) { const lat = +k[1].replace(',', '.'), lon = +k[2].replace(',', '.'); tr = Math.abs(lat) <= 90 && Math.abs(lon) <= 360 ? [{ lat, lon }] : []; }
     else if (!q) return zu();
-    else tr = S.orte.map(o => { const n = [ortsname(o, L), o.name_en, o.name_de].map(norm), p = Math.min(...n.map(x => x.startsWith(q) ? 0 : (' ' + x).includes(' ' + q) ? 1 : 9)); return { o, p: p < 9 ? p : norm(land(o.land)).startsWith(q) ? 2 : 9 }; })
-      .filter(x => x.p < 9).sort((a, b) => a.p - b.p || (GROSS.includes(b.o.id) - GROSS.includes(a.o.id)) || ortsname(a.o, L).localeCompare(ortsname(b.o, L))).slice(0, 8);
-    l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false">${t.o ? `<b>${esc(ortsname(t.o, L))}</b> <span>${esc(land(t.o.land))}</span>` : esc(koord(t))}</li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`;
+    else tr = S.orte.map(o => { const n = [ortsname(o), o.name_en, o.name_de].map(norm), p = Math.min(...n.map(x => x.startsWith(q) ? 0 : (' ' + x).includes(' ' + q) ? 1 : 9)); return { o, p: p < 9 ? p : norm(land(o.land)).startsWith(q) ? 2 : 9 }; })
+      .filter(x => x.p < 9).sort((a, b) => a.p - b.p || (GROSS.includes(b.o.id) - GROSS.includes(a.o.id)) || ortsname(a.o).localeCompare(ortsname(b.o))).slice(0, 8);
+    l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false">${t.o ? `<b>${esc(ortsname(t.o))}</b> <span>${esc(land(t.o.land))}</span>` : esc(koord(t))}</li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`;
     l.hidden = false; e.setAttribute('aria-expanded', 'true');
   });
   e.addEventListener('keydown', x => {
@@ -172,23 +173,23 @@ function nachtZeigen() {
   const u = n.unterHorizont, dk = n.astronomisch, om = astro.dauer(astro.ohne(dk, n.mond)), sonne = [];
   // nur echte Durchgaenge durch den Horizont, nicht die Raender des Fensters (Ortsmittag)
   const wege = u.flatMap(([a, b]) => [a > n.a && setze(T.untergang, { z: uhr(a) }), b < n.b && setze(T.aufgang, { z: uhr(b) })]).filter(Boolean);
-  if (wege.length) sonne.push(wege.join(', '));
-  if (dk.length) sonne.push(setze(T.dunkel, { z: spannen(dk), d: dauer(astro.dauer(dk)) }) + (n.mond.length && om < astro.dauer(dk) - 5 * MIN ? ', ' + setze(T.davonOhneMond, { d: dauer(om) }) : ''));
+  if (wege.length) sonne.push(wege.join(LISTE));
+  if (dk.length) sonne.push(setze(T.dunkel, { z: spannen(dk), d: dauer(astro.dauer(dk)) }) + (n.mond.length && om < astro.dauer(dk) - 5 * MIN ? KOMMA + setze(T.davonOhneMond, { d: dauer(om) }) : ''));
   const satz = T['a_' + n.art] ? setze(T['a_' + n.art], { h: zahl(Math.max(0, -n.min)) }) : '';
   const imBild = n.mond.filter(([a, b]) => b > n.von && a < n.bis);
-  const mondT = setze(T.mondText, { p: zahl(n.licht.licht * 100), r: n.licht.zunehmend ? T.zunehmend : T.abnehmend }) + ', ' + (!imBild.length ? T.mondNie : astro.dauer(n.mond) > n.b - n.a - MIN ? T.mondGanz : setze(T.mondDa, { z: spannen(imBild) }));
+  const mondT = setze(T.mondText, { p: zahl(n.licht.licht * 100), r: n.licht.zunehmend ? T.zunehmend : T.abnehmend }) + KOMMA + (!imBild.length ? T.mondNie : astro.dauer(n.mond) > n.b - n.a - MIN ? T.mondGanz : setze(T.mondDa, { z: spannen(imBild) }));
   const zeile = (name, text, bild, k = '') => `<li class="${k}"><b>${name}</b><span>${text}</span>${bild}</li>`;
   const pl = astro.planeten(n), da = pl.filter(p => p.sichtbar), weg = pl.filter(p => !p.sichtbar && !p.schwach);
-  const plz = da.map(p => zeile(T[p.name], `${setze(T.plText, { z: spannen(p.fenster), t: uhr(p.best.t), h: zahl(p.best.alt), r: richtungLang(p.best.az) })}${p.mag != null ? ` <small>${zahl(p.mag, 1)}${NB}${T.mag}${p.schwach ? ', ' + (p.name === 'URANUS' ? T.fernglas : T.teleskop) : ''}</small>` : ''}`,
+  const plz = da.map(p => zeile(T[p.name], `${setze(T.plText, { z: spannen(p.fenster), t: uhr(p.best.t), h: zahl(p.best.alt), r: richtungLang(p.best.az) })}${p.mag != null ? ` <small>${zahl(p.mag, 1)}${NB}${T.mag}${p.schwach ? KOMMA + (p.name === 'URANUS' ? T.fernglas : T.teleskop) : ''}</small>` : ''}`,
     leiste(n, grund + st(p.fenster, 'p') + `<u style="left:${pz(p.best.t)}%"></u>` + jz), p.schwach ? 'schwach' : ''));
   const tag2 = Date.parse(verschiebe(S.datum, 1)) + TAG / 2, ft = new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' }), fj = new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
   $('#w-nachtkopf').textContent = setze(T.nachtVom, { a: ft.format(Date.parse(S.datum) + TAG / 2), b: fj.format(tag2) });
   $('#w-datum').value = S.datum;
   $('#w-nacht').innerHTML = `${satz ? `<p class="hinweis">${satz}</p>` : ''}
     <ul class="w-zeilen"><li class="achse"><b></b><span></span><div class="w-achse" aria-hidden="true">${achse}</div></li>
-    ${zeile(T.sonne, sonne.join('. ') || '–', leiste(n, grund + jz))}${zeile(T.mond, mondT, leiste(n, grund + st(n.mond, 'm') + jz))}</ul>
+    ${zeile(T.sonne, sonne.join(PUNKT) || '–', leiste(n, grund + jz))}${zeile(T.mond, mondT, leiste(n, grund + st(n.mond, 'm') + jz))}</ul>
     <h3>${T.planeten}</h3>${n.art === 'polartag' || n.art === 'hell' ? '' : da.some(p => !p.schwach) ? '' : `<p>${T.keinePlaneten}</p>`}
-    <ul class="w-zeilen">${plz.join('')}</ul>${weg.length ? `<p class="leise">${weg.map(p => T[p.name]).join(', ')}: ${T.plNicht}.</p>` : ''}
+    <ul class="w-zeilen">${plz.join('')}</ul>${weg.length ? `<p class="leise">${weg.map(p => T[p.name]).join(LISTE)}: ${T.plNicht}${PUNKT.trim()}</p>` : ''}
     <p class="w-legende" aria-hidden="true"><span><i class="t"></i>${T.l_tag}</span><span><i class="d2"></i>${T.l_daemmerung}</span><span><i class="d4"></i>${T.l_dunkel}</span><span><i class="mo"></i>${T.l_mond}</span><span><i class="pl"></i>${T.l_planet}</span><span><i class="b"></i>${T.l_best}</span>${jz ? `<span><i class="j"></i>${T.l_jetzt}</span>` : ''}</p>`;
 }
 
@@ -197,8 +198,8 @@ function kurz(hell) {
   const n = S.nacht, dk = n.astronomisch, pl = astro.planeten(n).filter(p => p.sichtbar && !p.schwach).map(p => T[p.name]), k = $('#w-kurz');
   if (!k) return;
   const z = (a, b, c) => `<div><dt>${a}</dt><dd><a href="#${c}">${b}</a></dd></div>`;
-  k.innerHTML = z(T.k_dunkel, dk.length ? `${spannen(dk)}` : T.k_keine, 'nacht') + z(T.k_planeten, pl.join(', ') || T.k_keine, 'nacht')
-    + (hell === undefined ? '' : z(T.k_iss, hell ? `${esc(hell.name)} ${uhr(hell.max.t)}, ${zahl(hell.max.alt)}° ${richtung(hell.max.az)}` : T.k_keine, 'sat'));
+  k.innerHTML = z(T.k_dunkel, dk.length ? `${spannen(dk)}` : T.k_keine, 'nacht') + z(T.k_planeten, pl.join(LISTE) || T.k_keine, 'nacht')
+    + (hell === undefined ? '' : z(T.k_iss, hell ? `${esc(hell.name)} ${uhr(hell.max.t)}${KOMMA}${zahl(hell.max.alt)}° ${richtung(hell.max.az)}` : T.k_keine, 'sat'));
 }
 
 // ---------------------------------------------------------------- Satelliten
@@ -262,9 +263,9 @@ async function wetterZeigen() {
     const fen = n.stunden.filter(s => s.fenster), kopf = `<h3>${f('tag', n.a + 6 * STD)}</h3>`;
     if (!fen.length) return `<div class="w-wn">${kopf}<p>${T.wetterHell}</p></div>`;
     const wolkenlos = n.von && n.art !== 'ganz' && fen.every(s => s.himmel === 'klar');     // nur die Durchsicht schwankt
-    const satz = setze(wolkenlos ? T.w_wolkenlos : T['w_' + n.art], { a: n.von ? std(n.von) : '', b: n.bis ? std(n.bis) : '' }) + (n.zusatz ? ', ' + T['z_' + n.zusatz] : '');
+    const satz = setze(wolkenlos ? T.w_wolkenlos : T['w_' + n.art], { a: n.von ? std(n.von) : '', b: n.bis ? std(n.bis) : '' }) + (n.zusatz ? KOMMA + T['z_' + n.zusatz] : '');
     return `<div class="w-wn">${kopf}<p class="ampel ${n.ampel}"><span class="punkt" aria-hidden="true">${sym[n.ampel]}</span>${T[n.ampel]}</p><p class="satz">${satz}${n.unsicher ? ` <small>(${T.unsicher})</small>` : ''}</p>
-      <div class="w-wolken" role="img" aria-label="${esc(T.wolken + ': ' + fen.map(s => `${uhr(s.t)} ${s.b === null ? '–' : zahl(s.b) + ' %'}`).join(', '))}">${fen.map(s => `<i class="${s.himmel || 'leer'}" title="${uhr(s.t)}: ${s.b === null ? '–' : zahl(s.b) + NB + '%'}"></i>`).join('')}</div>
+      <div class="w-wolken" role="img" aria-label="${esc(T.wolken + ': ' + fen.map(s => `${uhr(s.t)} ${s.b === null ? '–' : zahl(s.b) + ' %'}`).join(LISTE))}">${fen.map(s => `<i class="${s.himmel || 'leer'}" title="${uhr(s.t)}: ${s.b === null ? '–' : zahl(s.b) + NB + '%'}"></i>`).join('')}</div>
       <p class="w-von"><span>${uhr(fen[0].t)}</span><span>${uhr(fen[fen.length - 1].t + STD)}</span></p>
       <p class="leise">${T.seeing} ${noten(n.seeing)} · ${T.transparenz} ${noten(n.transparenz)}</p></div>`;
   };
@@ -283,7 +284,7 @@ function karteStellen() {
   r.value = Math.round(start / (10 * MIN)); zeitText();
   if (sicht) karteZeichnen();
 }
-function zeitText() { const t = $('#w-zeit').value * 10 * MIN; $('#w-zeittext').textContent = `${uhr(t)}, ${f('tag', t)}`; $('#w-zeit').setAttribute('aria-valuetext', $('#w-zeittext').textContent); $('#w-gross').href = fremd('himmel', { t: wand(t), ansicht: 'ganzhimmel' }); return t; }
+function zeitText() { const t = $('#w-zeit').value * 10 * MIN; $('#w-zeittext').textContent = `${uhr(t)}${KOMMA}${f('tag', t)}`; $('#w-zeit').setAttribute('aria-valuetext', $('#w-zeittext').textContent); $('#w-gross').href = fremd('himmel', { t: wand(t), ansicht: 'ganzhimmel' }); return t; }
 async function karteZeichnen() {
   const nr = ++kartenLauf, j = +S.datum.slice(0, 4), zeit = () => $('#w-zeit').value * 10 * MIN;
   try {
@@ -311,7 +312,7 @@ async function start() {
   const [o0, w] = await Promise.all([hol('himmel/orte.json'), hol('himmel/weltorte.json'), jahrLaden(j), datum && jahrLaden(+datum.slice(0, 4)),
     hol('sat/bahnen.json').then(d => { S.bahn = d; }).catch(() => {})]);
   S.orte = H.orteZusammen(o0, w).orte; S.bereit = true;
-  globus.staedte = S.orte.map(o => ({ o, lon: o.lon, lat: o.lat, name: ortsname(o, L), rang: GROSS.includes(o.id) ? 0 : o.gruppe === 'de' ? 5 : o.gruppe === 'stw' ? 4 : 2 }));
+  globus.staedte = S.orte.map(o => ({ o, lon: o.lon, lat: o.lat, name: ortsname(o), rang: GROSS.includes(o.id) ? 0 : o.gruppe === 'de' ? 5 : o.gruppe === 'stw' ? 4 : 2 }));
   sucheEinrichten();
   $('#w-datum').onchange = e => datumSetzen(e.target.value);
   $('#w-vor').onclick = () => datumSetzen(verschiebe(S.datum, 1)); $('#w-zurueck').onclick = () => datumSetzen(verschiebe(S.datum, -1));
@@ -330,7 +331,7 @@ async function start() {
   else if (g) waehle(g.ort, opt);
   else {
     const z = Intl.DateTimeFormat().resolvedOptions().timeZone, k = z && kanon(z), l = S.orte.filter(o => k && kanon(o.tz) === k && o.gruppe !== 'stw');
-    const o = l.find(x => x.id === 'kiel') || l.find(x => GROSS.includes(x.id)) || l[0] || S.orte.find(x => x.id === { de: 'kiel', en: 'london', es: 'madrid', fr: 'paris' }[L]);
+    const o = l.find(x => x.id === 'kiel') || l.find(x => GROSS.includes(x.id)) || l[0] || S.orte.find(x => x.id === { de: 'kiel', en: 'london', es: 'madrid', fr: 'paris', pt: 'sao-paulo', ru: 'moskau', zh: 'peking', ja: 'tokio', hi: 'neu-delhi', ar: 'kairo' }[L]);
     waehle(stadt(o), { ...opt, vermutet: true });
   }
   issStellen(); setInterval(() => { if (!document.hidden) { issStellen(); uhrStellen(); } }, 5000);

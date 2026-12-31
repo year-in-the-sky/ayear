@@ -20,14 +20,21 @@ import make_site as m
 
 WELT = m.HIER / "welt"
 TEXTE = json.loads((WELT / "texte.json").read_text(encoding="utf-8"))
-SPRACHEN = ("de", "en", "es", "fr")
-OG_LOCALE = {"de": "de_DE", "en": "en_GB", "es": "es_ES", "fr": "fr_FR"}
+NAMEN = json.loads((WELT / "namen.json").read_text(encoding="utf-8"))
+SPRACHEN = ("de", "en", "es", "fr", "pt", "ru", "zh", "ja", "hi", "ar")
+RTL = ("ar",)
+OG_LOCALE = {"de": "de_DE", "en": "en_GB", "es": "es_ES", "fr": "fr_FR", "pt": "pt_BR", "ru": "ru_RU",
+             "zh": "zh_CN", "ja": "ja_JP", "hi": "hi_IN", "ar": "ar_AR"}
 WURZEL = "../../"                                  # en/world/, es/mundo/, fr/monde-entier/; welt/ liegt eine Ebene hoeher
 e_ = m.e_
 
 
 def vers(p):
     return hashlib.md5(p.read_bytes()).hexdigest()[:8] if p.exists() else "0"
+
+
+S_NAV = {"de": "Sprachen", "en": "Languages", "es": "Idiomas", "fr": "Langues", "pt": "Idiomas", "ru": "Языки", "zh": "语言",
+         "ja": "言語", "hi": "भाषाएँ", "ar": "اللغات"}
 
 
 def tiefe_von(pfad):
@@ -61,8 +68,11 @@ def nav(lang, pfade, aktiv="welt"):
                   (x["n_sonne"], en + "sonne/", False, "en"), (x["n_ss"], en + "sonnensystem/", False, "en")]
         k = f'<nav class="kopfnav" aria-label="{x["nav"]}">' + "".join(
             f'<a href="{u}"{" aria-current=\"page\"" if a else ""}{f" hreflang=\"{h}\"" if h else ""}>{e_(n)}</a>' for n, u, a, h in punkte)
-    return k + "".join(f'<a href="{pre}{p}" lang="{s}" hreflang="{s}" data-sprache>{TEXTE[s]["sprachname"]}</a>'
-                       for s, p in pfade.items() if s != lang) + "</nav>"
+    andere = "".join(f'<a href="{pre}{p}" lang="{s}" hreflang="{s}" data-sprache>{TEXTE[s]["sprachname"]}</a>'
+                     for s, p in pfade.items() if s != lang)
+    if len(pfade) > 4:                              # viele Sprachen: eigene Zeile
+        return k + f'</nav><nav class="kopfnav w-sprachen" aria-label="{S_NAV[lang]}">{andere}</nav>'
+    return k + andere + "</nav>"
 
 
 def fuss(lang, tiefe):
@@ -82,9 +92,13 @@ def rahmen(lang, pfade, titel, h1, intro, inhalt, beschr, js="", aktiv="welt"):
     basis = lang if lang in ("de", "en") else "en"
     s = m.seite(f"{titel} | Year in the Sky", basis, k, m.T[basis], tiefe, meta(titel, beschr, pfade, lang), js, css)
     if basis != lang:
-        s = (s.replace('<html lang="en">', f'<html lang="{lang}">', 1).replace('aria-label="Home page"', f'aria-label="{x["startseite"]}"', 1)
+        s = (s.replace('<html lang="en">', f'<html lang="{lang}"{" dir=\"rtl\"" if lang in RTL else ""}>', 1).replace('aria-label="Home page"', f'aria-label="{x["startseite"]}"', 1)
              .replace(f'<a class="sprung" href="#inhalt">{m.T["en"]["sprung"]}</a>', f'<a class="sprung" href="#inhalt">{x["sprung"]}</a>', 1))
     return s
+
+
+def js_json(o):
+    return json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
 def weltseite(lang, jahre):
@@ -112,7 +126,7 @@ def weltseite(lang, jahre):
 {staedte}<div class="w-text"><h2>{x["wieTitel"]}</h2>{"".join(f"<p>{e_(a)}</p>" for a in x["wie"])}<p class="leise">{e_(x["datenschutz"])}</p><p class="leise">{e_(x["quellen"])}</p></div>"""
     hjs = m.HIER.parent / "tools" / "himmel" / "web"
     js = (f'<link rel="stylesheet" href="{pre}himmel/himmelansicht.css?v={vers(hjs / "himmel.css")}">\n'
-          f'<script>window.WELT = {{sprache: "{lang}", wurzel: "{pre}", jahre: {json.dumps(jahre)}}};</script>\n'
+          f'<script>window.WELT = {{sprache: "{lang}", wurzel: "{pre}", jahre: {json.dumps(jahre)}, texte: {js_json(x)}, namen: {js_json(NAMEN.get(lang, {}))}}};</script>\n'
           f'<script src="{pre}himmel/himmelansicht.js?v={vers(hjs / "himmel.js")}"></script>\n'
           f'<script src="{pre}welt/welt.js?v={vers(WELT / "welt.js")}"></script>')
     return rahmen(lang, pfade, x["titel"], x["h1"], x["intro"], inhalt, x["beschreibung"], js)

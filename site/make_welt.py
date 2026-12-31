@@ -202,11 +202,14 @@ def stadtseite(lang, i):
         return f'{z}<small>{e_(x["hoch"].format(h=p["h"]) if p["oben"] else x["unterH"])}</small>'
 
     def finsternis(q, sonne):
-        art = f'{x["art"][q["art"]]}' + (f'<small>{x["prozent"].format(p=q["bedeckt"])}</small>' if sonne and q["art"] != "total" and q["max"]["oben"] else "")
+        # Totalitaet ganz unter dem Horizont: am Ort ist nur eine partielle Mondfinsternis zu sehen (wie in jahr.js)
+        voll = q.get("totalVon") and any(q[k]["oben"] for k in ("totalVon", "max", "totalBis"))
+        art = f'{x["art"]["partial" if q.get("totalVon") and not voll else q["art"]]}' + (f'<small>{x["prozent"].format(p=q["bedeckt"])}</small>' if sonne and q["art"] != "total" and q["max"]["oben"] else "")
         if q.get("zentralVon") and q["art"] == "total":
             art += f'<small>{x["sofiDauer"].format(a=q["zentralVon"]["z"], m=q["zentralSek"] // 60, s=q["zentralSek"] % 60)}</small>'
-        if q.get("totalVon"):
-            art += f'<small>{x["mofiDauer"].format(a=q["totalVon"]["z"], b=q["totalBis"]["z"])}</small>'
+        if voll:
+            m = lambda p: p["z"] if p["oben"] else f'{p["z"]} ({x["unterH"]})'
+            art += f'<small>{e_(x["mofiDauer"].format(a=m(q["totalVon"]), b=m(q["totalBis"])))}</small>'
         t = q["beginn"]["d"]
         return [datum(lang, t), art, zeit(q["beginn"], t), zeit(q["max"], t), zeit(q["ende"], t)]
     sofi = tabelle(x["fK"], [finsternis(q, True) for q in s["sofi"][:3]])

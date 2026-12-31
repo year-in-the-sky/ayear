@@ -4,6 +4,9 @@ import * as sat from './satelliten.js';
 import * as wetter from './wetter.js';
 import { Globus } from './globus.js';
 import { GROSS, name } from './orte.js';
+import { Ortsliste } from './ortsliste.js';
+import { zeitzonen, sonnenwind, polarlicht, grenzen } from './ebenen.js';
+import SPRACHZONEN from './sprachzonen.json';
 
 const CFG = window.WELT, L = CFG.sprache, T = CFG.texte, W = CFG.wurzel, EN = L === 'de' ? '' : 'en/';
 const { MIN, STD, TAG } = astro, NB = '\u00a0', $ = s => document.querySelector(s);
@@ -15,6 +18,7 @@ const hol = u => fetch(W + u).then(r => r.ok ? r.json() : Promise.reject(new Err
 const zahl = (x, n = 0) => new Intl.NumberFormat(T.locale, { minimumFractionDigits: n, maximumFractionDigits: n }).format(Math.abs(x) < .5 / 10 ** n ? 0 : x).replace(/^[\u200e\u200f\u061c]?-/, L === 'ar' ? '\u200e−' : '−');
 const GEMERKT = 'yits-welt-ort', HEL_SAT = 2.5;
 
+const Y = window.YISOrt, DATEN = W + 'welt/daten/';
 const S = { ort: null, datum: null, nacht: null, orte: [], bahn: null, sats: null, lauf: 0, wahl: 0, bereit: false, wetterOk: false, alleSat: false, karte: null };
 let globus;
 
@@ -31,17 +35,23 @@ const spanne = ([a, b]) => `${uhr(a)}–${uhr(b)}`;
 const spannen = iv => iv.map(spanne).join(LISTE);
 const dauer = ms => { const m = Math.round(ms / MIN); return setze(T.std, { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }).replace(/ /g, NB); };
 const richtung = az => T.kurz[Math.round(az / 22.5) % 16], richtungLang = az => T.richtungen[Math.round(az / 22.5) % 16];
+const versatz = (tz, ms) => Y.versatz(tz, new Date(ms ?? Date.now()));
 const koord = o => `${zahl(Math.abs(o.lat), 2)}°${NB}${T.hs[o.lat < 0 ? 1 : 0]}${KOMMA}${zahl(Math.abs(o.lon), 2)}°${NB}${T.hs[o.lon < 0 ? 3 : 2]}`;
 const abstand = (a, b) => { const r = Math.PI / 180, c = Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((a.lon - b.lon) * r); return Math.acos(Math.max(-1, Math.min(1, c))) * 6371; };
-function naechste(p) { let best = null; for (const o of S.orte) { const km = abstand(p, o); if (!best || km < best.km) best = { o, km }; } return best; }
+function naechste(p) { if (S.liste) { const n = S.liste.naechster(p.lat, p.lon); return { name: n.o.name, km: n.km, land: n.o.land }; } let best = null; for (const o of S.orte) { const km = abstand(p, o); if (!best || km < best.km) best = { o, km }; } return { name: ortsname(best.o), km: best.km, land: best.o.land }; }
+let listeLaedt = null;
+function listeLaden() {                             // 65 000 Orte: erst bei Suche, Zoom oder Punktwahl
+  return listeLaedt ||= Promise.all([hol('welt/daten/orte.json'), ['ru', 'zh', 'ja', 'hi', 'ar'].includes(L) ? hol(`welt/daten/orte_${L}.json`).catch(() => null) : null])
+    .then(([d, e]) => { S.liste = new Ortsliste(d, e, norm); globus.gross = S.liste; globus.neu(); return S.liste; }).catch(() => { listeLaedt = null; return null; });
+}
 
 // ---------------------------------------------------------------- Ort
-const stadt = o => ({ id: o.id, name: ortsname(o), lat: o.lat, lon: o.lon, h: o.hoehe || 0, tz: o.tz });
+const stadt = o => ({ id: o.id, name: ortsname(o), name_de: o.name_de, name_en: o.name_en, land: o.land, lat: o.lat, lon: o.lon, h: o.hoehe || 0, tz: o.tz });
 const zoneGueltig = z => { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch (e) { return false; } };
 const kanon = z => new Intl.DateTimeFormat('en', { timeZone: z }).resolvedOptions().timeZone;
 async function punkt(lat, lon, tz, name, h) {
   lat = Math.max(-90, Math.min(90, lat)); lon = ((lon + 180) % 360 + 360) % 360 - 180;
-  const o = { id: '', name: name || '', lat, lon, h: h || 0, tz: 'UTC', zonenArt: '' };
+  const o = { id: '', name: name || '', lat, lon, h: h || 0, tz: 'UTC', zonenArt: '', land: '' };
   if (tz && zoneGueltig(tz)) o.tz = tz;
   else if (Math.abs(lat) > 85) o.zonenArt = 'pol';
   else {
@@ -67,14 +77,58 @@ function fremd(seite, extra) {                      // Link auf /himmel/ und /he
 const wand = ms => new Date(Math.round(ms / MIN) * MIN).toISOString().slice(0, 16) + 'Z';      // UTC: eindeutig auch bei der Zeitumstellung
 
 function waehle(o, opt = {}) {
-  S.ort = o; S.vermutet = !!opt.vermutet; S.lauf++; S.wahl++;
+  const vorher = S.ort;
+  S.ort = o; S.vermutet = !!opt.vermutet; S.lauf++; S.wahl++; S.alleSat = false; S.ueberflug = null;
   S.datum = opt.datum || (S.datumFest && S.datum) || astro.abendDatum(Date.now(), o);
-  globus.wahl = { p: [o.lon, o.lat], name: o.name || koord(o) };
+  if (!opt.vermutet) Y.setze({ id: o.id, name: o.name, name_de: o.name_de, name_en: o.name_en, lat: o.lat, lon: o.lon, h: o.h, tz: o.tz, land: o.land });
+  if (opt.vonHand) {                                // bewusste Wahl: Sprache passend zum Ort, eigener Eintrag im Verlauf, Rueckmeldung
+    if (!opt.ohneSprache && sprachWechsel(o)) return;
+    history.pushState({ welt: 1 }, '', adresse()); melden(o, vorher);
+  } else if (!opt.still) history.replaceState(null, '', adresse());
+  globus.wahl = { p: [o.lon, o.lat], name: o.name || koord(o) }; zoneWaehlen();
   if (opt.fliege !== false) globus.fliege(o.lon, o.lat, opt.zoom); else globus.neu();
-  if (!opt.still) history.replaceState(null, '', adresse());
   ortZeigen(); alles();
 }
-const nimmPunkt = async (lat, lon) => { if (!S.bereit) return; const nr = ++S.wahl; const o = await punkt(lat, lon); if (nr === S.wahl) waehle(o); };
+const nimmPunkt = async (lat, lon, sprache = true) => {
+  if (!S.bereit) return;
+  const nr = ++S.wahl, [o] = await Promise.all([punkt(lat, lon), listeLaden()]);
+  if (nr !== S.wahl) return;
+  const n = naechste(o); if (n && n.km < 60) { o.name = n.km < 3 ? n.name : setze(T.naehe2, { ort: n.name }); }
+  o.land = n && n.km < 60 ? n.land : ''; waehle(o, { vonHand: true, ohneSprache: !sprache });
+};
+function melden(o, vorher) {
+  const m = $('#w-toast'); clearTimeout(S.toast);
+  m.innerHTML = `<p><b>${esc(setze(T.gewechselt, { ort: o.name || koord(o) }))}</b><br>${T.ortszeit}: ${uhr(Date.now())}, ${versatz(o.tz)}</p>${vorher ? `<button type="button">${T.rueckgaengig}</button>` : ''}`;
+  m.hidden = false; const k = m.querySelector('button'); if (k) k.onclick = () => { m.hidden = true; history.back(); };
+  S.toast = setTimeout(() => { m.hidden = true; }, 9000);
+}
+
+// ---------------------------------------------------------------- Sprache folgt dem Ort
+const FR_CA = o => o.tz === 'America/Toronto' && (o.lon > -74.4 || (o.lat > 47 && o.lon > -79.5)), EIGEN = { montreal: 'fr', genf: 'fr', genève: 'fr', geneva: 'fr' };
+/** Sprache zum Ort: Land, sonst Zeitzone; null auf See, an den Polen und ohne passende Sprache */
+function spracheFuer(o) {
+  if (Math.abs(o.lat) > 85) return null;
+  if (EIGEN[String(o.id || o.name_en || o.name).toLowerCase()] || FR_CA(o)) return 'fr';
+  return o.land ? SPRACHZONEN.land[o.land] || 'heim' : /^Etc|^UTC/.test(o.tz) || o.zonenArt === 'see' ? null : SPRACHZONEN.zone[o.tz] || 'heim';
+}
+function sprachWechsel(o) {
+  const z = Y.sprache(); if (z.fest) return false;
+  let ziel = spracheFuer(o); if (ziel === 'heim') ziel = z.heim || L; if (!ziel || ziel === L || !Y.WELT[ziel]) return false;
+  const heim = z.heim || L; Y.setzeSprache({ ...z, heim, akt: ziel, gewechselt: ziel !== heim, wetter: S.wetterOk });
+  location.href = W + Y.WELT[ziel] + adresse() + '#ort'; return true;
+}
+function spracheEinrichten() {
+  const z = Y.sprache(), k = $('#w-sprachfolge'); k.checked = !z.fest;
+  k.onchange = () => { const y = Y.sprache(); if (k.checked) { delete y.fest; Y.setzeSprache({ ...y, akt: L }); if (S.ort) sprachWechsel(S.ort); } else Y.setzeSprache({ ...y, fest: true, akt: L }); };
+  Y.setzeSprache({ ...z, heim: z.heim || L, akt: L, gewechselt: false });
+  if (z.wetter) S.wetterOk = true;
+  document.querySelectorAll('[data-sprache]').forEach(a => a.addEventListener('click', () => { Y.setzeSprache({ heim: a.lang, akt: a.lang, fest: true, wetter: S.wetterOk }); a.href = a.href.split('?')[0] + adresse(); }));
+  if (z.heim && z.heim !== L && !z.fest) {          // zweisprachig: neue Sprache und Rueckweg in der eigenen
+    const m = $('#w-sprachinfo'), h = CFG.heim[z.heim]; m.hidden = false;
+    m.innerHTML = `<p>${T.spNeu} <span lang="${z.heim}" dir="${z.heim === 'ar' ? 'rtl' : 'ltr'}">${h[0]}</span></p><button type="button" lang="${z.heim}">${h[1]}</button>`;
+    m.querySelector('button').onclick = () => { Y.setzeSprache({ heim: z.heim, akt: z.heim, fest: true, wetter: S.wetterOk }); location.href = W + Y.WELT[z.heim] + adresse(); };
+  }
+}
 function gemerkt() {
   try { const g = JSON.parse(localStorage.getItem(GEMERKT)); if (!g || !(Date.now() < g.bis) || !g.ort) return null;
     const o = g.ort, st = S.orte.find(x => x.id === o.id);
@@ -83,16 +137,18 @@ function gemerkt() {
     return { ort: { id: '', name: typeof o.name === 'string' ? o.name.slice(0, 60) : '', lat: +o.lat, lon: +o.lon, h: +o.h || 0, tz: o.tz, zonenArt: '' } }; } catch (e) { return null; }
 }
 function ortZeigen() {
-  const o = S.ort, n = !o.id && naechste(o), zonen = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [], g = gemerkt();
+  const o = S.ort, n = !o.id && !o.name && naechste(o), g = gemerkt(), region = o.region && o.region !== o.name ? o.region : '';
+  const zonen = o.id || o.nr !== undefined ? [] : Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [];
   if (!zonen.includes('UTC')) zonen.push('UTC');
   if (!zonen.includes(o.tz)) zonen.push(o.tz);
-  $('#w-ort').innerHTML = `<h2>${esc(o.name || T.punkt)}</h2>
-    <p class="w-koord">${koord(o)}${n ? `<br>${esc(setze(T.naehe, { km: zahl(n.km), ort: ortsname(n.o) }))}` : ''}</p>
-    <p class="w-uhr"><span>${T.ortszeit}</span> <b id="w-uhr"></b></p>
+  $('#w-ort').innerHTML = `<h2 id="ort" tabindex="-1">${esc(o.name || T.punkt)}</h2>
+    <p class="w-koord">${[region, landName(o.land)].filter(Boolean).map(esc).join(LISTE)}${region || o.land ? ' · ' : ''}${koord(o)}${n ? `<br>${esc(setze(T.naehe, { km: zahl(n.km), ort: n.name }))}` : ''}</p>
+    <p class="w-uhr"><span>${T.ortszeit}</span> <b id="w-uhr"></b> <span class="leise" id="w-versatz"></span></p>
     ${S.vermutet ? `<p class="w-vermutet">${T.vermutet}</p>` : ''}
-    ${o.id ? '' : `<label class="w-zone">${T.zone}<select id="w-zone">${zonen.map(z => `<option${z === o.tz ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label>${o.zonenArt ? `<p class="leise">${{ see: T.zoneSee, pol: T.zonePol, fehler: T.zoneFehler }[o.zonenArt] || T.zoneVorschlag}</p>` : ''}`}
+    <dl class="w-kurz" id="w-kurz"></dl>
+    ${o.zonenArt ? `<details class="w-zonenwahl"><summary>${T.zone}: ${versatz(o.tz)}</summary><p class="leise">${{ see: T.zoneSee, pol: T.zonePol, fehler: T.zoneFehler }[o.zonenArt] || T.zoneVorschlag}</p><label class="w-zone">${T.zone}<select id="w-zone">${zonen.map(z => `<option${z === o.tz ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label></details>` : ''}
     <p class="w-knoepfe"><button type="button" id="w-teilen">${T.teilen}</button><button type="button" id="w-merken">${g ? T.vergessen : T.merken}</button></p>
-    <p class="leise" id="w-merkinfo" role="status"></p><dl class="w-kurz" id="w-kurz"></dl>`;
+    <p class="leise" id="w-merkinfo" role="status"></p>`;
   uhrStellen();
   const zw = $('#w-zone');
   if (zw) zw.onchange = () => waehle({ ...S.ort, tz: zw.value, zonenArt: '' }, { fliege: false });
@@ -104,15 +160,17 @@ function ortZeigen() {
     } catch (e) { /* Speicher gesperrt */ }
   };
 }
-function uhrStellen() { const u = $('#w-uhr'); if (u) u.textContent = `${uhr(Date.now())}${KOMMA}${f('tag', Date.now())}`; }
+const landName = (() => { try { const d = new Intl.DisplayNames([T.locale], { type: 'region' }); return c => c ? d.of(c) : ''; } catch (x) { return c => c || ''; } })();
+function uhrStellen() { const u = $('#w-uhr'), v = $('#w-versatz'); if (v) v.textContent = versatz(S.ort.tz); if (u) u.textContent = `${uhr(Date.now())}${KOMMA}${f('tag', Date.now())}`; }
 
 // ---------------------------------------------------------------- Suche
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 function sucheEinrichten() {
   const e = $('#w-suche'), l = $('#w-treffer'); let tr = [], akt = -1;
-  const land = (() => { try { const d = new Intl.DisplayNames([T.locale], { type: 'region' }); return c => c ? d.of(c) : ''; } catch (x) { return c => c || ''; } })();
+  const land = landName;
+  e.addEventListener('focus', () => { if (!S.liste) listeLaden().then(d => { if (d && e.value) e.dispatchEvent(new Event('input')); }); });
   const zu = () => { l.hidden = true; e.setAttribute('aria-expanded', 'false'); e.removeAttribute('aria-activedescendant'); akt = -1; };
-  const nimm = i => { const t = tr[i]; if (!t) return; zu(); e.value = ''; e.blur(); if (t.o) waehle(stadt(t.o), { zoom: Math.max(globus.zoom, 2.2) }); else nimmPunkt(t.lat, t.lon); };
+  const nimm = i => { const t = tr[i]; if (!t) return; zu(); e.value = ''; e.blur(); if (t.o) waehle(t.o.nr !== undefined ? { ...t.o, zonenArt: '' } : stadt(t.o), { zoom: Math.max(globus.zoom, 5), vonHand: true }); else nimmPunkt(t.lat, t.lon); };
   const male = () => { [...l.children].forEach((x, i) => x.setAttribute('aria-selected', i === akt)); if (akt >= 0) { e.setAttribute('aria-activedescendant', 'w-t' + akt); l.children[akt].scrollIntoView({ block: 'nearest' }); } };
   e.addEventListener('input', () => {
     const q = norm(e.value), k = /^\s*(-?\d{1,2}(?:[.,]\d+)?)\s*°?\s*[;,\s]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*$/.exec(e.value.replace(/−/g, '-'));
@@ -121,7 +179,11 @@ function sucheEinrichten() {
     else if (!q) return zu();
     else tr = S.orte.map(o => { const n = [ortsname(o), o.name_en, o.name_de].map(norm), p = Math.min(...n.map(x => x.startsWith(q) ? 0 : (' ' + x).includes(' ' + q) ? 1 : 9)); return { o, p: p < 9 ? p : norm(land(o.land)).startsWith(q) ? 2 : 9 }; })
       .filter(x => x.p < 9).sort((a, b) => a.p - b.p || (GROSS.includes(b.o.id) - GROSS.includes(a.o.id)) || ortsname(a.o).localeCompare(ortsname(b.o))).slice(0, 8);
-    l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false">${t.o ? `<b>${esc(ortsname(t.o))}</b> <span>${esc(land(t.o.land))}</span>` : esc(koord(t))}</li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`;
+    if (!k && q && S.liste) {                       // dann die grosse Liste, ohne die schon genannten; genaue Treffer nach vorn
+      const mehr = S.liste.suche(q, 24).filter(o => !tr.some(t => abstand(t.o, o) < 12)), voll = o => norm(o.name) === q || norm(o.name_en) === q;
+      tr = [...tr.map(t => ({ ...t, r: voll({ name: ortsname(t.o), name_en: t.o.name_en }) ? 0 : t.p ? 3 : 2 })), ...mehr.map(o => ({ o, r: voll(o) ? 1 : 2.5 }))].sort((a, b) => a.r - b.r).slice(0, 9);
+    }
+    l.innerHTML = tr.length ? tr.map((t, i) => `<li role="option" id="w-t${i}" aria-selected="false">${t.o ? `<b>${esc(t.o.nr !== undefined ? t.o.name : ortsname(t.o))}</b> <span>${esc([t.o.region, land(t.o.land)].filter(Boolean).join(LISTE))}</span>` : esc(koord(t))}</li>`).join('') : `<li class="leer">${esc(T.nichts)}</li>`;
     l.hidden = false; e.setAttribute('aria-expanded', 'true');
   });
   e.addEventListener('keydown', x => {
@@ -136,7 +198,7 @@ function sucheEinrichten() {
     $('#w-meldung').textContent = '';
     if (!navigator.geolocation) return nein();
     const nr = ++S.wahl;
-    navigator.geolocation.getCurrentPosition(p => nr === S.wahl && nimmPunkt(+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2)), nein, { timeout: 15e3, maximumAge: 6e5 });
+    navigator.geolocation.getCurrentPosition(p => nr === S.wahl && nimmPunkt(+p.coords.latitude.toFixed(2), +p.coords.longitude.toFixed(2), false), nein, { timeout: 15e3, maximumAge: 6e5 });
   };
 }
 
@@ -152,6 +214,7 @@ async function datumSetzen(d) {
 }
 async function alles() {
   const nr = S.lauf;
+  $('#w-kurz').innerHTML = `<div><dd>${T.rechnet}</dd></div>`; $('#w-nacht').innerHTML = $('#w-sat').innerHTML = `<p class="leise">${T.rechnet}</p>`;
   try { await jahrLaden(+S.datum.slice(0, 4)); } catch (e) {
     if (nr !== S.lauf) return;
     $('#w-nachtkopf').textContent = S.datum; $('#w-sat').innerHTML = ''; $('#w-kurz').innerHTML = '';
@@ -160,6 +223,7 @@ async function alles() {
   }
   if (nr !== S.lauf) return;
   S.nacht = astro.nacht(S.datum, S.ort);
+  $('#w-tag').textContent = S.datum === astro.abendDatum(Date.now(), S.ort) ? T.heuteNacht : T.nacht;
   kurz(); nachtZeigen(); wetterZeigen(); karteStellen(); satZeigen();
 }
 function leiste(n, inhalt, klasse = '') { return `<div class="w-leiste ${klasse}" aria-hidden="true">${inhalt}</div>`; }
@@ -188,45 +252,50 @@ function nachtZeigen() {
   $('#w-nacht').innerHTML = `${satz ? `<p class="hinweis">${satz}</p>` : ''}
     <ul class="w-zeilen"><li class="achse"><b></b><span></span><div class="w-achse" aria-hidden="true">${achse}</div></li>
     ${zeile(T.sonne, sonne.join(PUNKT) || '–', leiste(n, grund + jz))}${zeile(T.mond, mondT, leiste(n, grund + st(n.mond, 'm') + jz))}</ul>
-    <h3>${T.planeten}</h3>${n.art === 'polartag' || n.art === 'hell' ? '' : da.some(p => !p.schwach) ? '' : `<p>${T.keinePlaneten}</p>`}
+    ${n.art === 'polartag' || n.art === 'hell' ? '' : da.some(p => !p.schwach) ? '' : `<p>${T.keinePlaneten}</p>`}
     <ul class="w-zeilen">${plz.join('')}</ul>${weg.length ? `<p class="leise">${weg.map(p => T[p.name]).join(LISTE)}: ${T.plNicht}${PUNKT.trim()}</p>` : ''}
     <p class="w-legende" aria-hidden="true"><span><i class="t"></i>${T.l_tag}</span><span><i class="d2"></i>${T.l_daemmerung}</span><span><i class="d4"></i>${T.l_dunkel}</span><span><i class="mo"></i>${T.l_mond}</span><span><i class="pl"></i>${T.l_planet}</span><span><i class="b"></i>${T.l_best}</span>${jz ? `<span><i class="j"></i>${T.l_jetzt}</span>` : ''}</p>`;
 }
 
 /** Kurzfassung neben dem Globus; hell = hellster Ueberflug (undefined: noch nicht gerechnet) */
 function kurz(hell) {
-  const n = S.nacht, dk = n.astronomisch, pl = astro.planeten(n).filter(p => p.sichtbar && !p.schwach).map(p => T[p.name]), k = $('#w-kurz');
+  const n = S.nacht, dk = n.astronomisch, k = $('#w-kurz');
   if (!k) return;
-  const z = (a, b, c) => `<div><dt>${a}</dt><dd><a href="#${c}">${b}</a></dd></div>`;
-  k.innerHTML = z(T.k_dunkel, dk.length ? `${spannen(dk)}` : T.k_keine, 'nacht') + z(T.k_planeten, pl.join(LISTE) || T.k_keine, 'nacht')
-    + (hell === undefined ? '' : z(T.k_iss, hell ? `${esc(hell.name)} ${uhr(hell.max.t)}${KOMMA}${zahl(hell.max.alt)}° ${richtung(hell.max.az)}` : T.k_keine, 'sat'));
+  const z = (a, b, c) => `<div><dt>${a}</dt><dd><a href="#${c}">${b}</a></dd></div>`, voll = dk.length && astro.dauer(dk) > n.b - n.a - MIN;
+  const plz = astro.planeten(n).filter(p => p.sichtbar && !p.schwach).map(p => `${T[p.name]} <small>${spannen(p.fenster)}</small>`);
+  if (hell !== undefined) S.hell = { lauf: S.lauf, x: hell };
+  const h = S.hell && S.hell.lauf === S.lauf ? S.hell.x : undefined, w = S.wetterKurz && S.wetterKurz.lauf === S.lauf ? S.wetterKurz.html : null;
+  k.innerHTML = z(T.k_wetter, w || (S.wetterOk ? T.wetterLaedt : T.wetterLaden), 'wetter') + z(T.k_dunkel, voll ? T.polDunkel : dk.length ? spannen(dk) : T.k_keine, 'planeten') + z(T.k_planeten, plz.join('<br>') || T.k_keine, 'planeten')
+    + z(T.k_iss, h === undefined ? T.rechnet : h ? `${esc(h.name)} ${uhr(h.max.t)}${KOMMA}${zahl(h.max.alt)}° ${richtung(h.max.az)}` : T.k_keine, 'sat');
+  const wl = k.querySelector('a[href="#wetter"]'); if (wl && !S.wetterOk) wl.onclick = () => { S.wetterOk = true; wetterZeigen(); kurz(); };
 }
 
 // ---------------------------------------------------------------- Satelliten
 async function satZeigen() {
   const box = $('#w-sat'), nr = S.lauf, n = S.nacht, jetzt = Date.now();
-  if (!S.bahn) { box.innerHTML = `<p>${T.satFehler}</p>`; return; }
+  if (!S.bahn) { kurz(null); box.innerHTML = `<p>${T.satFehler}</p>`; return; }
   if (!S.sats) S.sats = sat.lade(S.bahn, jetzt);
   S.sats = S.sats.filter(s => (jetzt - s.epoche) / TAG <= sat.MAX_ALTER_TAGE);
   box.setAttribute('aria-busy', 'true');
-  if (!S.sats.length) { box.removeAttribute('aria-busy'); box.innerHTML = `<p>${T.satFehler}</p>`; return; }
+  if (!S.sats.length) { kurz(null); box.removeAttribute('aria-busy'); box.innerHTML = `<p>${T.satFehler}</p>`; return; }
   const neu = Math.max(...S.sats.map(s => s.epoche)), ende = neu + 6 * TAG;
-  if (n.b < jetzt) { box.removeAttribute('aria-busy'); box.innerHTML = `<p>${T.satVorbei}</p>`; return; }
-  if (n.a > ende) { box.removeAttribute('aria-busy'); box.innerHTML = `<p>${setze(T.satFern, { d: f('tag', ende) })}</p>`; return; }
+  if (n.b < jetzt) { kurz(null); box.removeAttribute('aria-busy'); box.innerHTML = `<p>${T.satVorbei}</p>`; return; }
+  if (n.a > ende) { kurz(null); box.removeAttribute('aria-busy'); box.innerHTML = `<p>${setze(T.satFern, { d: f('tag', ende) })}</p>`; return; }
   const e = await sat.nachtUeberfluege(S.sats, n, () => nr !== S.lauf);
   if (!e || nr !== S.lauf) return;
   box.removeAttribute('aria-busy');
   kurz(e.filter(x => x.ende.t > jetzt && x.mag <= HEL_SAT).sort((a, b) => a.mag - b.mag)[0] || null);
   // Standard: was noch kommt und hell ist, hoechstens die acht hellsten; auf Knopfdruck alle
-  const hell = e.filter(x => x.mag <= HEL_SAT && x.ende.t > jetzt).sort((a, b) => a.mag - b.mag).slice(0, 8).sort((a, b) => a.beginn.t - b.beginn.t), liste = S.alleSat ? e : hell;
+  const hell = e.filter(x => x.mag <= HEL_SAT && x.ende.t > jetzt).sort((a, b) => a.mag - b.mag).slice(0, 3).sort((a, b) => a.beginn.t - b.beginn.t), liste = S.alleSat ? e : hell;
   const pkt = p => setze(T.satHoch, { h: zahl(p.alt), r: richtung(p.az) }).replace(' ', NB);
   const zeile = x => { const vorbei = x.ende.t < jetzt; return `<tr${vorbei ? ' class="vorbei"' : ''}><td><b>${uhr(x.beginn.t)}</b><small>${uhr(x.ende.t)}</small></td><td><b>${esc(x.name)}</b><span class="weg">${setze(T.satWeg, { a: pkt(x.beginn), m: pkt(x.max), e: pkt(x.ende) })}</span>${x.schatten ? `<small>${x.schatten === 'ein' ? T.satEin : T.satAus}</small>` : ''}${vorbei ? `<small>${T.satVorbeiZeile}</small>` : ''}</td>
-    <td class="mag">${zahl(x.mag, 1)}${NB}${T.mag}</td><td><a href="${esc(fremd('himmel', { t: wand(x.max.t), az: Math.round(x.max.az), alt: Math.round(Math.min(60, x.max.alt)), ansicht: 'horizont' }))}" aria-label="${esc(T.karte + ' ' + x.name + ' ' + uhr(x.max.t))}">${T.karte}</a></td></tr>`; };
+    <td class="mag">${zahl(x.mag, 1)}${NB}${T.mag}</td><td><button type="button" data-flug="${liste.indexOf(x)}" aria-label="${esc(T.flugbahn + ': ' + x.name + ' ' + uhr(x.max.t))}">${T.flugbahn}</button></td></tr>`; };
   const spa = Math.max(...liste.map(x => x.spanne), 0.5), aelteste = Math.min(neu, ...liste.map(x => x.epoche)), alter = (jetzt - aelteste) / TAG;
   box.innerHTML = `${alter > sat.WARN_ALTER_TAGE ? `<p class="hinweis">${setze(T.satAlt, { n: zahl(alter) })}</p>` : ''}
     ${liste.length ? `<table class="w-sat"><thead><tr><th scope="col">${T.satK1}</th><th scope="col">${T.satK2}</th><th scope="col">${T.satK3}</th><th></th></tr></thead><tbody>${liste.map(zeile).join('')}</tbody></table>` : `<p>${n.buergerlich.length ? (e.length ? T.satNichts : T.satLeer) : T.satLeer}</p>`}
     ${e.length > hell.length ? `<p><button type="button" id="w-alle">${S.alleSat ? T.satWeniger : setze(T.satAlle, { n: e.length })}</button></p>` : ''}
     <p class="leise">${setze(T.satLeicht, { s: zahl(spa, 1) })} ${setze(T.satStand, { z: f('stand', aelteste) })}</p>`;
+  box.querySelectorAll('[data-flug]').forEach(b => { b.onclick = () => flugbahn(liste[+b.dataset.flug]); });
   const k = $('#w-alle'); if (k) k.onclick = () => { S.alleSat = !S.alleSat; satZeigen(); };
 }
 function issStellen() {
@@ -244,20 +313,23 @@ function issStellen() {
 // ---------------------------------------------------------------- Wetter
 async function wetterZeigen() {
   const box = $('#w-wetter'), nr = S.lauf;
+  Y.setzeSprache({ ...Y.sprache(), wetter: S.wetterOk });
   if (!S.wetterOk) {
     if ($('#w-wladen')) return;
     box.innerHTML = `<p>${T.wetterFrage}</p><p><button type="button" class="haupt" id="w-wladen">${T.wetterLaden}</button></p>`;
-    $('#w-wladen').onclick = () => { S.wetterOk = true; wetterZeigen(); };
+    $('#w-wladen').onclick = () => { S.wetterOk = true; wetterZeigen(); kurz(); };
     return;
   }
   box.innerHTML = `<p role="status">${T.wetterLaedt}</p>`;
   let d;
   try { d = await wetter.abruf(S.ort); } catch (e) {
     if (nr !== S.lauf) return;
-    box.innerHTML = `<p>${T.wetterFehler}</p><p><button type="button" id="w-wnoch">${T.nochmal}</button></p>`; $('#w-wnoch').onclick = wetterZeigen; return;
+    S.wetterKurz = { lauf: S.lauf, html: T.wetterFehler }; kurz(); box.innerHTML = `<p>${T.wetterFehler}</p><p><button type="button" id="w-wnoch">${T.nochmal}</button></p>`; $('#w-wnoch').onclick = wetterZeigen; return;
   }
   if (nr !== S.lauf) return;
-  const N = wetter.rechne(d, S.ort, Date.now()), sym = { gruen: '✓', gelb: '~', rot: '×' };
+  const N = wetter.rechne(d, S.ort, Date.now()), heute = N.find(n => new Date(n.a + 6 * STD).toISOString().slice(0, 10) === S.datum) || (S.datumFest ? null : N[0]);
+  S.wetterKurz = null;
+  const sym = { gruen: '✓', gelb: '~', rot: '×' };
   const std = ms => uhr(ms), noten = x => x === null ? '–' : `${x}/5`;
   const karte = n => {
     const fen = n.stunden.filter(s => s.fenster), kopf = `<h3>${f('tag', n.a + 6 * STD)}</h3>`;
@@ -269,7 +341,10 @@ async function wetterZeigen() {
       <p class="w-von"><span>${uhr(fen[0].t)}</span><span>${uhr(fen[fen.length - 1].t + STD)}</span></p>
       <p class="leise">${T.seeing} ${noten(n.seeing)} · ${T.transparenz} ${noten(n.transparenz)}</p></div>`;
   };
-  box.innerHTML = `<div class="w-wetter">${N.map(karte).join('')}</div>
+  const rest = N.filter(n => n !== heute);
+  if (heute) { const u = document.createElement('div'); u.innerHTML = karte(heute); S.wetterKurz = { lauf: S.lauf, html: `${heute.ampel && u.querySelector('.ampel') ? sym[heute.ampel] + ' ' + T[heute.ampel] + ' · ' : ''}${(u.querySelector('.satz') || u.querySelector('p')).innerHTML}` }; }
+  kurz();
+  box.innerHTML = `${heute ? `<div class="w-wetter eins">${karte(heute)}</div>` : ''}<details class="w-mehr"${heute ? '' : ' open'}><summary>${T.weitereNaechte}</summary><div class="w-wetter">${rest.map(karte).join('')}</div></details>
     <p class="w-legende" aria-hidden="true"><span><i class="klar"></i>${T.klar}</span><span><i class="teils"></i>${T.teils}</span><span><i class="zu"></i>${T.zu}</span></p>
     <p class="leise"><a href="https://open-meteo.com/">${T.wetterQuelle}</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). ${T.wetterModell}</p>`;
 }
@@ -277,16 +352,16 @@ async function wetterZeigen() {
 // ---------------------------------------------------------------- Himmelskarte (laedt erst, wenn sie in Sicht kommt)
 let sicht = false, katalog = null, kartenJahr = 0, kartenLauf = 0;
 function karteStellen() {
-  const n = S.nacht, r = $('#w-zeit'), a = n.von, b = n.bis;
+  const n = S.nacht, r = $('#w-zeit'), a = n.von, b = n.bis; $('#w-fluginfo').textContent = '';
   $('#w-gross').href = fremd('himmel', {}); $('#w-heute').href = fremd('heute', { datum: S.datum });
   r.min = Math.ceil(a / (10 * MIN)); r.max = Math.floor(b / (10 * MIN));
   const jetzt = Date.now(), start = jetzt > a && jetzt < b && astro.azalt('SONNE', jetzt, S.ort)[1] < -6 ? jetzt : (n.nautisch[0] || n.buergerlich[0] || [n.tief])[0] + (n.nautisch.length ? 30 * MIN : 0);
   r.value = Math.round(start / (10 * MIN)); zeitText();
   if (sicht) karteZeichnen();
 }
-function zeitText() { const t = $('#w-zeit').value * 10 * MIN; $('#w-zeittext').textContent = `${uhr(t)}${KOMMA}${f('tag', t)}`; $('#w-zeit').setAttribute('aria-valuetext', $('#w-zeittext').textContent); $('#w-gross').href = fremd('himmel', { t: wand(t), ansicht: 'ganzhimmel' }); return t; }
-async function karteZeichnen() {
-  const nr = ++kartenLauf, j = +S.datum.slice(0, 4), zeit = () => $('#w-zeit').value * 10 * MIN;
+function zeitText(genau) { const t = genau || $('#w-zeit').value * 10 * MIN; $('#w-zeittext').textContent = `${uhr(t)}${KOMMA}${f('tag', t)} (${versatz(S.ort.tz, t)})`; $('#w-zeit').setAttribute('aria-valuetext', $('#w-zeittext').textContent); $('#w-gross').href = fremd('himmel', { t: wand(t), ansicht: 'ganzhimmel' }); return t; }
+async function karteZeichnen(genau) {
+  const nr = ++kartenLauf, j = +S.datum.slice(0, 4), zeit = () => genau || $('#w-zeit').value * 10 * MIN;
   try {
     if (!S.karte || kartenJahr !== j) {
       katalog ||= await hol('sternkatalog.json');
@@ -295,45 +370,101 @@ async function karteZeichnen() {
       const alt = $('#w-karte'), svg = alt.cloneNode(false); alt.replaceWith(svg);   // frische Ansicht je Jahr
       const d = HimmelAnsicht.datenAus(katalog, bd); d._bahnenUrl = `${W}himmel/bahnen_${j}.json`;
       S.karte = new HimmelAnsicht(svg, d, { ort: { ...S.ort, name: S.ort.name || koord(S.ort) }, zeit: zeit(), ansicht: 'ganzhimmel', sprache: L === 'de' ? 'de' : 'en' });
+      S.karte.optionen.deepsky = false; S.karte.zusatz = bahnZeichnen;
       kartenJahr = j; $('#w-klaedt').hidden = true; svg.style.visibility = '';
     }
     S.karte.setzeOrt({ ...S.ort, name: S.ort.name || koord(S.ort) }); S.karte.setzeZeit(zeit());
   } catch (e) { if (nr !== kartenLauf) return; console.error(e); $('#w-klaedt').hidden = false; $('#w-klaedt').textContent = T.karteFehler; }
 }
 
+/** Ueberflug in der Himmelskarte: Bahn, Pfeil, Beginn, hoechster Punkt und Ende mit Ortszeit */
+function flugbahn(x) {
+  const s = S.sats.find(q => q.name === x.name), B = sat.beobachter(S.ort), w = [];
+  for (let t = x.beginn.t; t <= x.ende.t + 1; t += Math.max(4000, (x.ende.t - x.beginn.t) / 40)) { const p = sat.ort(s.rec, t, B); if (p) w.push([p.az, p.alt]); }
+  S.ueberflug = { x, w }; $('#w-zeit').value = Math.round(x.max.t / (10 * MIN)); zeitText(x.max.t); sicht = true;
+  $('#w-fluginfo').textContent = `${x.name}: ${uhr(x.beginn.t)} ${richtungLang(x.beginn.az)} → ${uhr(x.max.t)} ${zahl(x.max.alt)}° ${richtungLang(x.max.az)} → ${uhr(x.ende.t)} ${richtungLang(x.ende.az)} (${versatz(S.ort.tz, x.max.t)})`;
+  karteZeichnen(x.max.t); $('#himmel').scrollIntoView({ behavior: globus.ruhig ? 'auto' : 'smooth' });
+}
+function bahnZeichnen(h, g) {
+  g.replaceChildren(); const f = S.ueberflug; if (!f) return;
+  const e = (n, a, t) => { const q = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) q.setAttribute(k, a[k]); if (t) q.textContent = t; g.append(q); return q; };
+  const p = f.w.map(([az, alt]) => h.punkt(az, alt)).filter(Boolean); if (p.length < 2) return;
+  const d = 'M' + p.map(q => q.map(v => v.toFixed(1)).join(' ')).join('L'); e('path', { d, fill: 'none', stroke: '#0a1029', 'stroke-width': 7, 'stroke-linecap': 'round' }); e('path', { d, fill: 'none', stroke: '#ffd36e', 'stroke-width': 3.5, 'stroke-linecap': 'round' });
+  const z = p[p.length - 1], v = p[p.length - 2], w = Math.atan2(z[1] - v[1], z[0] - v[0]), sp = a => `${(z[0] + 13 * Math.cos(w + a)).toFixed(1)},${(z[1] + 13 * Math.sin(w + a)).toFixed(1)}`;
+  e('polygon', { points: `${sp(0)} ${sp(2.3)} ${sp(-2.3)}`, fill: '#ffd36e' });
+  for (const [q, t, dy] of [[f.x.beginn, uhr(f.x.beginn.t), 16], [f.x.max, `${f.x.name} ${uhr(f.x.max.t)}`, -10], [f.x.ende, uhr(f.x.ende.t), 24]]) { const k = h.punkt(q.az, q.alt); if (!k) continue; e('circle', { cx: k[0], cy: k[1], r: 4, fill: '#fff' }); e('text', { x: k[0], y: k[1] + dy, 'text-anchor': 'middle', fill: '#ffe9b8', stroke: '#0a1029', 'stroke-width': 4, 'paint-order': 'stroke', 'font-size': 14, 'font-weight': 700 }, t); }
+}
+
+// ---------------------------------------------------------------- Ebenen des Globus
+const EB = [['bild', 'e_bild'], ['netz', 'e_netz'], ['grenzen', 'e_grenzen'], ['nacht', 'e_nacht'], ['zonen', 'e_zonen'], ['iss', 'e_iss'], ['polar', 'e_polar']];
+function zoneWaehlen() {
+  if (!globus.zonen || !S.ort) return;
+  const v = versatz(S.ort.tz); globus.zonen.wahl = { type: 'GeometryCollection', geometries: globus.zonen.gebiete.filter(g => versatz(g.tz) === v).map(g => g.geo.geometry) }; globus.neu();
+}
+async function ebeneLaden(k) {
+  if (k === 'grenzen' && !globus.grenzen) { const g = await grenzen(DATEN, L).catch(() => null); if (g) { globus.grenzen = g.linien; globus.laender = g.laender; } }
+  if (k === 'zonen' && !globus.zonen) { globus.zonen = await zeitzonen(DATEN, versatz).catch(() => null); zoneWaehlen(); }
+  if (k === 'polar') {
+    const p = $('#w-sw'), std = t => `${uhr(t)} ${versatz(S.ort ? S.ort.tz : 'UTC', t)}`; p.hidden = false; p.textContent = T.rechnet;
+    const [w, o] = await Promise.allSettled([sonnenwind(W), polarlicht()]);
+    if (o.value) globus.polar = o.value.feld;
+    p.innerHTML = (w.value ? `<b>${setze(T.sw, { v: zahl(w.value.v), b: zahl(w.value.bz, 1), k: w.value.kp === null ? '–' : zahl(w.value.kp, 1), z: std(w.value.t) })}</b>` : T.swFehler) + '<br>' + (o.value ? setze(T.swErkl, { z: std(o.value.t) }) : T.swFehler) + `<br><small>${T.swQuelle}</small>`;
+  }
+  globus.neu();
+}
+function ebenenEinrichten() {
+  const box = $('#w-ebenen');
+  box.innerHTML = EB.map(([k, t]) => `<label><input type="checkbox" data-e="${k}"${globus.e[k] ? ' checked' : ''}><span>${T[t]}</span></label>`).join('');
+  const zeig = () => { $('#w-zonenerkl').hidden = !globus.e.zonen; $('#w-iss').hidden = !globus.e.iss; if (!globus.e.polar) $('#w-sw').hidden = true; };
+  box.onchange = e => { const k = e.target.dataset.e; globus.ebene(k, e.target.checked); if (e.target.checked) ebeneLaden(k); zeig(); };
+  zeig(); ebeneLaden('grenzen');
+}
+
 // ---------------------------------------------------------------- Start
 async function start() {
   const H = window.HimmelAnsicht; H.zonenUrl = W + 'himmel/zonenpunkte.json'; astro.setzeHimmel(H);
-  globus = new Globus($('#w-globus'), { beiStadt: s => waehle(stadt(s.o)), beiPunkt: nimmPunkt });
+  globus = new Globus($('#w-globus'), { bild: $('#w-bild'), basis: W + 'welt/karte/', hs: T.hs, rtl: L === 'ar', beiPunkt: (a, b) => nimmPunkt(a, b), beiNah: listeLaden,
+    beiStadt: s => waehle(s.o ? stadt(s.o) : { ...S.liste.ort(s.nr), zonenArt: '' }, { vonHand: true }) });
+  spracheEinrichten(); ebenenEinrichten();
   hol('land110.json').then(d => globus.setzeLand(d));
   $('#w-plus').onclick = () => globus.zoome(1.5); $('#w-minus').onclick = () => globus.zoome(1 / 1.5);
+  $('#w-zumort').onclick = () => S.ort && globus.fliege(S.ort.lon, S.ort.lat, Math.max(globus.zoom, 5)); $('#w-erde').onclick = () => globus.fliege(...globus.mitte(), 1);
   const j = new Date().getUTCFullYear(), q = new URLSearchParams(location.search), nq = q.get('nacht');
   const datum = nq && /^\d{4}-\d\d-\d\d$/.test(nq) && isFinite(Date.parse(nq)) && +nq.slice(0, 4) >= jahre.min && +nq.slice(0, 4) <= jahre.max ? nq : null;
   const [o0, w] = await Promise.all([hol('himmel/orte.json'), hol('himmel/weltorte.json'), jahrLaden(j), datum && jahrLaden(+datum.slice(0, 4)),
     hol('sat/bahnen.json').then(d => { S.bahn = d; }).catch(() => {})]);
   S.orte = H.orteZusammen(o0, w).orte; S.bereit = true;
-  globus.staedte = S.orte.map(o => ({ o, lon: o.lon, lat: o.lat, name: ortsname(o), rang: GROSS.includes(o.id) ? 0 : o.gruppe === 'de' ? 5 : o.gruppe === 'stw' ? 4 : 2 }));
+  globus.staedte = S.orte.map(o => ({ o, lon: o.lon, lat: o.lat, name: ortsname(o), rang: GROSS.includes(o.id) ? 0 : o.gruppe === 'de' ? 5 : o.gruppe === 'stw' ? 6 : 2 }));
   sucheEinrichten();
   $('#w-datum').onchange = e => datumSetzen(e.target.value);
   $('#w-vor').onclick = () => datumSetzen(verschiebe(S.datum, 1)); $('#w-zurueck').onclick = () => datumSetzen(verschiebe(S.datum, -1));
   $('#w-heutek').onclick = () => datumSetzen(astro.abendDatum(Date.now(), S.ort));
-  $('#w-zeit').addEventListener('input', () => { zeitText(); if (S.karte) karteZeichnen(); });
-  // Sprachlinks behalten Ort und Nacht
-  document.querySelectorAll('[data-sprache]').forEach(a => a.addEventListener('click', () => { a.href = a.href.split('?')[0] + adresse(); }));
-  const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon')), id = q.get('ort'), g = gemerkt(), opt = { datum, still: true, zoom: 1.6 };
+  $('#w-zeit').addEventListener('input', () => { S.ueberflug = null; $('#w-fluginfo').textContent = ''; zeitText(); if (S.karte) karteZeichnen(); });
+  const g = gemerkt(), opt = { datum, still: true, zoom: location.hash === '#ort' ? 5 : 1.6 };
   S.datumFest = !!datum;
-  const st = id && S.orte.find(o => o.id === id.toLowerCase());
-  if (st) waehle(stadt(st), opt);
-  else if (isFinite(lat) && isFinite(lon)) {
-    const nr = S.wahl, o = await punkt(lat, lon, q.get('tz'), (q.get('name') || '').slice(0, 60), parseFloat(q.get('h')));
+  // Ort aus der Adresse (auch beim Zurueckblaettern)
+  const ausAdresse = async (q, opt) => {
+    const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon')), id = q.get('ort'), st = id && S.orte.find(o => o.id === id.toLowerCase());
+    if (st) { waehle(stadt(st), opt); return true; }
+    if (!isFinite(lat) || !isFinite(lon)) return false;
+    const nr = S.wahl, o = await punkt(lat, lon, q.get('tz'), (q.get('name') || '').slice(0, 60), parseFloat(q.get('h'))), a = Y.lies();
+    if (a && Math.abs(a.lat - lat) < .01 && Math.abs(a.lon - lon) < .01) o.land = a.land;
     if (nr === S.wahl) waehle(o, opt);
-  }
+    return true;
+  };
+  addEventListener('popstate', () => { if (location.hash && !location.search) return; const q = new URLSearchParams(location.search), d = q.get('nacht'); S.datumFest = !!d; ausAdresse(q, { still: true, datum: /^\d{4}-\d\d-\d\d$/.test(d || '') ? d : null }); });
+  const y = Y.lies(), yst = y && y.id && S.orte.find(o => o.id === y.id);
+  if (await ausAdresse(q, opt)) { /* Ort aus dem Link */ }
+  else if (yst) waehle(stadt(yst), { ...opt, still: false });
+  else if (y) waehle({ zonenArt: '', id: '', ...y }, { ...opt, still: false });
   else if (g) waehle(g.ort, opt);
   else {
     const z = Intl.DateTimeFormat().resolvedOptions().timeZone, k = z && kanon(z), l = S.orte.filter(o => k && kanon(o.tz) === k && o.gruppe !== 'stw');
     const o = l.find(x => x.id === 'kiel') || l.find(x => GROSS.includes(x.id)) || l[0] || S.orte.find(x => x.id === { de: 'kiel', en: 'london', es: 'madrid', fr: 'paris', pt: 'sao-paulo', ru: 'moskau', zh: 'peking', ja: 'tokio', hi: 'neu-delhi', ar: 'kairo' }[L]);
     waehle(stadt(o), { ...opt, vermutet: true });
   }
+  if (!location.search) history.replaceState(null, '', adresse() + location.hash);
+  if (location.hash === '#ort') { const h = $('#ort'); if (h) h.focus({ preventScroll: true }); }
   issStellen(); setInterval(() => { if (!document.hidden) { issStellen(); uhrStellen(); } }, 5000);
   new IntersectionObserver((e, b) => { if (e.some(x => x.isIntersecting)) { b.disconnect(); sicht = true; if (S.nacht) karteZeichnen(); } }, { rootMargin: '300px' }).observe($('#w-karte-box'));
 }

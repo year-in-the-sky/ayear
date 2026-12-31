@@ -62,16 +62,15 @@ def nav(lang, pfade, aktiv="welt"):
         k = m.kopfnav(m.T[lang], lang, tiefe, aktiv, "@@", op="")
         k = re.sub(r'<a href="@@".*?</a></nav>', "", k)
     else:
-        en = pre + "en/"
-        punkte = [(x["n_welt"], pre + x["pfad"], aktiv == "welt", None), (x["n_himmel"], en + "himmel/", False, "en"),
-                  (x["n_heute"], en + "heute/", False, "en"), (x["n_sat"], pre + "sat/en/", False, "en"),
-                  (x["n_sonne"], en + "sonne/", False, "en"), (x["n_ss"], en + "sonnensystem/", False, "en")]
-        k = f'<nav class="kopfnav" aria-label="{x["nav"]}">' + "".join(
-            f'<a href="{u}"{" aria-current=\"page\"" if a else ""}{f" hreflang=\"{h}\"" if h else ""}>{e_(n)}</a>' for n, u, a, h in punkte)
+        en, da = pre + "en/", "" if aktiv == "welt" else pre + x["pfad"]      # eigene Abschnitte in der eigenen Sprache
+        punkte = [(x["n_nacht"], da + "#nacht"), (x["n_wetter"], da + "#wetter"), (x["planeten"], da + "#planeten"), (x["n_sat"], da + "#sat"), (x["n_karte"], da + "#himmel")]
+        mehr = [(x["n_heute"], en + "heute/"), (x["n_himmel"], en + "himmel/"), (x["n_sonne"], en + "sonne/"), (x["n_ss"], en + "sonnensystem/"), (x["n_start"], en)]
+        k = (f'<nav class="kopfnav" aria-label="{x["nav"]}">' + "".join(f'<a href="{u}">{e_(n)}</a>' for n, u in punkte)
+             + f'<details class="w-menue"><summary>{x["mehrSeiten"]}</summary><div>' + "".join(f'<a href="{u}" hreflang="en">{e_(n)}</a>' for n, u in mehr) + "</div></details>")
     andere = "".join(f'<a href="{pre}{p}" lang="{s}" hreflang="{s}" data-sprache>{TEXTE[s]["sprachname"]}</a>'
                      for s, p in pfade.items() if s != lang)
     if len(pfade) > 4:                              # viele Sprachen: eigene Zeile
-        return k + f'</nav><nav class="kopfnav w-sprachen" aria-label="{S_NAV[lang]}">{andere}</nav>'
+        return k + f'<details class="w-menue w-sprachen"><summary>{TEXTE[lang]["sprachname"]}</summary><div role="group" aria-label="{S_NAV[lang]}">{andere}</div></details></nav>'
     return k + andere + "</nav>"
 
 
@@ -108,28 +107,33 @@ def weltseite(lang, jahre):
     staedte = (f'<h2>{x["staedte"]}</h2><p>{x["staedteIntro"]}</p><ul class="w-staedte">'
                + "".join(f'<li><a href="{pre}{p}">{e_(n)}</a></li>' for n, p in st) + "</ul>") if st else ""
     inhalt = f"""<noscript><p class="hinweis">{x["noscript"]}</p></noscript>
-<div class="w-kopf"><div><div class="w-globusbox"><canvas id="w-globus" tabindex="0" role="application" aria-label="{e_(x["globus"])}"></canvas>
-<div class="w-zoom"><button type="button" id="w-plus" aria-label="{x["groesser"]}">+</button><button type="button" id="w-minus" aria-label="{x["kleiner"]}">−</button></div></div>
-<p class="leise">{e_(x["bedienung"])}</p><p class="leise" id="w-iss"></p></div>
-<div><div class="w-suchfeld"><label for="w-suche">{x["suche"]}<input id="w-suche" type="text" role="combobox" aria-expanded="false" aria-controls="w-treffer" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="{e_(x["sucheHilfe"])}"></label>
+<div class="w-info" id="w-sprachinfo" role="status" hidden></div>
+<div class="w-suchzeile"><div class="w-suchfeld"><label for="w-suche">{x["suche"]}<input id="w-suche" type="text" role="combobox" aria-expanded="false" aria-controls="w-treffer" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="{e_(x["sucheHilfe"])}"></label>
 <button type="button" id="w-meiner">{x["meiner"]}</button><ul id="w-treffer" role="listbox" aria-label="{x["suche"]}" hidden></ul></div>
-<p id="w-meldung" role="status"></p><div class="w-ort" id="w-ort"></div></div></div>
-<h2 id="nacht">{x["nacht"]}</h2>
-<div class="w-datum"><p id="w-nachtkopf"></p><button type="button" id="w-zurueck" aria-label="{x["zurueck"]}">‹</button><input type="date" id="w-datum" aria-label="{x["datum"]}" min="{jahre[0]}-01-01" max="{jahre[-1]}-12-31"><button type="button" id="w-vor" aria-label="{x["vor"]}">›</button><button type="button" id="w-heutek">{x["heute"]}</button></div>
-<div id="w-nacht"></div>
-<h2 id="sat">{x["sat"]}</h2><p>{e_(x["satIntro"])}</p><div id="w-sat"></div>
+<label class="w-folge"><input type="checkbox" id="w-sprachfolge" checked> {x["spFolgt"]}</label></div>
+<p id="w-meldung" role="status"></p>
+<div class="w-kopf"><div class="w-links"><div class="w-globusbox"><canvas id="w-bild" aria-hidden="true"></canvas><canvas id="w-globus" tabindex="0" role="application" aria-label="{e_(x["globus"])}"></canvas>
+<div class="w-zoom"><button type="button" id="w-plus" aria-label="{x["groesser"]}">+</button><button type="button" id="w-minus" aria-label="{x["kleiner"]}">−</button></div></div>
+<div class="w-globusleiste"><details class="w-ebenenbox"><summary>{x["ebenen"]}</summary><div id="w-ebenen"></div></details><button type="button" id="w-zumort">{x["zumOrt"]}</button><button type="button" id="w-erde">{x["ganzeErde"]}</button></div>
+<p class="leise">{e_(x["bedienung"])}</p><p class="leise" id="w-zonenerkl" hidden>{e_(x["zonenErkl"])}</p><p class="leise" id="w-sw" hidden></p><p class="leise" id="w-iss"></p></div>
+<div class="w-rechts" id="nacht"><div class="w-ort" id="w-ort"></div></div></div>
+<div class="w-nachtwahl"><p><b id="w-tag">{x["heuteNacht"]}</b> <span id="w-nachtkopf"></span></p><div class="w-datum"><button type="button" id="w-zurueck" aria-label="{x["zurueck"]}">‹</button><input type="date" id="w-datum" aria-label="{x["datum"]}" min="{jahre[0]}-01-01" max="{jahre[-1]}-12-31"><button type="button" id="w-vor" aria-label="{x["vor"]}">›</button><button type="button" id="w-heutek">{x["heute"]}</button></div></div>
 <h2 id="wetter">{x["wetter"]}</h2><div id="w-wetter"></div>
+<h2 id="planeten">{x["sonne"]} · {x["mond"]} · {x["planeten"]}</h2><div id="w-nacht"></div>
+<h2 id="sat">{x["sat"]}</h2><p>{e_(x["satIntro"])}</p><div id="w-sat"></div>
 <h2 id="himmel">{x["himmel"]}</h2><p>{e_(x["himmelIntro"])} {e_(x["kartenSprache"])}</p>
-<div class="w-regler"><label for="w-zeit">{x["himmelZeit"]}</label><input type="range" id="w-zeit" step="1"><output id="w-zeittext" for="w-zeit"></output></div>
+<div class="w-regler"><label for="w-zeit">{x["himmelZeit"]}</label><input type="range" id="w-zeit" step="1"><output id="w-zeittext" for="w-zeit"></output></div><p id="w-fluginfo" role="status"></p>
 <div id="w-karte-box"><svg id="w-karte" role="img" aria-label="{x["himmel"]}"{'' if lang in ("de", "en") else ' lang="en"'}></svg><p id="w-klaedt">{x["himmelLaedt"]}</p></div>
 <p><a id="w-gross" href="{pre}{"" if lang == "de" else "en/"}himmel/">{e_(x["himmelGross"])}</a><br><a id="w-heute" href="{pre}{"" if lang == "de" else "en/"}heute/">{e_(x["heuteLink"])}</a></p>
-{staedte}<div class="w-text"><h2>{x["wieTitel"]}</h2>{"".join(f"<p>{e_(a)}</p>" for a in x["wie"])}<p class="leise">{e_(x["datenschutz"])}</p><p class="leise">{e_(x["quellen"])}</p></div>"""
+{staedte}<details class="w-text"><summary>{x["details"]}</summary>{"".join(f"<p>{e_(a)}</p>" for a in x["wie"])}<p class="leise">{e_(x["datenschutz"])}</p><p class="leise">{e_(x["quellen"])}</p></details>
+<div id="w-toast" role="status" aria-live="polite" hidden></div>"""
+    heim = {s: [TEXTE[s]["spNeu"], TEXTE[s]["spWeiter"]] for s in SPRACHEN if s != lang}
     hjs = m.HIER.parent / "tools" / "himmel" / "web"
     js = (f'<link rel="stylesheet" href="{pre}himmel/himmelansicht.css?v={vers(hjs / "himmel.css")}">\n'
-          f'<script>window.WELT = {{sprache: "{lang}", wurzel: "{pre}", jahre: {json.dumps(jahre)}, texte: {js_json(x)}, namen: {js_json(NAMEN.get(lang, {}))}}};</script>\n'
+          f'<script>window.WELT = {{sprache: "{lang}", wurzel: "{pre}", jahre: {json.dumps(jahre)}, texte: {js_json(x)}, namen: {js_json(NAMEN.get(lang, {}))}, heim: {js_json(heim)}}};</script>\n'
           f'<script src="{pre}himmel/himmelansicht.js?v={vers(hjs / "himmel.js")}"></script>\n'
           f'<script src="{pre}welt/welt.js?v={vers(WELT / "welt.js")}"></script>')
-    return rahmen(lang, pfade, x["titel"], x["h1"], x["intro"], inhalt, x["beschreibung"], js)
+    return rahmen(lang, pfade, x["titel"], x["h1"], x["introKurz"], inhalt, x["beschreibung"], js)
 
 
 # ---------------------------------------------------------------- Stadtseiten
@@ -250,6 +254,7 @@ def welt_dateien(ziel, klon):
     (ziel / "welt").mkdir(parents=True, exist_ok=True)
     for n in ("welt.js", "welt.css"):
         shutil.copy2(WELT / n, ziel / "welt" / n)
+    shutil.copytree(WELT / "daten", ziel / "welt" / "daten", dirs_exist_ok=True)      # Ortsliste, Zeitzonen, Grenzen; karte/ liegt nur im Pages-Repo (karte_bauen.py)
     for lang in SPRACHEN:
         m.schreibe_text(ziel / TEXTE[lang]["pfad"] / "index.html", weltseite(lang, jahre))
     for lang, x in STEXTE.items():

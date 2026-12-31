@@ -198,6 +198,12 @@ QUELLEN = [
      "Meteorströme (Maximum, Radiant und seine Drift, Zenitstundenrate)",
      "meteor showers (maximum, radiant and its drift, ZHR)",
      "Werte aus dem IMO-Meteorstromkalender, mit Quellenangabe", "values from the IMO shower calendar, with attribution"),
+    ("NASA GIBS: Blue Marble, Black Marble", "https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api",
+     "Satellitenbild und Nachtlichter auf dem Globus der Seite Weltweit", "satellite image and night lights on the globe of the Worldwide page",
+     "NASA, US-Regierungswerk (gemeinfrei)", "NASA, US government work (public domain)"),
+    ("timezone-boundary-builder, OpenStreetMap", "https://github.com/evansiroky/timezone-boundary-builder",
+     "Grenzen der Zeitzonen auf dem Globus (vereinfacht, /welt/daten/zeitzonen.json)", "time zone boundaries on the globe (simplified, /welt/daten/zeitzonen.json)",
+     "© OpenStreetMap-Mitwirkende, ODbL 1.0", "© OpenStreetMap contributors, ODbL 1.0"),
     ("Natural Earth", "https://www.naturalearthdata.com/",
      "Küsten und Grenzen in den PDF-Karten, Landflächen (1:110 Mio.) in den Kartenvorschauen", "coastlines and borders in the PDF maps, land areas (1:110 million) in the map previews", "gemeinfrei", "public domain"),
     ("Python, Matplotlib, NumPy", "https://matplotlib.org/",
@@ -289,7 +295,8 @@ CSS = (HIER / "stil.css").read_text(encoding="utf-8")
 _svg = HIER / "hintergrund.svg"
 CSS = CSS.replace("hintergrund.svg)", "hintergrund.svg?v=" + hashlib.md5(_svg.read_bytes()).hexdigest()[:8] + ")")
 CSS_V = hashlib.md5(CSS.encode()).hexdigest()[:8]
-SEITE_JS = (HIER / "seite.js").read_text(encoding="utf-8")
+ORT_JS = (HIER / "ort.js").read_text(encoding="utf-8")       # ein Ort fuer die ganze Website; /sat/ laedt /ort.js einzeln
+SEITE_JS = (HIER / "seite.js").read_text(encoding="utf-8").rstrip("\n") + "\n\n" + ORT_JS
 SEITE_JS_V = hashlib.md5(SEITE_JS.encode()).hexdigest()[:8]
 
 # Besucherzaehler GoatCounter (gehostet, ohne Cookies). Leer = aus.
@@ -2836,7 +2843,10 @@ def impressum(lang):
                 "Seite Weltweit fragt der Browser das Beobachtungswetter erst auf Knopfdruck direkt bei open-meteo.com "
                 "ab und überträgt dabei die IP-Adresse und die auf 0,1° gerundeten Koordinaten des gewählten Orts; "
                 "Open-Meteo speichert Protokolle bis zu 90 Tage. „Ort 30 Tage merken“ legt den Ort nur im eigenen "
-                "Browser ab (localStorage), „Gemerkten Ort löschen“ entfernt ihn. Solange "
+                "Browser ab (localStorage), „Gemerkten Ort löschen“ entfernt ihn. Wer einen Ort wählt, behält ihn auf "
+                "allen Seiten: Ort und Sprachwahl liegen dafür bis zum Schließen des Tabs im eigenen Browser "
+                "(sessionStorage). Das Polarlichtoval auf dem Globus lädt der Browser erst nach dem Einschalten direkt "
+                "von services.swpc.noaa.gov (NOAA, USA), das dabei die IP-Adresse sieht. Solange "
                 "der Server-Monitor keinen aktuellen Stand liefert, prüft der Browser beim Öffnen dieses Impressums "
                 "die oben als „dieser Seite (im Browser)“ markierten Quellen mit je einer kleinen Anfrage; auch "
                 "diese Server sehen dabei die IP-Adresse.</p>")
@@ -2869,6 +2879,9 @@ def impressum(lang):
                 "open-meteo.com, only when you press the button, and sends your IP address and the coordinates of the "
                 "chosen place rounded to 0.1°; Open-Meteo keeps logs for up to 90 days. Remembering a place for 30 "
                 "days stores it only in your own browser (localStorage), and you can delete it there at any time. "
+                "A place you choose applies to all pages: place and language are kept in your own browser "
+                "(sessionStorage) until you close the tab. The aurora oval on the globe is loaded directly from "
+                "services.swpc.noaa.gov (NOAA, USA) only after you switch it on; that server sees your IP address. "
                 "As long as the server monitor has no current status, opening this legal notice "
                 "makes your browser send one small request to each source marked “this site (in your browser)” "
                 "above; these servers see your IP address as well.</p>")
@@ -3659,6 +3672,7 @@ def main():
     # gemeinsame Dateien
     schreibe_text(repo / "stil.css", CSS.strip() + "\n")
     schreibe_text(repo / "seite.js", SEITE_JS)
+    schreibe_text(repo / "ort.js", ORT_JS)
     schreibe_text(repo / "karte.js", JS.strip() + "\n")
     shutil.copy2(HIER / "hintergrund.svg", repo / "hintergrund.svg")
     shutil.copy2(LAND, repo / "land110.json")

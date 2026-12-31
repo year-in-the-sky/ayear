@@ -28,6 +28,7 @@ def main():
     m.ZIEL = klon / str(m.dt.date.today().year)       # Jahre fuer die Navigation (Planeten)
     (ziel / "himmel").mkdir(parents=True, exist_ok=True)
     m.schreibe_text(ziel / "seite.js", m.SEITE_JS)
+    m.schreibe_text(ziel / "ort.js", m.ORT_JS)
     m.schreibe_text(ziel / "stil.css", m.CSS.strip() + "\n")
     hw = m.HIER.parent / "tools" / "himmel" / "web"
     shutil.copy2(hw / "himmel.js", ziel / "himmel" / "himmelansicht.js")

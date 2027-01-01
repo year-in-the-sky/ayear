@@ -94,8 +94,8 @@ def seite(m, repo, lang):
                  "In southern Spain and North Africa it is total: there the Sun disappears completely.")
              + f'</p><p><a class="hj-knopf" href="{ziel(e)}">{S("Zeiten und Karte zur Finsternis", "Eclipse times and map")} →</a></p></div>'
              f'<img src="{b}sofi_{lang}.svg?v={BILD_V}" width="524" height="500" loading="lazy" alt="'
-             + S("Ansicht aus Kiel: um 11:10 Uhr verdeckt der Mond rechts unten 41 % des Sonnendurchmessers, darunter vier Phasen von 10:30 bis 11:50 Uhr",
-                 "View from Kiel: at 11:10 the Moon covers 41% of the Sun’s diameter at the lower right, with four phases from 10:30 to 11:50 below")
+             + S("Ansicht aus Kiel: um 11:11 Uhr verdeckt der Mond rechts unten 41 % des Sonnendurchmessers, darunter vier Phasen von 10:30 bis 11:50 Uhr",
+                 "View from Kiel: at 11:11 the Moon covers 41% of the Sun’s diameter at the lower right, with four phases from 10:30 to 11:50 below")
              + f'"><img src="{b}karte_{lang}.svg?v={BILD_V}" width="524" height="424" loading="lazy" alt="'
              + S("Karte: Die Zone der Totalität läuft über Südspanien und Nordafrika, Kiel liegt weit nördlich davon",
                  "Map: the path of totality crosses southern Spain and North Africa, far south of Kiel") + '"></section>')

@@ -1245,9 +1245,21 @@ def zahl(x, n, lang):
     return s.replace(".", ",") if lang == "de" else s
 
 
+def anteil(x, lang):
+    """0.296 -> '30 %', sehr kleine Werte 'weniger als 1 %'"""
+    return f"{round(x * 100)} %" if x >= 0.01 else S_T(lang, "weniger als 1 %", "less than 1 %")
+
+
+def uz_rund(s, lang):
+    """wie uz, aber auf die Minute gerundet: nur fuer die Ortswerte der Sonnenfinsternisse (ORTE_NORD), deren Kieler
+    Werte finsternisse_angleichen.py gerundet in den Katalog schreibt. Alle anderen Texte schneiden ab (texte.py, ICS)."""
+    t = dt.datetime.fromisoformat(s.replace("Z", "+00:00")) + dt.timedelta(seconds=30)
+    return uz(t.isoformat(), lang)
+
+
 def uz(s, lang, mit_tag=False):
     """UTC-Text -> Ortszeit '20:06' (mit_tag: '12. Aug., 20:06' / '12 Aug, 20:06')"""
-    t = ortszeit(dt.datetime.fromisoformat(s.replace("Z", "+00:00")) + dt.timedelta(seconds=30))     # gerundet
+    t = ortszeit(dt.datetime.fromisoformat(s.replace("Z", "+00:00")))
     return (f"{tag_text(t, lang)}, " if mit_tag else "") + f"{t:%H:%M}"
 
 
@@ -1285,7 +1297,7 @@ def nord_tabelle(e, lang):
                               "no occultation (the star passes just beside the Moon)") if e["typ"] == "bed" else
                     S_T(lang, "nicht zu sehen", "not visible")]
         if sofi:
-            return [name, uz(w["beginn"], lang), uz(w["utc"], lang), uz(w["ende"], lang),
+            return [name, uz_rund(w["beginn"], lang), uz_rund(w["utc"], lang), uz_rund(w["ende"], lang),
                     f'{round(w["bedeckung"] * 100)} %' if w.get("bedeckung") is not None else "–",
                     f'{round(w["groesse"] * 100)} %', f'{round(w["hoehe"])}°']
         if mofi:
@@ -1589,10 +1601,10 @@ def kurzantworten(e, j, lang, zone, alle):
         if z:
             a.append((S_T(lang, f"Wann ist die Sonnenfinsternis am {tag} {j} zu sehen?",
                           f"When can the solar eclipse on {tag} {j} be seen?"),
-                      " ".join(S_T(lang, f"<b>{n}:</b> {uz(x['beginn'], lang)} bis {uz(x['ende'], lang)} Uhr, am stärksten um "
-                                         f"{uz(x['utc'], lang)} Uhr mit {round(x['bedeckung'] * 100)} % der Sonnenfläche.",
-                                   f"<b>{n}:</b> {uz(x['beginn'], lang)} to {uz(x['ende'], lang)}, deepest at "
-                                   f"{uz(x['utc'], lang)} with {round(x['bedeckung'] * 100)} % of the Sun’s area covered.")
+                      " ".join(S_T(lang, f"<b>{n}:</b> {uz_rund(x['beginn'], lang)} bis {uz_rund(x['ende'], lang)} Uhr, am stärksten um "
+                                         f"{uz_rund(x['utc'], lang)} Uhr mit {anteil(x['bedeckung'], lang)} der Sonnenfläche.",
+                                   f"<b>{n}:</b> {uz_rund(x['beginn'], lang)} to {uz_rund(x['ende'], lang)}, deepest at "
+                                   f"{uz_rund(x['utc'], lang)} with {anteil(x['bedeckung'], lang)} of the Sun’s area covered.")
                                for n, x in z)))
         lt = ", ".join(land_namen(zone[2], lang)) if zone else ""
         art = S_T(lang, "total" if "total" in e["art"] else "ringförmig", "total" if "total" in e["art"] else "annular")
@@ -1752,10 +1764,10 @@ def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre, alle=()):
     d = ORTE_NORD.get(e["id"]) or {}
     if e["typ"] == "fin" and e["art"].startswith("sofi") and e["sicht"] == "ja" and (d.get(ORT["id"]) or {}).get("bedeckung"):
         k = d[ORT["id"]]
-        beschr = (f"{kern}: " + S_T(lang, f"In Kiel {uz(k['beginn'], lang)} bis {uz(k['ende'], lang)} Uhr, Maximum {uz(k['utc'], lang)} "
-                                          f"Uhr, {round(k['bedeckung'] * 100)} % der Sonne bedeckt. ",
-                                    f"from Kiel {uz(k['beginn'], lang)} to {uz(k['ende'], lang)}, maximum {uz(k['utc'], lang)}, "
-                                    f"{round(k['bedeckung'] * 100)} % of the Sun covered. ")
+        beschr = (f"{kern}: " + S_T(lang, f"In Kiel {uz_rund(k['beginn'], lang)} bis {uz_rund(k['ende'], lang)} Uhr, Maximum {uz_rund(k['utc'], lang)} "
+                                          f"Uhr, {anteil(k['bedeckung'], lang)} der Sonne bedeckt. ",
+                                    f"from Kiel {uz_rund(k['beginn'], lang)} to {uz_rund(k['ende'], lang)}, maximum {uz_rund(k['utc'], lang)}, "
+                                    f"{anteil(k['bedeckung'], lang)} of the Sun covered. ")
                   + S_T(lang, "Mit Zeiten für Hamburg, Bremen und Rostock.", "With times for Hamburg, Bremen and Rostock."))
     if len(beschr) > 200:
         beschr = beschr[:197].rsplit(" ", 1)[0] + " …"

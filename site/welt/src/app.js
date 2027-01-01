@@ -284,17 +284,20 @@ function kurz(hell) {
 }
 
 // ---------------------------------------------------------------- Himmelsjahr
-let jahrSicht = false, jahrBuendel = null;
+const gesehen = { 'w-jahr': false, 'w-pj': false }; let jahrBuendel = null;
 function jahrStellen() {
-  const w = $('#w-jahrwahl'), J = Math.min(jahre.max, S.jahrFest || new Date(Date.parse(S.datum) + 14 * TAG).getUTCFullYear()), name = S.ort.name || koord(S.ort);
-  w.value = J; $('#w-jahrtitel').textContent = setze(T.jahrT, { j: J, ort: name });
-  if (!jahrSicht) return;
+  const J = Math.min(jahre.max, S.jahrFest || new Date(Date.parse(S.datum) + 14 * TAG).getUTCFullYear()), name = S.ort.name || koord(S.ort);
+  $('#w-jahrwahl').value = $('#w-pjwahl').value = J; $('#w-jahrtitel').textContent = setze(T.jahrT, { j: J, ort: name }); $('#w-pjtitel').textContent = setze(T.pjT, { j: J, ort: name });
+  const da = Object.keys(gesehen).filter(k => gesehen[k]); if (!da.length) return;
   jahrBuendel ||= new Promise((ja, nein) => { const s = document.createElement('script'); s.src = CFG.jahrjs; s.onload = ja; s.onerror = nein; document.head.append(s); });
-  jahrBuendel.then(() => window.YISJahr.jahr($('#w-jahr'), { ort: S.ort, J, T, L, W, name })).catch(() => { jahrBuendel = null; $('#w-jahr').innerHTML = `<p>${T.nachtFehler}</p>`; });
+  // im Planetenjahr gewaehlte Nacht: ganze Seite darauf stellen, das Jahr im Diagramm bleibt
+  const waehle = async d => { S.jahrFest = J; await datumSetzen(d); $('#planeten').scrollIntoView({ behavior: globus.ruhig ? 'auto' : 'smooth' }); };
+  jahrBuendel.then(() => da.map(k => k === 'w-jahr' ? window.YISJahr.jahr($('#w-jahr'), { ort: S.ort, J, T, L, W, name }) : window.YISJahr.planeten($('#w-pj'), { ort: S.ort, J, T, L, W, name, datum: S.datum, waehle })))
+    .catch(() => { jahrBuendel = null; da.forEach(k => { $('#' + k).innerHTML = `<p>${T.nachtFehler}</p>`; }); });
 }
 function jahrEinrichten() {
-  $('#w-jahrwahl').onchange = e => { S.jahrFest = +e.target.value; jahrStellen(); };
-  new IntersectionObserver((e, b) => { if (e.some(x => x.isIntersecting)) { b.disconnect(); jahrSicht = true; if (S.nacht) jahrStellen(); } }, { rootMargin: '400px' }).observe($('#w-jahr'));
+  ['#w-jahrwahl', '#w-pjwahl'].forEach(w => { $(w).onchange = e => { S.jahrFest = +e.target.value; jahrStellen(); }; });
+  for (const k in gesehen) new IntersectionObserver((e, b) => { if (e.some(x => x.isIntersecting)) { b.disconnect(); gesehen[k] = true; if (S.nacht) jahrStellen(); } }, { rootMargin: '400px' }).observe($('#' + k));
 }
 
 // ---------------------------------------------------------------- Satelliten

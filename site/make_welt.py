@@ -63,7 +63,7 @@ def nav(lang, pfade, aktiv="welt"):
         k = re.sub(r'<a href="@@".*?</a></nav>', "", k)
     else:
         en, da = pre + "en/", "" if aktiv == "welt" else pre + x["pfad"]      # eigene Abschnitte in der eigenen Sprache
-        punkte = [(x["n_nacht"], da + "#nacht"), (x["n_wetter"], da + "#wetter"), (x["planeten"], da + "#planeten"), (x["n_sat"], da + "#sat"), (x["n_karte"], da + "#himmel"), (x["jahrK"], da + "#jahr")]
+        punkte = [(x["n_nacht"], da + "#nacht"), (x["n_wetter"], da + "#wetter"), (x["planeten"], da + "#planeten"), (x["pjK"], da + "#planetenjahr"), (x["n_sat"], da + "#sat"), (x["n_karte"], da + "#himmel"), (x["jahrK"], da + "#jahr")]
         mehr = [(x["n_heute"], en + "heute/"), (x["n_himmel"], en + "himmel/"), (x["n_sonne"], en + "sonne/"), (x["n_ss"], en + "sonnensystem/"), (x["n_start"], en)]
         k = (f'<nav class="kopfnav" aria-label="{x["nav"]}">' + "".join(f'<a href="{u}">{e_(n)}</a>' for n, u in punkte)
              + f'<details class="w-menue"><summary>{x["mehrSeiten"]}</summary><div>' + "".join(f'<a href="{u}" hreflang="en">{e_(n)}</a>' for n, u in mehr) + "</div></details>")
@@ -124,6 +124,7 @@ def weltseite(lang, jahre):
 <div class="w-nachtwahl"><p><b id="w-tag">{x["heuteNacht"]}</b> <span id="w-nachtkopf"></span></p><div class="w-datum"><button type="button" id="w-zurueck" aria-label="{x["zurueck"]}">‹</button><input type="date" id="w-datum" aria-label="{x["datum"]}" min="{jahre[0]}-01-01" max="{jahre[-1]}-12-31"><button type="button" id="w-vor" aria-label="{x["vor"]}">›</button><button type="button" id="w-heutek">{x["heute"]}</button></div></div>
 <h2 id="wetter">{x["wetter"]}</h2><p class="w-kontext"></p><div id="w-wetter"></div>
 <h2 id="planeten">{x["sonne"]} · {x["mond"]} · {x["planeten"]}</h2><p class="w-kontext"></p><div id="w-nacht"></div>
+<h2 id="planetenjahr"><span id="w-pjtitel">{x["pjK"]}</span></h2><p><label>{x["jahrW"]} <select id="w-pjwahl">{"".join(f"<option>{j}</option>" for j in jahre)}</select></label></p><div id="w-pj"></div>
 <h2 id="sat">{x["sat"]}</h2><p class="w-kontext"></p><p>{e_(x["satIntro"])}</p><div id="w-sat"></div>
 <h2 id="himmel">{x["himmel"]}</h2><p>{e_(x["himmelIntro"])} {e_(x["kartenSprache"])}</p>
 <div class="w-regler"><label for="w-zeit">{x["himmelZeit"]}</label><input type="range" id="w-zeit" step="1"><output id="w-zeittext" for="w-zeit"></output></div><p id="w-fluginfo" role="status"></p>

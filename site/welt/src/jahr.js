@@ -4,6 +4,7 @@ import * as A from 'astronomy-engine';
 import * as astro from './astro.js';
 import * as sat from './satelliten.js';
 import * as wetter from './wetter.js';
+import * as planetenjahr from './planetenjahr.js';
 const { MIN, STD, TAG } = astro, NB = '\u00a0', D2R = Math.PI / 180;
 // Kuerzel, Sonnenlaenge des Maximums (J2000), Radiant (Rektaszension, Deklination), Zenitstundenrate: IMO-Meteorstromkalender
 const STROEME = [['QUA', 283.15, 230, 49, 80], ['LYR', 32.32, 271, 34, 18], ['ETA', 45.5, 338, -1, 50], ['SDA', 128, 340, -16, 25], ['PER', 140, 48, 58, 100], ['ORI', 208, 95, 16, 20], ['LEO', 235.27, 152, 22, 15], ['GEM', 262.2, 112, 33, 150], ['URS', 270.7, 217, 76, 10]];
@@ -153,5 +154,7 @@ async function start(box, { ort, T, L, W, name, versatz, wetterOk, weiter }) {
 }
 const stil = document.createElement('style');
 stil.textContent = '.yj{list-style:none;padding:0;margin:.4rem 0 1rem}.yj li{display:grid;grid-template-columns:11.5rem minmax(0,1fr);gap:.1rem 1rem;padding:.55rem 0;border-bottom:1px solid var(--rand,#ccd3e4)}.yj .wann{color:var(--leise,#5b6580)}.yj .was{display:block}.yj .r1 b{font-size:1.08em}.yj .r1{border-inline-start:4px solid var(--gold,#c79a3b);padding-inline-start:.7rem}.yj .r4 .was{display:inline;color:var(--leise,#5b6580)}.yk{margin:.6rem 0}.yk>div{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:.2rem 1rem;padding:.45rem 0;border-bottom:1px solid var(--rand,#ccd3e4)}.yk dt{color:var(--leise,#5b6580)}.yk dd{margin:0}.y-ort{margin:1.2rem 0}.y-ort summary,.y-kiel>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--link,#1a47a0)}@media(max-width:600px){.yj li{grid-template-columns:minmax(0,1fr)}.yk>div{grid-template-columns:7rem minmax(0,1fr)}}';
+stil.textContent += planetenjahr.STIL;
 document.head.append(stil);
-window.YISJahr = { jahr, start, termine: hole };
+const planeten = (box, o) => planetenjahr.zeige(box, { ...o, bereit: () => bereit(o.W, [o.J]) });
+window.YISJahr = { jahr, start, planeten, termine: hole, planetenRechnung: async (J, ort, W) => { await bereit(W, [J]); return planetenjahr.rechne(J, ort); } };

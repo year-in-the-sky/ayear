@@ -859,8 +859,17 @@ def pdf_zu(kuerzel, j, dateien, lang):
     return None
 
 
+def beob_zeit(e):
+    """UTC-Text der Beobachtungszeit; Opposition ohne beste Zeit (Pluto): Mitternacht UTC der Nacht"""
+    if e.get("beste_zeit"):
+        return e["beste_zeit"]
+    if e["typ"] == "pla" and e["art"] == "opposition" and e.get("nacht"):
+        return (dt.date.fromisoformat(e["nacht"]) + dt.timedelta(days=1)).isoformat() + "T00:00:00Z"
+    return e["utc"]
+
+
 def himmel_link(e, tiefe, lang):
-    q = f'?t={e.get("beste_zeit") or e["utc"]}' + (f'&amp;az={e["azimut"]}' if e.get("azimut") is not None else "")
+    q = f'?t={beob_zeit(e)}' + (f'&amp;az={e["azimut"]}' if e.get("azimut") is not None else "")
     if e["typ"] == "met" and e.get("azimut") is not None and (e.get("hoehe") or 0) > 35:
         # hoher Radiant: Blick so weit heben, dass er im Bild liegt (Ansicht reicht etwa 25 Grad ueber die Mitte)
         q += f'&amp;alt={min(60, round(e["hoehe"] - 15))}'
@@ -879,6 +888,10 @@ def ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe):
     for k in ("beginn", "ende"):
         if e.get(k):
             d[k] = e[k]
+    if e["typ"] == "pla" and e["art"] == "opposition":      # Kalendereintrag: nachts, nicht zum genauen Zeitpunkt
+        d["beginn"] = beob_zeit(e)
+        d["ende"] = (dt.datetime.fromisoformat(d["beginn"].replace("Z", "+00:00"))
+                     + dt.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     attrs = " ".join(f'data-{k}="{e_(v)}"' for k, v in d.items())
     links = []
     pdf = pdf_zu(e.get("pdf"), j, dateien, lang)
@@ -894,7 +907,7 @@ def ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe):
     if e["sicht"] in ("ja", "nah") and e["typ"] != "mond":
         links.append(f'<li><a href="{himmel_link(e, tiefe, lang)}">{S_T(lang, "Himmelsansicht", "Sky view")}</a></li>')
     if e["typ"] in ("pla", "mond"):
-        links.append(f'<li><a href="interaktiv/?t={e["utc"]}">{S_T(lang, "Interaktiv", "Interactive")}</a></li>')
+        links.append(f'<li><a href="interaktiv/?t={beob_zeit(e)}">{S_T(lang, "Interaktiv", "Interactive")}</a></li>')
     if e["typ"] == "trab" and e.get("objekt") in ("JUPITER", "SATURN") and MONDSEITE:
         m = int(e["ortszeit"][5:7])
         links.append(f'<li><a href="monde/#{e["objekt"].lower()}-m{m:02d}">'
@@ -1164,6 +1177,10 @@ def seiten_titel(e, lang, j, zone=None):
     if (str(j), e["id"]) in SLUG_DOPPELT:
         k += f' ({MON[lang][dt.date.fromisoformat(e["ortszeit"][:10]).month - 1]})'
     nord = S_T(lang, "Kiel und Norddeutschland", "Kiel and northern Germany")
+    if e["typ"] == "fin" and e["art"].startswith("sofi") and e["sicht"] == "ja":
+        tag = datum_lang(dt.date.fromisoformat(e["ortszeit"][:10]), lang)
+        return S_T(lang, f"Sonnenfinsternis am {tag} {j} in Norddeutschland: Uhrzeiten und Bedeckung",
+                   f"Solar eclipse on {tag} {j} from northern Germany: times and coverage")
     if e["typ"] == "fin" and e["art"].startswith("sofi") and zone and zone[2]:
         # Laender der Zone in Klammern (ohne Praeposition, die bei manchen Laendern einen Artikel braucht)
         ln = land_namen(zone[3], lang)
@@ -1230,7 +1247,7 @@ def zahl(x, n, lang):
 
 def uz(s, lang, mit_tag=False):
     """UTC-Text -> Ortszeit '20:06' (mit_tag: '12. Aug., 20:06' / '12 Aug, 20:06')"""
-    t = ortszeit(dt.datetime.fromisoformat(s.replace("Z", "+00:00")))
+    t = ortszeit(dt.datetime.fromisoformat(s.replace("Z", "+00:00")) + dt.timedelta(seconds=30))     # gerundet
     return (f"{tag_text(t, lang)}, " if mit_tag else "") + f"{t:%H:%M}"
 
 
@@ -1252,7 +1269,8 @@ def nord_tabelle(e, lang):
     sofi = e["typ"] == "fin" and e["art"].startswith("sofi")
     mofi = e["typ"] == "fin" and not sofi
     if sofi:
-        kopf = [S_T(lang, "Beginn", "Begins"), "Maximum", S_T(lang, "Ende", "Ends"), S_T(lang, "Bedeckung", "Coverage"),
+        kopf = [S_T(lang, "Beginn", "Begins"), "Maximum", S_T(lang, "Ende", "Ends"), S_T(lang, "Fläche bedeckt", "Area covered"),
+                S_T(lang, "Durchmesser bedeckt", "Diameter covered"),
                 S_T(lang, "Sonnenhöhe", "Sun altitude")]
     elif mofi:
         kopf = [S_T(lang, "zu sehen ab", "visible from"), S_T(lang, "bis", "until"),
@@ -1268,6 +1286,7 @@ def nord_tabelle(e, lang):
                     S_T(lang, "nicht zu sehen", "not visible")]
         if sofi:
             return [name, uz(w["beginn"], lang), uz(w["utc"], lang), uz(w["ende"], lang),
+                    f'{round(w["bedeckung"] * 100)} %' if w.get("bedeckung") is not None else "–",
                     f'{round(w["groesse"] * 100)} %', f'{round(w["hoehe"])}°']
         if mofi:
             return [name, uz(w["sicht_von"], lang), uz(w["sicht_bis"], lang), f'{round(w["hoehe"])}°']
@@ -1278,18 +1297,19 @@ def nord_tabelle(e, lang):
     tr = "".join("<tr>" + (f'<td>{e_(z[0])}</td><td colspan="{len(kopf)}">{e_(z[1])}</td>' if len(z) == 2 else
                            "".join(f"<td>{e_(x)}</td>" for x in z)) + "</tr>" for z in zeilen)
     return (f'<table class="nord"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>'
-            + f'<p class="leise">{S_T(lang, "Bedeckung: Anteil des Sonnendurchmessers im Maximum. ", "Coverage: fraction of the Sun’s diameter at maximum. ") if sofi else ""}'
+            + f'<p class="leise">{S_T(lang, "Bedeckt: Anteil der Sonnenfläche und des Sonnendurchmessers im Maximum. ", "Covered: fraction of the Sun’s area and diameter at maximum. ") if sofi else ""}'
             + S_T(lang, f"Zeiten {zonen_text(ORT['tz'], lang)}, gerechnet für die Stadtmitte mit NAIF SPICE und JPL DE442. "
                         + ("Gezählt wird, solange die Sonne mindestens 3° hoch steht. " if sofi else
                            "Gezählt wird, solange der Mond mindestens 5° hoch und die Sonne mindestens 3° unter dem "
                            "Horizont steht. " if mofi else "")
-                        + "Der Jahreskalender rechnet in einem Raster von 1–2 Minuten; seine Kieler Zeiten können "
-                          "deshalb um 1–3 Minuten abweichen.",
+                        + ("Die Übersicht als PDF rechnet im Minutenraster und kann 1–3 Minuten abweichen." if sofi else "Der Jahreskalender rechnet in einem Raster von 1–2 Minuten; seine Kieler "
+                                           "Zeiten können deshalb um 1–3 Minuten abweichen."),
                   f"Times {zonen_text(ORT['tz'], lang)}, computed for the city centre with NAIF SPICE and JPL DE442. "
                   + ("Counted while the Sun is at least 3° high. " if sofi else
                      "Counted while the Moon is at least 5° high and the Sun at least 3° below the horizon. " if mofi
                      else "")
-                  + "The year calendar uses a 1–2 minute grid, so its Kiel times may differ by 1–3 minutes.") + '</p>')
+                  + ("The PDF overview uses a one-minute grid and may differ by 1–3 minutes." if sofi else "The year calendar uses a 1–2 minute grid, so its Kiel times may differ by "
+                                     "1–3 minutes.")) + '</p>')
 
 
 def nord_link(e, tiefe, lang, o):
@@ -1335,13 +1355,18 @@ def einleitung(e, lang, j, zone):
     elif e["typ"] == "fin" and e["art"].startswith("sofi"):
         z = S_T(lang, "Totalität", "totality") if "total" in e["art"] else S_T(lang, "Ringförmigkeit", "annularity")
         lt = ", ".join(land_namen(zone[2], lang)) if zone else ""
+        if e["sicht"] != "nein":                 # zuerst, was man hier sieht
+            s.append(S_T(lang, f"Am {tag} {j} ist in Norddeutschland eine partielle Sonnenfinsternis zu sehen.",
+                         f"On {tag} {j} a partial solar eclipse is visible from northern Germany.")
+                     if "partiell" in e["art"] or zone else f"{name}.")
+            s.append(text)
         st = [o["name_" + lang] for o in zone[0]][:6] if zone else []
         if lt:
             s.append(S_T(lang, f"Am {tag} {j} führt die Zone der {z} von West nach Ost durch diese Länder: {lt}.",
                          f"On {tag} {j} the path of {z} crosses these countries from west to east: {lt}.")
                      + (S_T(lang, f" Größere Städte darin sind unter anderem {', '.join(st)}.",
                             f" Larger cities in it include {', '.join(st)}.") if st else ""))
-        else:
+        elif e["sicht"] == "nein":
             s.append(S_T(lang, f"{name} am {tag} {j}.", f"{name} on {tag} {j}."))
         if zone and zone[1]:
             sek, p = zone[1]
@@ -1353,8 +1378,6 @@ def einleitung(e, lang, j, zone):
         if e["sicht"] == "nein":
             s.append(S_T(lang, "In Kiel und Norddeutschland ist von dieser Finsternis nichts zu sehen.",
                          "Nothing of this eclipse can be seen from Kiel or northern Germany."))
-        else:
-            s.append(text)
     elif e["typ"] == "fin":
         s.append(S_T(lang, f"{name} am {tag} {j}.", f"{name} on {tag} {j}.") + " " + text)
         s.append(S_T(lang, "Die Phasen einer Mondfinsternis beginnen überall auf der Erde im selben Augenblick; ob man sie "
@@ -1363,10 +1386,10 @@ def einleitung(e, lang, j, zone):
                      "depends only on the Moon being above the horizon."))
     elif e["typ"] == "pla" and e["art"] == "opposition":
         p = name.split()[0]
-        s.append(S_T(lang, f"Am {tag} {j} steht {p} in Opposition: der Sonne gegenüber, die ganze Nacht über dem "
+        s.append(S_T(lang, f"Am {tag} {j} um {tl:%H:%M} Uhr steht {p} in Opposition: der Sonne gegenüber, die ganze Nacht über dem "
                            f"Horizont und so hell wie sonst in diesem Jahr nicht"
                            + (f" ({zahl(e['mag'], 1, lang)} mag)" if e.get("mag") is not None else "") + ".",
-                     f"On {tag} {j} {p} is at opposition: opposite the Sun, above the horizon all night and brighter "
+                     f"On {tag} {j} at {tl:%H:%M} {p} is at opposition: opposite the Sun, above the horizon all night and brighter "
                      f"than at any other time this year" + (f" ({zahl(e['mag'], 1, lang)} mag)" if e.get("mag") is not None else "") + "."))
         if e.get("beste_zeit") and h is not None:
             s.append(S_T(lang, f"In Kiel steht {p} {gegen(e['beste_zeit'], lang)} am höchsten, {round(h)}° hoch im {r}.",
@@ -1464,8 +1487,12 @@ def fakten_liste(e, lang, j):
                                                           if e.get("beleuchtung") is not None else "")))
     else:
         u = uhr_text(e, tl, lang)
+        if e["typ"] == "pla" and e["art"] == "opposition":
+            f.append((S_T(lang, "Opposition", "Opposition"),
+                      f"{WT[lang][tl.weekday()]} {tag_text(tl, lang)} {j}, {tl:%H:%M} ({tz})"))
         datum = (nacht_text(e, lang) or f"{WT[lang][tl.weekday()]} {tag_text(tl, lang)}") + f" {j}"
-        f.append((S_T(lang, "Datum", "Date"), datum + (f" · {u}" if u else "") + f" ({tz})"))
+        f.append((S_T(lang, "Beste Nacht", "Best night") if e["art"] == "opposition" else S_T(lang, "Datum", "Date"),
+                  datum + (f" · {u}" if u else "") + ("" if e["art"] == "opposition" else f" ({tz})")))
         if e.get("beste_zeit") and e["typ"] == "pla":
             f.append((S_T(lang, "Am höchsten", "Highest"), gegen(e["beste_zeit"], lang)))
         if rh() and e["sicht"] == "ja" and e["hoehe"] >= 0:
@@ -1502,7 +1529,137 @@ def ereignis_video(e, j, lang, tiefe):
             f'<a href="{q}.mp4" download>{S_T(lang, "MP4 herunterladen", "Download MP4")}</a></figcaption></figure>')
 
 
-def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
+# Mars zur Opposition: Tag der groessten Annaeherung, Abstand (Mio. km), Durchmesser ("), Sternbild zur Opposition.
+# Gerechnet mit Skyfield 1.x und JPL DE440s (stuendlich, +-20 Tage), 1.1.2027
+MARS_NAH = {2027: ("2027-02-20", 101.4, 13.8, "LEO"), 2029: ("2029-03-29", 96.8, 14.5, "VIR"),
+            2031: ("2031-05-12", 82.8, 16.9, "LIB"), 2033: ("2033-07-05", 63.3, 22.1, "SGR"),
+            2035: ("2035-09-11", 56.9, 24.6, "AQR"), 2037: ("2037-11-11", 73.8, 19.0, "TAU"),
+            2040: ("2039-12-28", 91.4, 15.3, "GEM")}
+MARS_BILD = {"LEO": ("im Löwen", "in Leo"), "VIR": ("in der Jungfrau", "in Virgo"), "LIB": ("in der Waage", "in Libra"),
+             "SGR": ("im Schützen", "in Sagittarius"), "AQR": ("im Wassermann", "in Aquarius"),
+             "TAU": ("im Stier", "in Taurus"), "GEM": ("in den Zwillingen", "in Gemini")}
+RICHTUNG_LANG = {"S": ("Süden", "south"), "SO": ("Südosten", "south-east"), "SW": ("Südwesten", "south-west"),
+                 "O": ("Osten", "east"), "W": ("Westen", "west")}
+MONDZEITEN = []                           # Auf- und Untergaenge des Mondes im Jahr (main laedt sie): [(UTC, "auf"|"unter")]
+
+
+def mond_in_nacht(e, lang):
+    """Satz, wann der Mond in der Nacht e['nacht'] stoert; '' ohne Daten"""
+    if not e.get("nacht") or e.get("mond") is None or not MONDZEITEN:
+        return ""
+    p = round(e["mond"] * 100)
+    if p < 10:
+        return S_T(lang, f"Kaum: Er ist nur zu {p} % beleuchtet.", f"Hardly: it is only {p} % illuminated.")
+    a = dt.datetime.fromisoformat(e["nacht"] + "T16:00:00+00:00")
+    xs = [x for x in MONDZEITEN if a <= x[0] <= a + dt.timedelta(hours=14)]
+    vor = S_T(lang, f"Der Mond ist zu {p} % beleuchtet", f"The Moon is {p} % illuminated")
+    uhr = lambda t: f"{ortszeit(t):%H:%M}"
+    b = dt.datetime.fromisoformat(e["beste_zeit"].replace("Z", "+00:00"))
+    vorher, nachher = [x for x in xs if x[0] <= b], [x for x in xs if x[0] > b]
+    davor = [x for x in MONDZEITEN if x[0] <= b]           # auch vor der Nacht: Vollmond ist schon nachmittags auf
+    oben = bool(davor) and davor[-1][1] == "auf"
+    if not oben:
+        if vorher:
+            return vor + S_T(lang, f", geht in Kiel aber schon um {uhr(vorher[-1][0])} Uhr unter. Danach stört er nicht mehr.",
+                             f", but sets at {uhr(vorher[-1][0])} in Kiel. After that it no longer interferes.")
+        if nachher:
+            return vor + S_T(lang, f" und geht in Kiel erst um {uhr(nachher[0][0])} Uhr auf. Bis dahin stört er nicht.",
+                             f" and rises only at {uhr(nachher[0][0])} in Kiel. Until then it does not interfere.")
+        return vor + S_T(lang, ", steht nachts aber nicht am Himmel.", ", but is below the horizon at night.")
+    s = vor + S_T(lang, " und steht zur besten Zeit am Himmel.", " and is up at the best time.")
+    if p >= 40:
+        s += S_T(lang, " Schwache Meteore gehen in seinem Licht unter.", " Its light drowns faint meteors.")
+    if vorher and 0 <= (ortszeit(vorher[-1][0]).hour - 21) % 24 < 8:
+        s += S_T(lang, f" Dunkler ist es vor seinem Aufgang um {uhr(vorher[-1][0])} Uhr.",
+                 f" It is darker before it rises at {uhr(vorher[-1][0])}.")
+    return s
+
+
+def kurzantworten(e, j, lang, zone, alle):
+    """[(Frage, Antwort als HTML)] zu Sonnenfinsternissen, Meteorstroemen und Mars-Oppositionen, so wie Leute suchen;
+    alle Zahlen aus dem Katalog, orte_nord und den Tabellen oben"""
+    if e["sicht"] == "nein":
+        return []
+    tl = dt.datetime.fromisoformat(e["ortszeit"])
+    tag, a = datum_lang(tl, lang), []
+    if e["typ"] == "fin" and e["art"].startswith("sofi"):
+        d = ORTE_NORD.get(e["id"]) or {}
+        z = [(ORT["name_" + lang], d.get(ORT["id"]))] + [(o["name"], d.get(o["id"])) for o in NORD]
+        z = [(n, x) for n, x in z if x and not x.get("keine") and x.get("bedeckung") is not None]
+        if z:
+            a.append((S_T(lang, f"Wann ist die Sonnenfinsternis am {tag} {j} zu sehen?",
+                          f"When can the solar eclipse on {tag} {j} be seen?"),
+                      " ".join(S_T(lang, f"<b>{n}:</b> {uz(x['beginn'], lang)} bis {uz(x['ende'], lang)} Uhr, am stärksten um "
+                                         f"{uz(x['utc'], lang)} Uhr mit {round(x['bedeckung'] * 100)} % der Sonnenfläche.",
+                                   f"<b>{n}:</b> {uz(x['beginn'], lang)} to {uz(x['ende'], lang)}, deepest at "
+                                   f"{uz(x['utc'], lang)} with {round(x['bedeckung'] * 100)} % of the Sun’s area covered.")
+                               for n, x in z)))
+        lt = ", ".join(land_namen(zone[2], lang)) if zone else ""
+        art = S_T(lang, "total" if "total" in e["art"] else "ringförmig", "total" if "total" in e["art"] else "annular")
+        if lt:
+            a.append((S_T(lang, "Wird es in Norddeutschland dunkel?", "Will it get dark in northern Germany?"),
+                      S_T(lang, f"Nein, hier bleibt die Finsternis partiell. {art.capitalize()} ist sie nur in einem schmalen "
+                                f"Streifen durch diese Länder: {lt}.",
+                          f"No, here the eclipse stays partial. It is {art} only along a narrow path through these "
+                          f"countries: {lt}.")))
+        a.append((S_T(lang, "Brauche ich eine Finsternisbrille?", "Do I need eclipse glasses?"),
+                  S_T(lang, "Ja, von Anfang bis Ende, denn in Norddeutschland bleibt immer ein Teil der Sonne frei. Brillen "
+                            "nach ISO 12312-2 sind geeignet, Sonnenbrillen nicht. Ferngläser und Teleskope brauchen einen "
+                            "Sonnenfilter vor der Öffnung.",
+                      "Yes, from start to finish, because part of the Sun always stays uncovered here. Use glasses that "
+                      "meet ISO 12312-2; sunglasses are not safe. Binoculars and telescopes need a solar filter in front "
+                      "of the lens.")))
+    elif e["typ"] == "met" and e["art"] == "maximum" and e.get("beste_zeit") and e.get("nacht"):
+        n = e.get("name_" + lang) or titel_name(e, lang)
+        a.append((S_T(lang, f"Wann sieht man {j} die meisten {n}?", f"When are the {n} best in {j}?"),
+                  S_T(lang, f"In der Nacht {nacht_lang(e, lang)}, {gegen(e['beste_zeit'], lang)}. Die Zeit gilt in ganz "
+                            "Norddeutschland.",
+                      f"On the night of {nacht_lang(e, lang)}, {gegen(e['beste_zeit'], lang)}. The time applies across "
+                      "northern Germany.")))
+        m = mond_in_nacht(e, lang)
+        if m:
+            a.append((S_T(lang, "Stört der Mond?", "Does the Moon interfere?"), e_(m)))
+        x = next((q for q in alle if q["typ"] == "met" and q["art"] == "ausbruch" and q.get("objekt") == e.get("objekt")
+                  and q["id"] in SEITEN and q["sicht"] == "ja"), None)
+        if x:
+            t = dt.datetime.fromisoformat(x["ortszeit"])
+            a.append((S_T(lang, f"Gibt es {j} einen Ausbruch?", f"Will there be an outburst in {j}?"),
+                      S_T(lang, f"Möglich, aber unsicher: Nach einer Vorhersage, die die IMO (International Meteor "
+                                f"Organization) nennt, kreuzt die Erde um {t:%H:%M} Uhr am {datum_lang(t, lang)} eine alte "
+                                f"Staubspur. Die Rate könnte dann kurz auf etwa {round(x['zhr'])} steigen, statt der üblichen "
+                                f"{round(e['zhr'])}.",
+                          f"Possible, but uncertain: according to a prediction listed by the IMO (International Meteor "
+                          f"Organization), the Earth crosses an old dust trail at {t:%H:%M} on {datum_lang(t, lang)}. The "
+                          f"rate could then briefly rise to about {round(x['zhr'])} instead of the usual {round(e['zhr'])}.")
+                      + f' <a href="../{SEITEN[x["id"]][0 if lang == "de" else 1]}/">'
+                      + S_T(lang, "Mehr zum möglichen Ausbruch", "More about the possible outburst") + "</a>"))
+    elif e["id"] == "pla-mars-opp" and int(j) in MARS_NAH and e.get("beste_zeit"):
+        nah, mio, gr, bild = MARS_NAH[int(j)]
+        b = min(MARS_NAH.items(), key=lambda q: q[1][1])
+        d = dt.date.fromisoformat(nah)
+        a = [(S_T(lang, f"Wann ist Mars {j} am besten zu sehen?", f"When is Mars best seen in {j}?"),
+              S_T(lang, f"In der Nacht {nacht_lang(e, lang)}, {gegen(e['beste_zeit'], lang)}. Dann steht er in Kiel "
+                        f"{round(e['hoehe'])}° hoch im {RICHTUNG_LANG.get(e['richtung_de'], (e['richtung_de'],))[0]}. Auch einige Wochen davor und danach lohnt es sich.",
+                  f"On the night of {nacht_lang(e, lang)}, {gegen(e['beste_zeit'], lang)}. It then stands "
+                  f"{round(e['hoehe'])}° high in the {RICHTUNG_LANG.get(e['richtung_de'], ('', e['richtung_en']))[1]} from Kiel. The weeks before and after are good too.")),
+             (S_T(lang, "Wie finde ich Mars am Himmel?", "How do I find Mars in the sky?"),
+              S_T(lang, f"Mars steht zur Opposition {MARS_BILD[bild][0]} und leuchtet rötlich mit {zahl(e['mag'], 1, lang)} mag. "
+                        "Ein Fernglas ist nicht nötig.",
+                  f"At opposition Mars is {MARS_BILD[bild][1]}, a reddish light of {zahl(e['mag'], 1, lang)} mag. "
+                  "No binoculars needed.")),
+             (S_T(lang, f"Wie nah kommt Mars {j}?", f"How close does Mars come in {j}?"),
+              S_T(lang, f"Am nächsten ist er am {datum_lang(d, lang)} {d.year} mit {zahl(mio, 0, lang)} Millionen Kilometern. Im "
+                        f"Teleskop ist die Marsscheibe dann {zahl(gr, 1, lang)}″ groß."
+                  + (f" Zum Vergleich: {b[0]} sind es {zahl(b[1][1], 0, lang)} Millionen Kilometer und {zahl(b[1][2], 1, lang)}″."
+                     if b[0] != int(j) else " Näher kommt er bis 2040 nicht."),
+                  f"It is closest on {datum_lang(d, lang)} {d.year} at {zahl(mio, 0, lang)} million kilometres. In a telescope "
+                  f"its disk is then {zahl(gr, 1, lang)}″ across."
+                  + (f" For comparison: {zahl(b[1][1], 0, lang)} million kilometres and {zahl(b[1][2], 1, lang)}″ in {b[0]}."
+                     if b[0] != int(j) else " It does not come closer before 2040.")))]
+    return a
+
+
+def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre, alle=()):
     """eigene Seite eines Ereignisses unter /<J>/<slug>/; andere_jahre: [(Jahr, (slug de, slug en))] desselben
     Ereignisses in anderen Jahren"""
     setze_zone(ORT["tz"])
@@ -1534,6 +1691,11 @@ def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
          '<dl class="flaeche fakten" style="display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;margin:1rem 0">'
          + "".join(f'<dt class="leise">{e_(a)}</dt><dd style="margin:0">{e_(b)}</dd>' for a, b in fakten) + '</dl>'
          + ereignis_video(e, j, lang, tiefe)]
+    fragen = kurzantworten(e, j, lang, zone, alle)
+    if fragen:
+        h.append(f'<section aria-labelledby="h-kurz" id="kurz"><h2 id="h-kurz">{S_T(lang, "Kurz beantwortet", "Quick answers")}</h2>'
+                 + "".join(f'<h3 style="margin:.9rem 0 .2rem;font-size:1.05rem">{e_(f)}</h3><p style="margin:0">{a}</p>'
+                           for f, a in fragen) + '</section>')
     # Himmelsansicht (Kiel und weitere Orte)
     if e["sicht"] in ("ja", "nah") and e["typ"] != "mond":
         h.append(f'<p><a class="knopf" href="{himmel_link(e, tiefe, lang)}">'
@@ -1587,6 +1749,14 @@ def ereignisseite(e, j, lang, dateien, karten, andere_jahre, jahre):
     rest = einleitung(e, lang, j, zone)
     beschr = f"{kern}{zeit}: " + S_T(lang, "Zeiten und Himmelsrichtung für Kiel und Norddeutschland. ",
                                      "times and direction for Kiel and northern Germany. ") + rest
+    d = ORTE_NORD.get(e["id"]) or {}
+    if e["typ"] == "fin" and e["art"].startswith("sofi") and e["sicht"] == "ja" and (d.get(ORT["id"]) or {}).get("bedeckung"):
+        k = d[ORT["id"]]
+        beschr = (f"{kern}: " + S_T(lang, f"In Kiel {uz(k['beginn'], lang)} bis {uz(k['ende'], lang)} Uhr, Maximum {uz(k['utc'], lang)} "
+                                          f"Uhr, {round(k['bedeckung'] * 100)} % der Sonne bedeckt. ",
+                                    f"from Kiel {uz(k['beginn'], lang)} to {uz(k['ende'], lang)}, maximum {uz(k['utc'], lang)}, "
+                                    f"{round(k['bedeckung'] * 100)} % of the Sun covered. ")
+                  + S_T(lang, "Mit Zeiten für Hamburg, Bremen und Rostock.", "With times for Hamburg, Bremen and Rostock."))
     if len(beschr) > 200:
         beschr = beschr[:197].rsplit(" ", 1)[0] + " …"
     b, en = ereignis_start_ende(e)
@@ -1907,7 +2077,27 @@ def karten_vorschau(geo, ort, art, lang):
             + (f'<p class="leise">{e_(h[0] if de else h[1])}</p>' if h else ""))
 
 
+def gleich_da(e):
+    """Eintrag steht direkt in der Jahresseite: alles, was der voreingestellte Filter zeigt (ohne Teleskop, bis 6 mag),
+    und alles mit eigener Seite; der Rest kommt in weitere.html. Gleiche Regel wie in seite.js (brauchtMehr)."""
+    if e["id"] in SEITEN:
+        return True
+    m = e["mag"] if e.get("mag") is not None else e.get("mag_obj")
+    return not (e["sicht"] != "nein" and e.get("ausr") == "teleskop") and (m is None or float(f"{m:.1f}") <= 6)
+
+
+def nebenseite(pfad, titel, inhalt, lang, tiefe):
+    """kleine Nebendatei einer Jahresseite (noindex), die seite.js nachlaedt; ohne JavaScript direkt lesbar. -> Version"""
+    s = (f'<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" '
+         f'content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>{e_(titel)}</title>'
+         f'<link rel="stylesheet" href="{w(tiefe)}stil.css"></head><body><main><p><a href="./">'
+         f'{S_T(lang, "Zur Jahresseite", "Back to the year page")}</a></p><h1>{e_(titel)}</h1>{inhalt}</main></body></html>')
+    schreibe_text(pfad, s)
+    return hashlib.md5(s.encode("utf-8")).hexdigest()[:8]
+
+
 def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
+    ziel_ordner = ZIEL if lang == "de" else ZIEL / "en"
     t = T[lang]
     de = lang == "de"
     tiefe = len(OP and [1]) + (2 if lang == "en" else 1)
@@ -1969,13 +2159,26 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
             f'<a class="ics" href="{pfad}ereignisse_{ORT["id"]}_{j}_{lang}.ics" download>'
             f'{S_T(lang, "Kalender (.ics) ↓", "Calendar (.ics) ↓")}</a>'
             f'</form></details>')
+        rest = []
         for m in range(1, 13):
             xs = [e for e in K["ereignisse"] if int(e["ortszeit"][5:7]) == m]
             if not xs:
                 continue
+            spaeter = [e for e in xs if not gleich_da(e)]
+            xs = [e for e in xs if gleich_da(e)]
+            if spaeter:
+                rest.append(f'<section class="monat" data-monat="m{m:02d}"><h2>{MON[lang][m - 1]}</h2><ul class="ereignisse">'
+                            + "".join(ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe) for e in spaeter)
+                            + '</ul></section>')
             h.append(f'<section class="monat" id="m{m:02d}" aria-labelledby="h-m{m:02d}"><h3 id="h-m{m:02d}">'
                      f'{MON[lang][m - 1]}</h3><ul class="ereignisse">'
                      + "".join(ereignis_li(e, lang, j, dateien, karten_ids, pfad, tiefe) for e in xs) + '</ul></section>')
+        if rest:                              # Teleskop und schwaecher als 6 mag: eigene Datei, seite.js laedt sie bei Bedarf
+            n = sum(1 for e in K["ereignisse"] if not gleich_da(e))
+            tt = S_T(lang, f"Weitere {n} Ereignisse {j}: Teleskop oder schwächer als 6 mag",
+                     f"{n} more events in {j}: telescope or fainter than 6 mag")
+            v = nebenseite(ziel_ordner / "weitere.html", tt, "".join(rest), lang, tiefe)
+            h.append(f'<p id="weitere" data-datei="weitere.html?v={v}" data-gesamt="{n_alle}"><a href="weitere.html">{tt}</a></p>')
         h.append(f'<p class="leise">{S_T(lang, f"Kalenderdatei mit allen von {t["ortkurz"]} aus beobachtbaren Ereignissen ab mittlerer Bedeutung", f"Calendar file with all events observable from {t["ortkurz"]} of medium importance or more")}: '
                  f'<a href="{pfad}ereignisse_{ORT["id"]}_{j}_{lang}.ics">ereignisse_{ORT["id"]}_{j}_{lang}.ics</a> · '
                  f'{S_T(lang, "alle Daten", "all data")}: <a href="{hoch}daten/ereignisse_{ORT["id"]}_{j}.json">'
@@ -2016,12 +2219,15 @@ def jahresseite(j, lang, dateien, karten, site, K, heute, jahre):
                                                   "von OpenStreetMap abgerufen.",
                                             "Maps load only on click; Leaflet and map tiles from OpenStreetMap are "
                                             "fetched then.") + '</p>')
+        bilder = "".join(f'<section id="karte-{k[2].replace(".geojson", "")}"><h2>{e_(k[0 if de else 1])}</h2>'
+                         f'{k[4](lang).replace("{W}", "../" * tiefe)}</section>' for k in karten)
+        v = nebenseite(ziel_ordner / "vorschau.html", S_T(lang, f"Kartenvorschauen {j}", f"Map previews {j}"), bilder, lang, tiefe)
         for titel_de, titel_en, geo, kml, vorschau in karten:
             tt = titel_de if de else titel_en
             kml_l = fassung(kml, lang, dateien)
             geo_l = fassung(geo, lang, [g.replace(".kml", ".geojson") for g in dateien])
             kid = geo.replace(".geojson", "")
-            h.append(f'<details id="karte-{kid}"><summary>{e_(tt)}</summary><div class="vorschau">{vorschau(lang).replace("{W}", "../" * tiefe)}'
+            h.append(f'<details id="karte-{kid}"><summary>{e_(tt)}</summary><div class="vorschau" data-vorschau="vorschau.html?v={v}">'
                      f'<button type="button" data-karte="{kp}{geo_l}?v={version(geo_l)}" data-id="{kid}">'
                      f'{S_T(lang, "Karte laden", "Load map")}</button>'
                      f'<a href="{pfad}{kml_l}?v={version(kml_l, "dateien")}">{t["kml"]}</a></div></details>')
@@ -2669,9 +2875,9 @@ def startseite(repo, lang, gebaut):
               + '</main>' + fusszeile(t, lang, tiefe))
     reg = ORT.get("region_" + lang) or ORT["name_" + lang]
     sp = f"{jahre[0]}–{jahre[-1]}" if jahre else ""
-    titel = S_T(lang, f"Himmelsereignisse {sp} für {reg}: Finsternisse, Meteore, Planeten | Year in the Sky",
-                f"Sky events {sp} for {reg}: eclipses, meteors, planets | Year in the Sky")
-    beschr_start = S_T(lang, f"Wann ist die nächste Finsternis, wann kommen die Perseiden? Himmelsereignisse {sp} für {reg} "
+    titel = S_T(lang, f"Himmelsereignisse {j0} für {ORT['name_de']} und Norddeutschland – mit Uhrzeiten",
+                f"Sky events {j0} for {ORT['name_en']} and northern Germany – with local times")
+    beschr_start = S_T(lang, f"Das Himmelsjahr {j0}: Wann ist die nächste Finsternis, wann kommen die Perseiden? Himmelsereignisse {sp} für {reg} "
                              f"mit Zeiten für {ORT['name_de']}, Himmelsansicht, Karten, PDFs und Kalender-Abo.",
                        f"When is the next eclipse, when do the Perseids peak? Sky events {sp} for {reg} with times for "
                        f"{ORT['name_en']}, sky view, maps, PDFs and calendar subscription.")
@@ -3105,7 +3311,8 @@ def heuteseite(lang, repo=None):
           f'<script src="{w(tiefe)}heute/heute.js?v={HEUTE_V["heute.js"]}"></script>\n'
           f'<script>Heute.seite(document.getElementById("heute-app"), {{wurzel: "{w(tiefe)}", sprache: "{lang}"}});'
           f'</script>')
-    return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
+    kopf = "Sternenhimmel heute in Kiel: Was lohnt sich heute Nacht?" if lang == "de" else titel
+    return seite(f"{kopf} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
 
 
 SONNE_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n).exists() else "0"
@@ -3547,6 +3754,9 @@ def sonnensystem_dateien(repo, ereignisse=None):
         schreibe_text(ordner / "index.html", sonnensystemseite(lang, repo, ereignisse))
 
 
+KERN_JAHRE = ("2026", "2027", "2028")
+
+
 def sitemap(repo):
     """sitemap.xml mit allen Seiten aller gebauten Orte (DE/EN als Sprachfassungen) und robots.txt"""
     # alle index.html der Seite (Jahre, Orte, Monde, Ereignisseiten, gemeinsame Seiten), ohne noindex-Seiten
@@ -3601,7 +3811,13 @@ def sitemap(repo):
         z.append(f"<url><loc>{BASIS}{p}</loc><lastmod>{lastmod[p]}</lastmod>{alt}</url>")
     z.append("</urlset>")
     (repo / "sitemap.xml").write_text("\n".join(z) + "\n", encoding="utf-8", newline="\n")
-    (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8",
+    # kleine Sitemap mit dem Kern (Startseiten, Werkzeuge, Jahre und Ereignisseiten KERN_JAHRE), damit Google dort anfaengt
+    kern = [x for x in z[2:-1] if re.match(r"<url><loc>" + re.escape(BASIS) + r"(?!\d{4}/|[a-z]{2}/\d{4}/|[^<]*orte/)", x)
+            and not any(f"<loc>{BASIS}{p}<" in x for p in welt)
+            or re.match(r"<url><loc>" + re.escape(BASIS) + "(" + "|".join(KERN_JAHRE) + r")/(?!(en/)?monde/)", x)
+            or re.match(r"<url><loc>" + re.escape(BASIS) + r"(en/)?(heute|himmel|sonne|sonnensystem|welt|world)/<", x)]
+    (repo / "sitemap-kern.xml").write_text("\n".join(z[:2] + kern + ["</urlset>"]) + "\n", encoding="utf-8", newline="\n")
+    (repo / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASIS}sitemap-kern.xml\nSitemap: {BASIS}sitemap.xml\n", encoding="utf-8",
                                      newline="\n")
     # IndexNow (Bing, Seznam, Yandex u. a.): oeffentlicher Schluessel als Datei im Wurzelverzeichnis;
     # tools/indexnow.py meldet damit die Adressen aus sitemap.xml
@@ -3752,6 +3968,11 @@ def main():
     nq = ZIEL / "daten" / nq.name
     if nq.exists():
         ORTE_NORD = json.loads(nq.read_text(encoding="utf-8"))["ereignisse"]
+    global MONDZEITEN
+    MONDZEITEN = []
+    for q in (ZIEL / "daten").glob(f"WEB_*_{j}.json"):
+        m0, m = dt.datetime(int(j), 1, 1, tzinfo=dt.timezone.utc), json.loads(q.read_text(encoding="utf-8"))["mond"]
+        MONDZEITEN = sorted((m0 + dt.timedelta(minutes=x), k) for k in ("auf", "unter") for x in m[k] if x is not None)
     andere_k = {}
     for y in jahre:
         q = repo / OP / y / "daten" / f"ereignisse_{oid}_{y}.json"
@@ -3769,7 +3990,7 @@ def main():
             aj = [(y, andere_k[y][e["id"]]) for y in sorted(andere_k) if e["typ"] in ("met", "pla") and e["id"] in andere_k[y]
                   and e["art"] in ("maximum", "opposition")]
             schreibe_text(basis / SEITEN[e["id"]][0 if lang == "de" else 1] / "index.html",
-                          ereignisseite(e, j, lang, dateien, karten, aj, jahre))
+                          ereignisseite(e, j, lang, dateien, karten, aj, jahre, K["ereignisse"]))
     schreibe_text(ZIEL / "index.html", jahresseite(j, "de", dateien, karten, site, K, heute, jahre))
     site_en = a.site or o.get("lang_en") or o["name_en"]
     schreibe_text(ZIEL / "en" / "index.html", jahresseite(j, "en", dateien, karten, site_en, K, heute, jahre))

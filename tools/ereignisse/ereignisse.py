@@ -547,6 +547,30 @@ def kometen(z, web):
             _hp_nein=m >= KOMET_HOEHEPUNKT)       # Hoehepunkt nur, wenn heller als 6 mag
 
 
+def ekl_laenge(web, k, t):
+    """geozentrische ekliptikale Laenge (Grad, Aequinoktium des Datums) aus Rektaszension und Deklination"""
+    ra, de = (math.radians(x) for x in web.radec(k, t))
+    eps = math.radians(23.4393 - 0.0130 * (jd(t) - 2451545.0) / 36525)
+    return math.degrees(math.atan2(math.sin(ra) * math.cos(eps) + math.tan(de) * math.sin(eps), math.cos(ra))) % 360
+
+
+def opposition_genau(web, k, t, el, i):
+    """Zeitpunkt der Opposition (Laengenunterschied zur Sonne 180 Grad) auf die Minute. Die WEB-Tabelle hat nur einen
+    Wert je Tag (0 Uhr UTC); ihr groesster Wert traf bis 1.1.2027 oft den falschen Kalendertag.
+    Pluto steht nicht in bahnen_<J>.json: Scheitel der Parabel durch die drei groessten Elongationen."""
+    if web.hat(k) and web.hat("SUN"):
+        f = lambda x: (ekl_laenge(web, k, x) - ekl_laenge(web, "SUN", x)) % 360 - 180     # faellt durch 0
+        a, b = t - dt.timedelta(days=4), t + dt.timedelta(days=4)
+        if f(a) > 0 > f(b):
+            while b - a > dt.timedelta(seconds=30):
+                m = a + (b - a) / 2
+                a, b = (m, b) if f(m) > 0 else (a, m)
+            return a
+    y0, y1, y2 = el[i - 1], el[i], el[i + 1]
+    n = y0 - 2 * y1 + y2
+    return t + dt.timedelta(days=0.5 * (y0 - y2) / n if n else 0)
+
+
 def planeten(web, jahr):
     P = web.d["planeten"]
     for k, p in P.items():
@@ -565,7 +589,7 @@ def planeten(web, jahr):
                         minutes=15 * n),) for n in range(4 * 12)), key=lambda q: q[0])
                     sicht, ausr = regel(h, sonne_h(web, t), v[i])
                     lage = dict(hoehe=round(h, 1), azimut=round(az), beste_zeit=iso(t))
-                neu(f"pla-{slug(PLANET_DE[k])}-opp", "pla", "opposition", tag(i), objekt=k, mag=v[i], sicht=sicht,
+                neu(f"pla-{slug(PLANET_DE[k])}-opp", "pla", "opposition", opposition_genau(web, k, tag(i), el, i), objekt=k, mag=v[i], sicht=sicht,
                     ausr=ausr, **lage, nacht=nacht.isoformat(), pdf=k,
                     rang={"MARS": 0.75, "JUPITER": 0.7, "SATURN": 0.65}.get(k, 0.2))
         if k in ("MERCURY", "VENUS"):
@@ -848,7 +872,8 @@ def trabanten(z, web, jahr):
     # Mars: Phobos und Deimos zur Opposition
     opp = next((e for e in E if e["id"] == "pla-mars-opp"), None)
     if opp:
-        t = dt.datetime.strptime(opp["utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        # Mitternacht (UTC) der Oppositionsnacht, wie die Tageswerte von tools/monde
+        t = dt.datetime.fromisoformat(opp["nacht"] + "T00:00:00+00:00") + dt.timedelta(days=1)
         tag = t.strftime("%Y-%m-%d")
         w = {r[1]: r for r in z if r[0] == "MARS" and r[3][:10] == tag}
         if "PHOBOS" in w and "DEIMOS" in w:
@@ -1257,7 +1282,11 @@ def main():
     pl = {k: PLANET_DE[k] for k in PLANET_DE}
     def abend(e):                        # Meteorstroeme/Oppositionen: Abenddatum der besten Nacht (Feld nacht)
         return e.get("nacht") if e["typ"] in ("met", "pla") else None
-    kurz = [dict(id=e["id"], t=e["utc"], de=e["titel_de"], en=e["titel_en"], r=e["rang"], a=e.get("ausr"),
+    def zeit_start(e):                   # Opposition: Mitternacht der Nacht, sonst fiele sie schon am Abend aus der Liste
+        if e["art"] != "opposition":
+            return e["utc"]
+        return (dt.date.fromisoformat(e["nacht"]) + dt.timedelta(days=1)).isoformat() + "T00:00:00Z"
+    kurz = [dict(id=e["id"], t=zeit_start(e), de=e["titel_de"], en=e["titel_en"], r=e["rang"], a=e.get("ausr"),
                  xde=e["text_de"], xen=e["text_en"], typ=e["typ"], **({"n": abend(e)} if abend(e) else {}))
             for e in E if e["sicht"] == "ja" and e["rang"] >= 0.4 or e["id"] in hp]
     nn = [dict(d=d, a=hm(n["a"]), e=hm(n["e"]), f=[[hm(x), hm(y)] for x, y in n["f"]],

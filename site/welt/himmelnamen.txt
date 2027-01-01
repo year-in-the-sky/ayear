@@ -1,0 +1,180 @@
+# Namen in der Himmelskarte: Schluessel|es|fr|pt|ru|zh|ja|hi|ar   ("-" = internationaler Name bleibt)
+# Sternbilder B:<Abk>, Sterne S:<Hipparcos>, Messier M:<Nr>, Planetenmonde T:<NAIF>, Meteorstroeme ausserhalb texte.json R:<Kuerzel>
+B:AND|Andrómeda|Andromède|Andrômeda|Андромеда|仙女座|アンドロメダ座|देवयानी|المرأة المسلسلة
+B:ANT|Máquina Neumática|Machine pneumatique|Máquina Pneumática|Насос|唧筒座|ポンプ座|एंटलिया|مفرغة الهواء
+B:APS|Ave del Paraíso|Oiseau de paradis|Ave-do-paraíso|Райская Птица|天燕座|ふうちょう座|एपस|طائر الفردوس
+B:AQR|Acuario|Verseau|Aquário|Водолей|宝瓶座|みずがめ座|कुंभ|الدلو
+B:AQL|Águila|Aigle|Águia|Орёл|天鹰座|わし座|गरुड़|العقاب
+B:ARA|Altar|Autel|Altar|Жертвенник|天坛座|さいだん座|वेदी|المجمرة
+B:ARI|Aries|Bélier|Áries|Овен|白羊座|おひつじ座|मेष|الحمل
+B:AUR|Cochero|Cocher|Cocheiro|Возничий|御夫座|ぎょしゃ座|प्रजापति|ممسك الأعنة
+B:BOO|Boyero|Bouvier|Boieiro|Волопас|牧夫座|うしかい座|भूतेश|العواء
+B:CAE|Cincel|Burin|Buril|Резец|雕具座|ちょうこくぐ座|केलम|آلة النقاش
+B:CAM|Jirafa|Girafe|Girafa|Жираф|鹿豹座|きりん座|कैमेलोपार्डेलिस|الزرافة
+B:CNC|Cáncer|Cancer|Câncer|Рак|巨蟹座|かに座|कर्क|السرطان
+B:CVN|Perros de Caza|Chiens de chasse|Cães de Caça|Гончие Псы|猎犬座|りょうけん座|केनिस वेनाटिसी|السلوقيان
+B:CMA|Can Mayor|Grand Chien|Cão Maior|Большой Пёс|大犬座|おおいぬ座|महाश्वान|الكلب الأكبر
+B:CMI|Can Menor|Petit Chien|Cão Menor|Малый Пёс|小犬座|こいぬ座|लघुश्वान|الكلب الأصغر
+B:CAP|Capricornio|Capricorne|Capricórnio|Козерог|摩羯座|やぎ座|मकर|الجدي
+B:CAR|Quilla|Carène|Carina|Киль|船底座|りゅうこつ座|कैरिना|القاعدة
+B:CAS|Casiopea|Cassiopée|Cassiopeia|Кассиопея|仙后座|カシオペヤ座|शर्मिष्ठा|ذات الكرسي
+B:CEN|Centauro|Centaure|Centauro|Центавр|半人马座|ケンタウルス座|नरतुरंग|قنطورس
+B:CEP|Cefeo|Céphée|Cefeu|Цефей|仙王座|ケフェウス座|वृषपर्वा|الملتهب
+B:CET|Ballena|Baleine|Baleia|Кит|鲸鱼座|くじら座|तिमिंगल|قيطس
+B:CHA|Camaleón|Caméléon|Camaleão|Хамелеон|蝘蜓座|カメレオン座|कैमिलियन|الحرباء
+B:CIR|Compás|Compas|Compasso|Циркуль|圆规座|コンパス座|सर्सिनस|البركار
+B:COL|Paloma|Colombe|Pomba|Голубь|天鸽座|はと座|कपोत|الحمامة
+B:COM|Cabellera de Berenice|Chevelure de Bérénice|Cabeleira de Berenice|Волосы Вероники|后发座|かみのけ座|केश|الهلبة
+B:CRA|Corona Austral|Couronne australe|Coroa Austral|Южная Корона|南冕座|みなみのかんむり座|दक्षिण किरीट|الإكليل الجنوبي
+B:CRB|Corona Boreal|Couronne boréale|Coroa Boreal|Северная Корона|北冕座|かんむり座|उत्तर किरीट|الإكليل الشمالي
+B:CRV|Cuervo|Corbeau|Corvo|Ворон|乌鸦座|からす座|काक|الغراب
+B:CRT|Copa|Coupe|Taça|Чаша|巨爵座|コップ座|चषक|الباطية
+B:CRU|Cruz del Sur|Croix du Sud|Cruzeiro do Sul|Южный Крест|南十字座|みなみじゅうじ座|त्रिशंकु|الصليب الجنوبي
+B:CYG|Cisne|Cygne|Cisne|Лебедь|天鹅座|はくちょう座|हंस|الدجاجة
+B:DEL|Delfín|Dauphin|Delfim|Дельфин|海豚座|いるか座|धनिष्ठा|الدلفين
+B:DOR|Dorada|Dorade|Dourado|Золотая Рыба|剑鱼座|かじき座|डोराडो|أبو سيف
+B:DRA|Dragón|Dragon|Dragão|Дракон|天龙座|りゅう座|कालिय|التنين
+B:EQU|Caballito|Petit Cheval|Cavalo Menor|Малый Конь|小马座|こうま座|इक्वूलियस|قطعة الفرس
+B:ERI|Erídano|Éridan|Erídano|Эридан|波江座|エリダヌス座|वैतरणी|النهر
+B:FOR|Horno|Fourneau|Fornalha|Печь|天炉座|ろ座|फॉर्नेक्स|الكور
+B:GEM|Géminis|Gémeaux|Gêmeos|Близнецы|双子座|ふたご座|मिथुन|التوأمان
+B:GRU|Grulla|Grue|Grou|Журавль|天鹤座|つる座|बक|الكركي
+B:HER|Hércules|Hercule|Hércules|Геркулес|武仙座|ヘルクレス座|हरकुलीस|الجاثي
+B:HOR|Reloj|Horloge|Relógio|Часы|时钟座|とけい座|होरोलॉजियम|الساعة
+B:HYA|Hidra|Hydre|Hidra|Гидра|长蛇座|うみへび座|वासुकि|الشجاع
+B:HYI|Hidra Macho|Hydre mâle|Hidra Macho|Южная Гидра|水蛇座|みずへび座|हाइड्रस|حية الماء
+B:IND|Indio|Indien|Índio|Индеец|印第安座|インディアン座|इंडस|الهندي
+B:LAC|Lagarto|Lézard|Lagarto|Ящерица|蝎虎座|とかげ座|लैसर्टा|العظاءة
+B:LEO|Leo|Lion|Leão|Лев|狮子座|しし座|सिंह|الأسد
+B:LMI|León Menor|Petit Lion|Leão Menor|Малый Лев|小狮座|こじし座|लघु सिंह|الأسد الأصغر
+B:LEP|Liebre|Lièvre|Lebre|Заяц|天兔座|うさぎ座|शशक|الأرنب
+B:LIB|Libra|Balance|Libra|Весы|天秤座|てんびん座|तुला|الميزان
+B:LUP|Lobo|Loup|Lobo|Волк|豺狼座|おおかみ座|वृक|السبع
+B:LYN|Lince|Lynx|Lince|Рысь|天猫座|やまねこ座|लिंक्स|الوشق
+B:LYR|Lira|Lyre|Lira|Лира|天琴座|こと座|वीणा|القيثارة
+B:MEN|Mesa|Table|Mesa|Столовая Гора|山案座|テーブルさん座|मेन्सा|الجبل
+B:MIC|Microscopio|Microscope|Microscópio|Микроскоп|显微镜座|けんびきょう座|माइक्रोस्कोपियम|المجهر
+B:MON|Unicornio|Licorne|Unicórnio|Единорог|麒麟座|いっかくじゅう座|एकशृंगी|وحيد القرن
+B:MUS|Mosca|Mouche|Mosca|Муха|苍蝇座|はえ座|मक्षिका|الذبابة
+B:NOR|Escuadra|Règle|Régua|Наугольник|矩尺座|じょうぎ座|नॉर्मा|مربع النجار
+B:OCT|Octante|Octant|Oitante|Октант|南极座|はちぶんぎ座|ऑक्टन्स|الثمن
+B:OPH|Ofiuco|Ophiuchus|Ofiúco|Змееносец|蛇夫座|へびつかい座|सर्पधर|الحواء
+B:ORI|Orión|Orion|Órion|Орион|猎户座|オリオン座|मृग|الجبار
+B:PAV|Pavo|Paon|Pavão|Павлин|孔雀座|くじゃく座|मयूर|الطاووس
+B:PEG|Pegaso|Pégase|Pégaso|Пегас|飞马座|ペガスス座|महाश्व|الفرس الأعظم
+B:PER|Perseo|Persée|Perseu|Персей|英仙座|ペルセウス座|ययाति|برشاوس
+B:PHE|Fénix|Phénix|Fênix|Феникс|凤凰座|ほうおう座|फ़ीनिक्स|العنقاء
+B:PIC|Caballete del Pintor|Peintre|Pintor|Живописец|绘架座|がか座|पिक्टर|آلة الرسام
+B:PSC|Piscis|Poissons|Peixes|Рыбы|双鱼座|うお座|मीन|الحوت
+B:PSA|Pez Austral|Poisson austral|Peixe Austral|Южная Рыба|南鱼座|みなみのうお座|दक्षिण मीन|الحوت الجنوبي
+B:PUP|Popa|Poupe|Popa|Корма|船尾座|とも座|पपिस|الكوثل
+B:PYX|Brújula|Boussole|Bússola|Компас|罗盘座|らしんばん座|पिक्सिस|بيت الإبرة
+B:RET|Retículo|Réticule|Retículo|Сетка|网罟座|レチクル座|रेटिकुलम|الشبكة
+B:SGE|Flecha|Flèche|Flecha|Стрела|天箭座|や座|शर|السهم
+B:SGR|Sagitario|Sagittaire|Sagitário|Стрелец|人马座|いて座|धनु|الرامي
+B:SCO|Escorpio|Scorpion|Escorpião|Скорпион|天蝎座|さそり座|वृश्चिक|العقرب
+B:SCL|Escultor|Sculpteur|Escultor|Скульптор|玉夫座|ちょうこくしつ座|स्कल्प्टर|معمل النحات
+B:SCT|Escudo|Écu de Sobieski|Escudo|Щит|盾牌座|たて座|ढाल|الترس
+B:SER1|Cabeza de la Serpiente|Tête du Serpent|Cabeça da Serpente|Голова Змеи|巨蛇座（头）|へび座（頭部）|सर्प (सिर)|رأس الحية
+B:SER2|Cola de la Serpiente|Queue du Serpent|Cauda da Serpente|Хвост Змеи|巨蛇座（尾）|へび座（尾部）|सर्प (पूँछ)|ذنب الحية
+B:SEX|Sextante|Sextant|Sextante|Секстант|六分仪座|ろくぶんぎ座|षष्ठांश|السدس
+B:TAU|Tauro|Taureau|Touro|Телец|金牛座|おうし座|वृषभ|الثور
+B:TEL|Telescopio|Télescope|Telescópio|Телескоп|望远镜座|ぼうえんきょう座|टेलिस्कोपियम|المرقب
+B:TRI|Triángulo|Triangle|Triângulo|Треугольник|三角座|さんかく座|त्रिकोण|المثلث
+B:TRA|Triángulo Austral|Triangle austral|Triângulo Austral|Южный Треугольник|南三角座|みなみのさんかく座|दक्षिण त्रिकोण|المثلث الجنوبي
+B:TUC|Tucán|Toucan|Tucano|Тукан|杜鹃座|きょしちょう座|टूकाना|الطوقان
+B:UMA|Osa Mayor|Grande Ourse|Ursa Maior|Большая Медведица|大熊座|おおぐま座|सप्तर्षि|الدب الأكبر
+B:UMI|Osa Menor|Petite Ourse|Ursa Menor|Малая Медведица|小熊座|こぐま座|ध्रुवमत्स्य|الدب الأصغر
+B:VEL|Vela|Voiles|Vela|Паруса|船帆座|ほ座|वेला|الشراع
+B:VIR|Virgo|Vierge|Virgem|Дева|室女座|おとめ座|कन्या|العذراء
+B:VOL|Pez Volador|Poisson volant|Peixe Voador|Летучая Рыба|飞鱼座|とびうお座|वोलन्स|السمكة الطائرة
+B:VUL|Zorra|Petit Renard|Raposa|Лисичка|狐狸座|こぎつね座|वुल्पेक्युला|الثعلب
+S:32349|Sirio|Sirius|Sirius|Сириус|天狼星|シリウス|लुब्धक|الشعرى اليمانية
+S:30438|Canopo|Canopus|Canopus|Канопус|老人星|カノープス|अगस्त्य|سهيل
+S:69673|Arturo|Arcturus|Arcturus|Арктур|大角星|アークトゥルス|स्वाति|السماك الرامح
+S:71683|-|-|-|-|南门二|-|मित्र|-
+S:91262|Vega|Véga|Vega|Вега|织女星|ベガ|अभिजित|النسر الواقع
+S:24608|Capella|Capella|Capella|Капелла|五车二|カペラ|ब्रह्महृदय|العيوق
+S:24436|Rigel|Rigel|Rigel|Ригель|参宿七|リゲル|राइजेल|رجل الجبار
+S:37279|Proción|Procyon|Procyon|Процион|南河三|プロキオン|प्रोसियन|الشعرى الشامية
+S:27989|Betelgeuse|Bételgeuse|Betelgeuse|Бетельгейзе|参宿四|ベテルギウス|आर्द्रा|منكب الجوزاء
+S:7588|Achernar|Achernar|Achernar|Ахернар|水委一|アケルナル|एकरनार|آخر النهر
+S:68702|Hadar|Hadar|Hadar|Хадар|马腹一|ハダル|हैडर|-
+S:97649|Altair|Altaïr|Altair|Альтаир|牛郎星|アルタイル|श्रवण|النسر الطائر
+S:60718|Acrux|Acrux|Acrux|Акрукс|十字架二|アクルックス|एक्रक्स|-
+S:21421|Aldebarán|Aldébaran|Aldebaran|Альдебаран|毕宿五|アルデバラン|रोहिणी|الدبران
+S:65474|Espiga|Spica|Spica|Спика|角宿一|スピカ|चित्रा|السماك الأعزل
+S:80763|Antares|Antarès|Antares|Антарес|心宿二|アンタレス|ज्येष्ठा|قلب العقرب
+S:37826|Pólux|Pollux|Pollux|Поллукс|北河三|ポルックス|पुनर्वसु|رأس التوأم المؤخر
+S:113368|Fomalhaut|Fomalhaut|Fomalhaut|Фомальгаут|北落师门|フォーマルハウト|फ़ोमलहौट|فم الحوت
+S:102098|Deneb|Deneb|Deneb|Денеб|天津四|デネブ|डेनेब|ذنب الدجاجة
+S:62434|Mimosa|Mimosa|Mimosa|Мимоза|十字架三|ミモザ|मिमोसा|-
+S:49669|Régulo|Régulus|Regulus|Регул|轩辕十四|レグルス|मघा|قلب الأسد
+S:33579|Adhara|Adhara|Adhara|Адара|弧矢七|アダーラ|अधारा|العذارى
+S:36850|Cástor|Castor|Castor|Кастор|北河二|カストル|कैस्टर|رأس التوأم المقدم
+S:61084|Gacrux|Gacrux|Gacrux|Гакрукс|十字架一|ガクルックス|गैक्रक्स|-
+S:85927|Shaula|Shaula|Shaula|Шаула|尾宿八|シャウラ|मूल|الشولة
+S:25336|Bellatrix|Bellatrix|Bellatrix|Беллатрикс|参宿五|ベラトリックス|बेलाट्रिक्स|-
+S:25428|Elnath|Elnath|Elnath|Эльнат|五车五|エルナト|-|الناطح
+S:26311|Alnilam|Alnilam|Alnilam|Альнилам|参宿二|アルニラム|-|النظام
+S:26727|Alnitak|Alnitak|Alnitak|Альнитак|参宿一|アルニタク|-|النطاق
+S:25930|Mintaka|Mintaka|Mintaka|Минтака|参宿三|ミンタカ|-|المنطقة
+S:62956|Alioth|Alioth|Alioth|Алиот|玉衡|アリオト|अंगिरा|-
+S:54061|Dubhe|Dubhe|Dubhe|Дубхе|天枢|ドゥーベ|क्रतु|الدبة
+S:67301|Alkaid|Alkaïd|Alkaid|Алькаид|摇光|アルカイド|मरीचि|القائد
+S:65378|Mizar|Mizar|Mizar|Мицар|开阳|ミザール|वसिष्ठ|المئزر
+S:53910|Merak|Merak|Merak|Мерак|天璇|メラク|पुलह|المراق
+S:58001|Phecda|Phecda|Phecda|Фекда|天玑|フェクダ|पुलस्त्य|الفخذ
+S:59774|Megrez|Megrez|Megrez|Мегрец|天权|メグレズ|अत्रि|المغرز
+S:11767|Estrella Polar|Étoile polaire|Estrela Polar|Полярная звезда|北极星|北極星|ध्रुव तारा|نجم القطب
+S:15863|Mirfak|Mirfak|Mirfak|Мирфак|天船三|ミルファク|-|المرفق
+S:31681|Alhena|Alhena|Alhena|Альхена|井宿三|アルヘナ|-|الهنعة
+S:46390|Alphard|Alphard|Alphard|Альфард|星宿一|アルファルド|-|الفرد
+S:9884|Hamal|Hamal|Hamal|Хамаль|娄宿三|ハマル|-|-
+S:3419|Diphda|Diphda|Diphda|Дифда|土司空|ディフダ|-|-
+S:5447|Mirach|Mirach|Mirach|Мирах|奎宿九|ミラク|-|-
+S:677|Alpheratz|Alpheratz|Alpheratz|Альферац|壁宿二|アルフェラッツ|-|سرة الفرس
+S:14576|Algol|Algol|Algol|Алголь|大陵五|アルゴル|-|رأس الغول
+S:57632|Denébola|Denebola|Denebola|Денебола|五帝座一|デネボラ|-|ذنب الأسد
+S:86032|Rasalhague|Rasalhague|Rasalhague|Рас Альхаге|侯|ラス・アルハゲ|-|رأس الحواء
+M:1|Nebulosa del Cangrejo|Nébuleuse du Crabe|Nebulosa do Caranguejo|Крабовидная туманность|蟹状星云|かに星雲|कर्क नीहारिका|سديم السرطان
+M:6|Cúmulo de la Mariposa|Amas du Papillon|Aglomerado da Borboleta|Скопление Бабочка|蝴蝶星团|バタフライ星団|-|-
+M:7|Cúmulo de Ptolomeo|Amas de Ptolémée|Aglomerado de Ptolomeu|Скопление Птолемея|托勒密星团|トレミー星団|-|-
+M:8|Nebulosa de la Laguna|Nébuleuse de la Lagune|Nebulosa da Lagoa|Туманность Лагуна|礁湖星云|干潟星雲|-|-
+M:11|Cúmulo del Pato Salvaje|Amas du Canard sauvage|Aglomerado do Pato Selvagem|Скопление Дикая Утка|野鸭星团|野鴨星団|-|-
+M:13|Cúmulo de Hércules|Amas d’Hercule|Aglomerado de Hércules|Скопление Геркулеса|武仙座球状星团|ヘルクレス座球状星団|-|-
+M:16|Nebulosa del Águila|Nébuleuse de l’Aigle|Nebulosa da Águia|Туманность Орёл|鹰状星云|わし星雲|-|سديم النسر
+M:17|Nebulosa Omega|Nébuleuse Oméga|Nebulosa Ômega|Туманность Омега|奥米加星云|オメガ星雲|-|سديم أوميغا
+M:20|Nebulosa Trífida|Nébuleuse Trifide|Nebulosa Trífida|Тройная туманность|三叶星云|三裂星雲|-|-
+M:24|Nube Estelar de Sagitario|Nuage stellaire du Sagittaire|Nuvem Estelar de Sagitário|Звёздное облако Стрельца|人马座恒星云|いて座スタークラウド|-|-
+M:27|Nebulosa Dumbbell|Nébuleuse de l’Haltère|Nebulosa do Haltere|Туманность Гантель|哑铃星云|亜鈴状星雲|-|-
+M:31|Galaxia de Andrómeda|Galaxie d’Andromède|Galáxia de Andrômeda|Галактика Андромеды|仙女座星系|アンドロメダ銀河|देवयानी मंदाकिनी|مجرة المرأة المسلسلة
+M:33|Galaxia del Triángulo|Galaxie du Triangle|Galáxia do Triângulo|Галактика Треугольника|三角座星系|さんかく座銀河|त्रिकोण मंदाकिनी|مجرة المثلث
+M:42|Nebulosa de Orión|Nébuleuse d’Orion|Nebulosa de Órion|Туманность Ориона|猎户座大星云|オリオン大星雲|ओरायन नीहारिका|سديم الجبار
+M:43|Nebulosa de De Mairan|Nébuleuse de De Mairan|Nebulosa de De Mairan|Туманность Де Мерана|德梅朗星云|-|-|-
+M:44|Cúmulo del Pesebre|Amas de la Crèche|Aglomerado do Presépio|Ясли|鬼星团|プレセペ星団|पुष्य|النثرة
+M:45|Pléyades|Pléiades|Plêiades|Плеяды|昴星团|すばる|कृत्तिका|الثريا
+M:51|Galaxia del Remolino|Galaxie du Tourbillon|Galáxia do Redemoinho|Галактика Водоворот|涡状星系|子持ち銀河|-|مجرة الدوامة
+M:57|Nebulosa del Anillo|Nébuleuse de l’Anneau|Nebulosa do Anel|Туманность Кольцо|环状星云|環状星雲|-|سديم الحلقة
+M:63|Galaxia del Girasol|Galaxie du Tournesol|Galáxia do Girassol|Галактика Подсолнух|向日葵星系|ひまわり銀河|-|-
+M:64|Galaxia del Ojo Negro|Galaxie de l’Œil noir|Galáxia do Olho Negro|Галактика Чёрный Глаз|黑眼星系|黒眼銀河|-|-
+M:76|Pequeña Nebulosa Dumbbell|Petite nébuleuse de l’Haltère|Pequena Nebulosa do Haltere|Малая Гантель|小哑铃星云|小亜鈴状星雲|-|-
+M:81|Galaxia de Bode|Galaxie de Bode|Galáxia de Bode|Галактика Боде|波德星系|ボーデの銀河|-|-
+M:82|Galaxia del Cigarro|Galaxie du Cigare|Galáxia do Charuto|Галактика Сигара|雪茄星系|葉巻銀河|-|-
+M:83|Galaxia del Molinete Austral|Galaxie australe du Moulinet|Galáxia do Cata-vento do Sul|Южная Вертушка|南风车星系|南の回転花火銀河|-|-
+M:87|Virgo A|Virgo A|Virgo A|Дева A|室女座A|おとめ座A|-|-
+M:97|Nebulosa del Búho|Nébuleuse du Hibou|Nebulosa da Coruja|Туманность Сова|夜枭星云|ふくろう星雲|-|-
+M:101|Galaxia del Molinete|Galaxie du Moulinet|Galáxia do Cata-vento|Галактика Вертушка|风车星系|回転花火銀河|-|-
+M:104|Galaxia del Sombrero|Galaxie du Sombrero|Galáxia do Sombreiro|Галактика Сомбреро|草帽星系|ソンブレロ銀河|-|-
+T:IO|Ío|Io|Io|Ио|木卫一|イオ|आयो|آيو
+T:EUROPA|Europa|Europe|Europa|Европа|木卫二|エウロパ|यूरोपा|أوروبا
+T:GANYMEDE|Ganímedes|Ganymède|Ganimedes|Ганимед|木卫三|ガニメデ|गैनिमीड|غانيميد
+T:CALLISTO|Calisto|Callisto|Calisto|Каллисто|木卫四|カリスト|कैलिस्टो|كاليستو
+T:TETHYS|Tetis|Téthys|Tétis|Тефия|土卫三|テティス|टेथिस|تيثيس
+T:DIONE|Dione|Dioné|Dione|Диона|土卫四|ディオネ|डायोनी|ديون
+T:RHEA|Rea|Rhéa|Reia|Рея|土卫五|レア|रिया|ريا
+T:TITAN|Titán|Titan|Titã|Титан|土卫六|タイタン|टाइटन|تيتان
+T:IAPETUS|Jápeto|Japet|Jápeto|Япет|土卫八|イアペトゥス|आयापिटस|إيابيتوس
+R:DRA|Dracónidas|Draconides|Dracônidas|Дракониды|天龙座流星雨|りゅう座流星群|ड्रेकोनिड्स|التنينيات
+R:NTA|Táuridas del Norte|Taurides nord|Táuridas do Norte|Северные Тауриды|北金牛座流星雨|おうし座北流星群|उत्तरी टॉरिड्स|الثوريات الشمالية
+R:AND|Andromédidas|Andromédides|Andromedidas|Андромедиды|仙女座流星雨|アンドロメダ座流星群|एंड्रोमेडिड्स|شهب المرأة المسلسلة

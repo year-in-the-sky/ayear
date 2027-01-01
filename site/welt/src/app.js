@@ -395,7 +395,7 @@ async function wetterZeigen() {
 }
 
 // ---------------------------------------------------------------- Himmelskarte (laedt erst, wenn sie in Sicht kommt)
-let sicht = false, katalog = null, kartenJahr = 0, kartenLauf = 0;
+let sicht = false, katalog = null, kartenJahr = 0, kartenLauf = 0, kartenPaket = null;
 function karteStellen() {
   const n = S.nacht, r = $('#w-zeit'), a = n.von, b = n.bis; $('#w-fluginfo').textContent = '';
   $('#w-gross').href = fremd('himmel', {}); $('#w-heute').href = fremd('heute', { datum: S.datum });
@@ -410,11 +410,12 @@ async function karteZeichnen(genau) {
   try {
     if (!S.karte || kartenJahr !== j) {
       katalog ||= await hol('sternkatalog.json');
-      const bd = await hol(`himmel/bahnen_${j}.json`);
+      const [bd, paket] = await Promise.all([hol(`himmel/bahnen_${j}.json`), L === 'de' || L === 'en' ? null : (kartenPaket ||= hol(`welt/himmel_${L}.json?v=${CFG.kartenV}`).catch(() => { kartenPaket = null; return {}; }))]);
       if (nr !== kartenLauf) return;
+      if (paket) HimmelAnsicht.sprachpaket(L, paket);
       const alt = $('#w-karte'), svg = alt.cloneNode(false); alt.replaceWith(svg);   // frische Ansicht je Jahr
       const d = HimmelAnsicht.datenAus(katalog, bd); d._bahnenUrl = `${W}himmel/bahnen_${j}.json`;
-      S.karte = new HimmelAnsicht(svg, d, { ort: { ...S.ort, name: S.ort.name || koord(S.ort) }, zeit: zeit(), ansicht: 'ganzhimmel', sprache: L === 'de' ? 'de' : 'en' });
+      S.karte = new HimmelAnsicht(svg, d, { ort: { ...S.ort, name: S.ort.name || koord(S.ort) }, zeit: zeit(), ansicht: 'ganzhimmel', sprache: L });
       S.karte.optionen.deepsky = false; S.karte.zusatz = bahnZeichnen;
       kartenJahr = j; $('#w-klaedt').hidden = true; svg.style.visibility = '';
     }

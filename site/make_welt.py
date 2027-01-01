@@ -126,17 +126,18 @@ def weltseite(lang, jahre):
 <h2 id="planeten">{x["sonne"]} · {x["mond"]} · {x["planeten"]}</h2><p class="w-kontext"></p><div id="w-nacht"></div>
 <h2 id="planetenjahr"><span id="w-pjtitel">{x["pjK"]}</span></h2><p><label>{x["jahrW"]} <select id="w-pjwahl">{"".join(f"<option>{j}</option>" for j in jahre)}</select></label></p><div id="w-pj"></div>
 <h2 id="sat">{x["sat"]}</h2><p class="w-kontext"></p><p>{e_(x["satIntro"])}</p><div id="w-sat"></div>
-<h2 id="himmel">{x["himmel"]}</h2><p>{e_(x["himmelIntro"])} {e_(x["kartenSprache"])}</p>
+<h2 id="himmel">{x["himmel"]}</h2><p>{e_(x["himmelIntro"])}</p>
 <div class="w-regler"><label for="w-zeit">{x["himmelZeit"]}</label><input type="range" id="w-zeit" step="1"><output id="w-zeittext" for="w-zeit"></output></div><p id="w-fluginfo" role="status"></p>
-<div id="w-karte-box"><svg id="w-karte" role="img" aria-label="{x["himmel"]}"{'' if lang in ("de", "en") else ' lang="en"'}></svg><p id="w-klaedt">{x["himmelLaedt"]}</p></div>
+<div id="w-karte-box"><svg id="w-karte" role="img" aria-label="{x["himmel"]}"></svg><p id="w-klaedt">{x["himmelLaedt"]}</p></div>
 <p><a id="w-gross" href="{pre}{"" if lang == "de" else "en/"}himmel/">{e_(x["himmelGross"])}</a><br><a id="w-heute" href="{pre}{"" if lang == "de" else "en/"}heute/">{e_(x["heuteLink"])}</a></p>
 <h2 id="jahr"><span id="w-jahrtitel">{x["jahrK"]}</span></h2><p><label>{x["jahrW"]} <select id="w-jahrwahl">{"".join(f"<option>{j}</option>" for j in jahre)}</select></label></p><div id="w-jahr"></div>
 {staedte}<details class="w-text"><summary>{x["details"]}</summary>{"".join(f"<p>{e_(a)}</p>" for a in x["wie"])}<p class="leise">{e_(x["datenschutz"])}</p><p class="leise">{e_(x["quellen"])}</p></details>
 <div id="w-toast" role="status" aria-live="polite" hidden></div>"""
     heim = {s: [TEXTE[s]["spNeu"], TEXTE[s]["spWeiter"]] for s in SPRACHEN if s != lang}
     hjs = m.HIER.parent / "tools" / "himmel" / "web"
+    karten_v = "" if lang in ("de", "en") else hashlib.md5(json.dumps(himmelspaket(lang), ensure_ascii=False).encode("utf-8")).hexdigest()[:8]
     js = (f'<link rel="stylesheet" href="{pre}himmel/himmelansicht.css?v={vers(hjs / "himmel.css")}">\n'
-          f'<script>window.WELT = {{sprache: "{lang}", wurzel: "{pre}", jahre: {json.dumps(jahre)}, texte: {js_json(x)}, namen: {js_json(NAMEN.get(lang, {}))}, heim: {js_json(heim)}, jahrjs: "{pre}welt/jahr.js?v={vers(WELT / "jahr.js")}"}};</script>\n'
+          f'<script>window.WELT = {{sprache: "{lang}", wurzel: "{pre}", jahre: {json.dumps(jahre)}, texte: {js_json(x)}, namen: {js_json(NAMEN.get(lang, {}))}, heim: {js_json(heim)}, jahrjs: "{pre}welt/jahr.js?v={vers(WELT / "jahr.js")}", kartenV: "{karten_v}"}};</script>\n'
           f'<script src="{pre}himmel/himmelansicht.js?v={vers(hjs / "himmel.js")}"></script>\n'
           f'<script src="{pre}welt/welt.js?v={vers(WELT / "welt.js")}"></script>')
     return rahmen(lang, pfade, x["titel"], x["h1"], x["introKurz"], inhalt, x["beschreibung"], js)
@@ -249,10 +250,34 @@ def stadtseite(lang, i):
                   x["beschreibung"].format(ort=ort, j=j), aktiv="")
 
 
+def himmelspaket(lang):
+    """Sprachpaket der Himmelskarte: welt/himmeltexte.json und himmelnamen.txt, dazu Planeten, Richtungen und Stroeme aus texte.json"""
+    h = json.loads((WELT / "himmeltexte.json").read_text(encoding="utf-8"))[lang]
+    x, r = TEXTE[lang], TEXTE[lang]["kurz"]
+    sp = ["es", "fr", "pt", "ru", "zh", "ja", "hi", "ar"].index(lang) + 1
+    namen = {"K:SONNE": h["sonne"], "K:MOND": h["mond"]}
+    namen.update({"K:" + k: x[k] for k in ("MERKUR", "VENUS", "MARS", "JUPITER", "SATURN", "URANUS", "NEPTUN")})
+    namen.update({"R:" + k: v for k, v in x["meteore"].items()})
+    for z in (WELT / "himmelnamen.txt").read_text(encoding="utf-8").splitlines():
+        t = z.split("|")
+        if z[:1] != "#" and len(t) == 9 and t[sp] != "-":
+            namen[t[0]] = t[sp]
+    txt = {k: h[k] for k in ("bildbreite", "zenit", "hoehe", "az", "abstand", "ae", "aeL", "unter", "ueber", "stern", "ekl", "richtung", "hell", "heller", "koord", "km",
+                             "radiant", "aktiv", "zhr", "ausbruch", "radiantL", "vorScheibe", "bedeckt", "sTotal", "sTeil", "mTotal", "mTeil", "mHalb")}
+    txt.update({"sTeilL": h["sTeil"], "mag": x["mag"], "mondVon": {"JUPITER": h["mondVonJ"], "SATURN": h["mondVonS"]}},
+               N=r[0], NO=r[2], O=r[4], SO=r[6], S=r[8], SW=r[10], W=r[12], NW=r[14])
+    htxt = {k: h[k] for k in ("laedt", "fehlt", "strg", "rein", "raus", "zurueck", "zu", "legende", "sterne", "planet", "monde", "netzH", "linien", "grenzen", "milch",
+                              "messier", "ganz", "klick")}
+    htxt.update(ekl=h["eklL"], radiant=h["radiantLeg"])
+    return {"locale": x["locale"], "rtl": lang == "ar", "komma": lang in ("es", "fr", "pt", "ru"), "r16": r, "txt": txt, "htxt": htxt,
+            "dso": {k: h[k] for k in ("G", "OC", "GC", "NB", "CN", "PN", "AS")}, "namen": namen}
+
+
 def staedte_liste(lang):
     """[(Name, Pfad)] der Stadtseiten in dieser Sprache; die deutsche Weltseite verweist auf die englischen"""
     l = lang if lang in STEXTE else "en"
-    return sorted((stadt_name(l, i), stadt_pfad(l, i)) for i in STEXTE[l]["orte"])
+    eigen = NAMEN.get(lang, {}) if l != lang else {}          # Linktext in der Sprache der Seite, Ziel englisch
+    return sorted((eigen.get(i) or stadt_name(l, i), stadt_pfad(l, i)) for i in STEXTE[l]["orte"])
 
 
 def welt_dateien(ziel, klon):
@@ -265,6 +290,9 @@ def welt_dateien(ziel, klon):
         shutil.copy2(WELT / n, ziel / "welt" / n)
     for s in ("de", "en"):                             # Texte fuer jahr.js auf Start- und Jahresseiten (ort.js)
         m.schreibe_text(ziel / "welt" / f"texte_{s}.json", json.dumps(TEXTE[s], ensure_ascii=False, separators=(",", ":")) + "\n")
+    for s in SPRACHEN:                                 # Himmelskarte in den uebrigen Sprachen (HimmelAnsicht.sprachpaket)
+        if s not in ("de", "en"):
+            m.schreibe_text(ziel / "welt" / f"himmel_{s}.json", json.dumps(himmelspaket(s), ensure_ascii=False, separators=(",", ":")) + "\n")
     shutil.copytree(WELT / "daten", ziel / "welt" / "daten", dirs_exist_ok=True)      # Ortsliste, Zeitzonen, Grenzen; karte/ liegt nur im Pages-Repo (karte_bauen.py)
     for lang in SPRACHEN:
         m.schreibe_text(ziel / TEXTE[lang]["pfad"] / "index.html", weltseite(lang, jahre))

@@ -1,0 +1,19 @@
+{
+ "schluessel": "sonder-2027-01-01-c4755c1",
+ "posts": [
+  {
+   "sprache": "de",
+   "text": "☄️ Neujahrsmorgen: Ein etwa metergroßer Asteroid ist sehr wahrscheinlich nördlich von Hawaii verglüht. Entdeckt wurde C4755C1 keine zwei Stunden vorher. Ein Satellit sah um 9:56 Uhr MEZ den Blitz.\n\nAmtlich bestätigt ist es noch nicht.\n\nhttps://year-in-the-sky.github.io/news/asteroid-c4755c1/",
+   "mastodon_tags": "#Astronomie #Asteroid #C4755C1",
+   "bluesky_tags": "",
+   "bilder": [{"datei": "c4755c1/karte_de.png", "alt": "Karte des Nordpazifiks: Der von GOES-18 gesehene Lichtblitz liegt nördlich von Hawaii im Streifen der 977 berechneten Eintrittsorte. Linien führen zu Infraschall-Stationen auf Hawaii und Midway. Rechts unten die Lichtkurve des 0,6 Sekunden langen Blitzes."}]
+  },
+  {
+   "sprache": "en",
+   "text": "☄️ New Year's Day: an asteroid about a metre across very probably burned up north of Hawaii. C4755C1 had been discovered less than two hours earlier. A satellite saw the flash at 08:56 UTC.\n\nNot yet officially confirmed.\n\nhttps://year-in-the-sky.github.io/en/news/asteroid-c4755c1/",
+   "mastodon_tags": "#Astronomy #Asteroid #C4755C1",
+   "bluesky_tags": "",
+   "bilder": [{"datei": "c4755c1/karte_en.png", "alt": "Map of the North Pacific: the flash seen by GOES-18 lies north of Hawaii within the band of 977 computed entry points. Lines lead to infrasound stations on Hawaii and Midway. Lower right: the light curve of the 0.6-second flash."}]
+  }
+ ]
+}

@@ -8,7 +8,7 @@ import { Ortsliste } from './ortsliste.js';
 import { zeitzonen, sonnenwind, polarlicht, grenzen } from './ebenen.js';
 import SPRACHZONEN from './sprachzonen.json';
 
-const CFG = window.WELT, L = CFG.sprache, T = CFG.texte, W = CFG.wurzel, EN = L === 'de' ? '' : 'en/';
+const CFG = window.WELT, L = CFG.sprache, T = CFG.texte, W = CFG.wurzel, EN = L === 'de' ? '' : L + '/';
 const { MIN, STD, TAG } = astro, NB = '\u00a0', $ = s => document.querySelector(s);
 const ortsname = o => name(o, L, CFG.namen);
 const LISTE = { ar: '، ', zh: '、', ja: '、' }[L] || ', ', KOMMA = L === 'zh' ? '，' : LISTE, PUNKT = { zh: '。', ja: '。', hi: '। ' }[L] || '. ';
@@ -80,7 +80,7 @@ function waehle(o, opt = {}) {
   const vorher = S.ort, vorherDatum = S.datum;
   S.ort = o; S.vermutet = !!opt.vermutet; S.lauf++; S.wahl++; S.alleSat = false; S.ueberflug = null;
   S.datum = opt.datum || (S.datumFest && S.datum) || astro.abendDatum(Date.now(), o);
-  if (!opt.vermutet) Y.setze({ id: o.id, name: o.name, name_de: o.name_de, name_en: o.name_en, lat: o.lat, lon: o.lon, h: o.h, tz: o.tz, land: o.land });
+  if (!opt.vermutet) Y.setze({ id: o.id, name: o.name, spr: L, name_de: o.name_de, name_en: o.name_en, lat: o.lat, lon: o.lon, h: o.h, tz: o.tz, land: o.land });
   if (opt.vonHand) {                                // bewusste Wahl: Sprache passend zum Ort, eigener Eintrag im Verlauf, Rueckmeldung
     if (!opt.ohneSprache && sprachWechsel(o)) { if (vorher) { S.ort = vorher; S.datum = vorherDatum; } return; }      // die Seite wird verlassen: bis dahin (und beim Zurueckblaettern) passen Uhr und Inhalt zusammen
     history.pushState({ welt: 1 }, '', adresse()); melden(o, vorher);

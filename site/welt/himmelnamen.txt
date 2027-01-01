@@ -138,34 +138,34 @@ S:14576|Algol|Algol|Algol|Алголь|大陵五|アルゴル|-|رأس الغو�
 S:57632|Denébola|Denebola|Denebola|Денебола|五帝座一|デネボラ|-|ذنب الأسد
 S:86032|Rasalhague|Rasalhague|Rasalhague|Рас Альхаге|侯|ラス・アルハゲ|-|رأس الحواء
 M:1|Nebulosa del Cangrejo|Nébuleuse du Crabe|Nebulosa do Caranguejo|Крабовидная туманность|蟹状星云|かに星雲|कर्क नीहारिका|سديم السرطان
-M:6|Cúmulo de la Mariposa|Amas du Papillon|Aglomerado da Borboleta|Скопление Бабочка|蝴蝶星团|バタフライ星団|-|-
-M:7|Cúmulo de Ptolomeo|Amas de Ptolémée|Aglomerado de Ptolomeu|Скопление Птолемея|托勒密星团|トレミー星団|-|-
-M:8|Nebulosa de la Laguna|Nébuleuse de la Lagune|Nebulosa da Lagoa|Туманность Лагуна|礁湖星云|干潟星雲|-|-
-M:11|Cúmulo del Pato Salvaje|Amas du Canard sauvage|Aglomerado do Pato Selvagem|Скопление Дикая Утка|野鸭星团|野鴨星団|-|-
-M:13|Cúmulo de Hércules|Amas d’Hercule|Aglomerado de Hércules|Скопление Геркулеса|武仙座球状星团|ヘルクレス座球状星団|-|-
-M:16|Nebulosa del Águila|Nébuleuse de l’Aigle|Nebulosa da Águia|Туманность Орёл|鹰状星云|わし星雲|-|سديم النسر
-M:17|Nebulosa Omega|Nébuleuse Oméga|Nebulosa Ômega|Туманность Омега|奥米加星云|オメガ星雲|-|سديم أوميغا
-M:20|Nebulosa Trífida|Nébuleuse Trifide|Nebulosa Trífida|Тройная туманность|三叶星云|三裂星雲|-|-
-M:24|Nube Estelar de Sagitario|Nuage stellaire du Sagittaire|Nuvem Estelar de Sagitário|Звёздное облако Стрельца|人马座恒星云|いて座スタークラウド|-|-
-M:27|Nebulosa Dumbbell|Nébuleuse de l’Haltère|Nebulosa do Haltere|Туманность Гантель|哑铃星云|亜鈴状星雲|-|-
+M:6|Cúmulo de la Mariposa|Amas du Papillon|Aglomerado da Borboleta|Скопление Бабочка|蝴蝶星团|バタフライ星団|तितली तारागुच्छ|عنقود الفراشة
+M:7|Cúmulo de Ptolomeo|Amas de Ptolémée|Aglomerado de Ptolomeu|Скопление Птолемея|托勒密星团|トレミー星団|टॉलेमी तारागुच्छ|عنقود بطليموس
+M:8|Nebulosa de la Laguna|Nébuleuse de la Lagune|Nebulosa da Lagoa|Туманность Лагуна|礁湖星云|干潟星雲|लैगून नीहारिका|سديم البحيرة
+M:11|Cúmulo del Pato Salvaje|Amas du Canard sauvage|Aglomerado do Pato Selvagem|Скопление Дикая Утка|野鸭星团|野鴨星団|जंगली बत्तख तारागुच्छ|عنقود البط البري
+M:13|Cúmulo de Hércules|Amas d’Hercule|Aglomerado de Hércules|Скопление Геркулеса|武仙座球状星团|ヘルクレス座球状星団|हरक्यूलीस गोलाकार तारागुच्छ|عنقود الجاثي الكروي
+M:16|Nebulosa del Águila|Nébuleuse de l’Aigle|Nebulosa da Águia|Туманность Орёл|鹰状星云|わし星雲|ईगल नीहारिका|سديم النسر
+M:17|Nebulosa Omega|Nébuleuse Oméga|Nebulosa Ômega|Туманность Омега|奥米加星云|オメガ星雲|ओमेगा नीहारिका|سديم أوميغا
+M:20|Nebulosa Trífida|Nébuleuse Trifide|Nebulosa Trífida|Тройная туманность|三叶星云|三裂星雲|ट्राइफ़िड नीहारिका|سديم تريفيد
+M:24|Nube Estelar de Sagitario|Nuage stellaire du Sagittaire|Nuvem Estelar de Sagitário|Звёздное облако Стрельца|人马座恒星云|いて座スタークラウド|धनु तारा-मेघ|سحابة القوس النجمية
+M:27|Nebulosa Dumbbell|Nébuleuse de l’Haltère|Nebulosa do Haltere|Туманность Гантель|哑铃星云|亜鈴状星雲|डम्बल नीहारिका|سديم الدمبل
 M:31|Galaxia de Andrómeda|Galaxie d’Andromède|Galáxia de Andrômeda|Галактика Андромеды|仙女座星系|アンドロメダ銀河|देवयानी मंदाकिनी|مجرة المرأة المسلسلة
 M:33|Galaxia del Triángulo|Galaxie du Triangle|Galáxia do Triângulo|Галактика Треугольника|三角座星系|さんかく座銀河|त्रिकोण मंदाकिनी|مجرة المثلث
 M:42|Nebulosa de Orión|Nébuleuse d’Orion|Nebulosa de Órion|Туманность Ориона|猎户座大星云|オリオン大星雲|ओरायन नीहारिका|سديم الجبار
-M:43|Nebulosa de De Mairan|Nébuleuse de De Mairan|Nebulosa de De Mairan|Туманность Де Мерана|德梅朗星云|-|-|-
+M:43|Nebulosa de De Mairan|Nébuleuse de De Mairan|Nebulosa de De Mairan|Туманность Де Мерана|德梅朗星云|ド・メラン星雲|डी मैरन नीहारिका|سديم دي ميران
 M:44|Cúmulo del Pesebre|Amas de la Crèche|Aglomerado do Presépio|Ясли|鬼星团|プレセペ星団|पुष्य|النثرة
 M:45|Pléyades|Pléiades|Plêiades|Плеяды|昴星团|すばる|कृत्तिका|الثريا
-M:51|Galaxia del Remolino|Galaxie du Tourbillon|Galáxia do Redemoinho|Галактика Водоворот|涡状星系|子持ち銀河|-|مجرة الدوامة
-M:57|Nebulosa del Anillo|Nébuleuse de l’Anneau|Nebulosa do Anel|Туманность Кольцо|环状星云|環状星雲|-|سديم الحلقة
-M:63|Galaxia del Girasol|Galaxie du Tournesol|Galáxia do Girassol|Галактика Подсолнух|向日葵星系|ひまわり銀河|-|-
-M:64|Galaxia del Ojo Negro|Galaxie de l’Œil noir|Galáxia do Olho Negro|Галактика Чёрный Глаз|黑眼星系|黒眼銀河|-|-
-M:76|Pequeña Nebulosa Dumbbell|Petite nébuleuse de l’Haltère|Pequena Nebulosa do Haltere|Малая Гантель|小哑铃星云|小亜鈴状星雲|-|-
-M:81|Galaxia de Bode|Galaxie de Bode|Galáxia de Bode|Галактика Боде|波德星系|ボーデの銀河|-|-
-M:82|Galaxia del Cigarro|Galaxie du Cigare|Galáxia do Charuto|Галактика Сигара|雪茄星系|葉巻銀河|-|-
-M:83|Galaxia del Molinete Austral|Galaxie australe du Moulinet|Galáxia do Cata-vento do Sul|Южная Вертушка|南风车星系|南の回転花火銀河|-|-
-M:87|Virgo A|Virgo A|Virgo A|Дева A|室女座A|おとめ座A|-|-
-M:97|Nebulosa del Búho|Nébuleuse du Hibou|Nebulosa da Coruja|Туманность Сова|夜枭星云|ふくろう星雲|-|-
-M:101|Galaxia del Molinete|Galaxie du Moulinet|Galáxia do Cata-vento|Галактика Вертушка|风车星系|回転花火銀河|-|-
-M:104|Galaxia del Sombrero|Galaxie du Sombrero|Galáxia do Sombreiro|Галактика Сомбреро|草帽星系|ソンブレロ銀河|-|-
+M:51|Galaxia del Remolino|Galaxie du Tourbillon|Galáxia do Redemoinho|Галактика Водоворот|涡状星系|子持ち銀河|व्हर्लपूल मंदाकिनी|مجرة الدوامة
+M:57|Nebulosa del Anillo|Nébuleuse de l’Anneau|Nebulosa do Anel|Туманность Кольцо|环状星云|環状星雲|वलय नीहारिका|سديم الحلقة
+M:63|Galaxia del Girasol|Galaxie du Tournesol|Galáxia do Girassol|Галактика Подсолнух|向日葵星系|ひまわり銀河|सूरजमुखी मंदाकिनी|مجرة دوار الشمس
+M:64|Galaxia del Ojo Negro|Galaxie de l’Œil noir|Galáxia do Olho Negro|Галактика Чёрный Глаз|黑眼星系|黒眼銀河|काली आँख मंदाकिनी|مجرة العين السوداء
+M:76|Pequeña Nebulosa Dumbbell|Petite nébuleuse de l’Haltère|Pequena Nebulosa do Haltere|Малая Гантель|小哑铃星云|小亜鈴状星雲|छोटी डम्बल नीहारिका|سديم الدمبل الصغير
+M:81|Galaxia de Bode|Galaxie de Bode|Galáxia de Bode|Галактика Боде|波德星系|ボーデの銀河|बोडे मंदाकिनी|مجرة بودي
+M:82|Galaxia del Cigarro|Galaxie du Cigare|Galáxia do Charuto|Галактика Сигара|雪茄星系|葉巻銀河|सिगार मंदाकिनी|مجرة السيجار
+M:83|Galaxia del Molinete Austral|Galaxie australe du Moulinet|Galáxia do Cata-vento do Sul|Южная Вертушка|南风车星系|南の回転花火銀河|दक्षिणी पिनव्हील मंदाकिनी|مجرة دولاب الهواء الجنوبية
+M:87|Virgo A|Virgo A|Virgo A|Дева A|室女座A|おとめ座A|कन्या A|العذراء A
+M:97|Nebulosa del Búho|Nébuleuse du Hibou|Nebulosa da Coruja|Туманность Сова|夜枭星云|ふくろう星雲|उल्लू नीहारिका|سديم البومة
+M:101|Galaxia del Molinete|Galaxie du Moulinet|Galáxia do Cata-vento|Галактика Вертушка|风车星系|回転花火銀河|पिनव्हील मंदाकिनी|مجرة دولاب الهواء
+M:104|Galaxia del Sombrero|Galaxie du Sombrero|Galáxia do Sombreiro|Галактика Сомбреро|草帽星系|ソンブレロ銀河|सॉम्ब्रेरो मंदाकिनी|مجرة السومبريرو
 T:IO|Ío|Io|Io|Ио|木卫一|イオ|आयो|آيو
 T:EUROPA|Europa|Europe|Europa|Европа|木卫二|エウロパ|यूरोपा|أوروبا
 T:GANYMEDE|Ganímedes|Ganymède|Ganimedes|Ганимед|木卫三|ガニメデ|गैनिमीड|غانيميد

@@ -66,8 +66,17 @@ def abstaende(missionen: dict, koerper: dict, wann: dt.datetime) -> dict:
     return out
 
 
-def text(au: float, lang: str) -> str:
+def text(au: float, lang: str, ueb=None) -> str:
+    """ueb: uebersetzt die englischen Muster (weitere Sprachen; Platzhalter wie in app.js abstText)"""
     km = au * AU_KM
+    if ueb:
+        k = lambda x, n: f"{x:.{n}f}".replace(".", "," if lang in ("es", "fr", "pt", "ru") else ".")
+        m, w = (("{n} million km", {"n": k(km / 1e6, 2), "lakh": k(km / 1e5, 1), "wan": k(km / 1e4, 0)}) if au < 0.1 else
+                ("{a} au ({n} billion km)", {"a": k(au, 2), "n": k(km / 1e9, 2), "yi": k(km / 1e8, 1), "mio": k(km / 1e6, 0)}))
+        s = ueb(m)
+        for a, b in w.items():
+            s = s.replace("{" + a + "}", b)
+        return s
     z = lambda x, n: (f"{x:,.{n}f}".replace(",", "X").replace(".", ",").replace("X", ".") if lang == "de" else f"{x:,.{n}f}")
     if km < 1e6:
         return f"{z(km, 0)} km"

@@ -33,6 +33,12 @@ def vers(p):
     return hashlib.md5(p.read_bytes()).hexdigest()[:8] if p.exists() else "0"
 
 
+# Bieten wir die Browsersprache selbst an, soll der Browser nicht uebersetzen (aus „trayectoria“ wurde „Karriereweg“); Rueckweg ist die Sprachwahl
+KEIN_UEBERSETZER = ('<script>(function(){var l=(navigator.languages&&navigator.languages[0]||navigator.language||"").slice(0,2).toLowerCase();'
+                    f'if("{" ".join(TEXTE)}".split(" ").indexOf(l)<0)return;var h=document.documentElement,m=document.createElement("meta");'
+                    'h.setAttribute("translate","no");h.classList.add("notranslate");m.name="google";m.content="notranslate";document.head.appendChild(m)})()</script>\n')
+
+
 S_NAV = {"de": "Sprachen", "en": "Languages", "es": "Idiomas", "fr": "Langues", "pt": "Idiomas", "ru": "Языки", "zh": "语言",
          "ja": "言語", "hi": "भाषाएँ", "ar": "اللغات"}
 
@@ -62,16 +68,44 @@ def nav(lang, pfade, aktiv="welt"):
         k = m.kopfnav(m.T[lang], lang, tiefe, aktiv, "@@", op="")
         k = re.sub(r'<a href="@@".*?</a></nav>', "", k)
     else:
-        en, da = pre + "en/", "" if aktiv == "welt" else pre + x["pfad"]      # eigene Abschnitte in der eigenen Sprache
+        en, da, ei = pre + "en/", "" if aktiv == "welt" else pre + x["pfad"], pre + lang + "/"      # eigene Abschnitte in der eigenen Sprache
         punkte = [(x["n_nacht"], da + "#nacht"), (x["n_wetter"], da + "#wetter"), (x["planeten"], da + "#planeten"), (x["pjK"], da + "#planetenjahr"), (x["n_sat"], da + "#sat"), (x["n_karte"], da + "#himmel"), (x["jahrK"], da + "#jahr")]
-        mehr = [(x["n_heute"], en + "heute/"), (x["n_himmel"], en + "himmel/"), (x["n_sonne"], en + "sonne/"), (x["n_ss"], en + "sonnensystem/"), (x["n_start"], en)]
+        mehr = [(x["n_heute"], ei + "heute/", "heute"), (x["n_himmel"], ei + "himmel/", "himmel"), (x["n_sonne"], ei + "sonne/", "sonne"), (x["n_ss"], ei + "sonnensystem/", "sonnensystem"), (x["n_start"], en, "")]
         k = (f'<nav class="kopfnav" aria-label="{x["nav"]}">' + "".join(f'<a href="{u}">{e_(n)}</a>' for n, u in punkte)
-             + f'<details class="w-menue"><summary>{x["mehrSeiten"]}</summary><div>' + "".join(f'<a href="{u}" hreflang="en">{e_(n)}</a>' for n, u in mehr) + "</div></details>")
+             + f'<details class="w-menue"><summary>{x["n_mehr"]}</summary><div>' + "".join(f'<a href="{u}" hreflang="{lang if s else "en"}"{" aria-current=\"page\"" if s == aktiv else ""}>{e_(n)}</a>' for n, u, s in mehr) + "</div></details>")
+    return k + sprachmenue(lang, pfade) + "</nav>"
+
+
+def sprachmenue(lang, pfade):
+    """Links auf die anderen Sprachfassungen {sprache: pfad}; bei vielen Sprachen als Aufklappmenue"""
+    pre = "../" * tiefe_von(pfade[lang])
     andere = "".join(f'<a href="{pre}{p}" lang="{s}" hreflang="{s}" data-sprache>{TEXTE[s]["sprachname"]}</a>'
                      for s, p in pfade.items() if s != lang)
     if len(pfade) > 4:                              # viele Sprachen: eigene Zeile
-        return k + f'<details class="w-menue w-sprachen"><summary>{TEXTE[lang]["sprachname"]}</summary><div role="group" aria-label="{S_NAV[lang]}">{andere}</div></details></nav>'
-    return k + andere + "</nav>"
+        return f'<details class="w-menue w-sprachen"><summary>{TEXTE[lang]["sprachname"]}</summary><div role="group" aria-label="{S_NAV[lang]}">{andere}</div></details>'
+    return andere
+
+
+# Ort der vier gemeinsamen Seiten, solange niemand einen gewaehlt hat (de, en: Kiel)
+START = {"es": "madrid", "fr": "paris", "pt": "sao-paulo", "ru": "moskau", "zh": "peking", "ja": "tokio", "hi": "neu-delhi", "ar": "kairo"}
+
+
+def startort(lang):
+    o = next(o for o in json.loads((m.HIER.parent.parent / "data" / "himmel" / "weltorte.json").read_text(encoding="utf-8"))["orte"] if o["id"] == START[lang])
+    return {"id": o["id"], "name": NAMEN[lang].get(o["id"]) or o["name_en"], "lat": o["lat"], "lon": o["lon"], "tz": o["tz"]}
+
+
+def paket_v(lang):
+    return hashlib.md5(json.dumps(himmelspaket(lang), ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:8]
+
+
+def umsprache(s, lang):
+    """Rahmen einer englisch gebauten Seite (make_site.seite) in der Sprache lang"""
+    x = TEXTE[lang]
+    return (s.replace('<html lang="en">', f'<html lang="{lang}"{" dir=\"rtl\"" if lang in RTL else ""}>', 1)
+             .replace('<a class="logo" href="../../en/"', f'<a class="logo" href="../../{x["pfad"]}"', 1).replace('aria-label="Home page"', f'aria-label="{x["startseite"]}"', 1)
+             .replace(f'<a class="sprung" href="#inhalt">{m.T["en"]["sprung"]}</a>', f'<a class="sprung" href="#inhalt">{x["sprung"]}</a>', 1)
+             .replace("</title>", "</title>\n" + KEIN_UEBERSETZER.strip(), 1))
 
 
 def fuss(lang, tiefe):
@@ -87,10 +121,7 @@ def rahmen(lang, pfade, titel, h1, intro, inhalt, beschr, js="", aktiv="welt"):
     tiefe, x = tiefe_von(pfade[lang]), TEXTE[lang]
     k = (f'<header><div class="innen">{nav(lang, pfade, aktiv)}<h1>{e_(h1)}</h1><p>{e_(intro)}</p></div></header>'
          f'<main id="inhalt">{inhalt}</main>{fuss(lang, tiefe)}')
-    # Bieten wir die Browsersprache selbst an, soll der Browser nicht uebersetzen (aus „trayectoria“ wurde „Karriereweg“); Rueckweg ist die Sprachwahl
-    css = ('<script>(function(){var l=(navigator.languages&&navigator.languages[0]||navigator.language||"").slice(0,2).toLowerCase();'
-           f'if("{" ".join(TEXTE)}".split(" ").indexOf(l)<0)return;var h=document.documentElement,m=document.createElement("meta");'
-           'h.setAttribute("translate","no");h.classList.add("notranslate");m.name="google";m.content="notranslate";document.head.appendChild(m)})()</script>\n')
+    css = KEIN_UEBERSETZER
     css += '<meta name="format-detection" content="telephone=no,address=no,date=no"><meta name="chrome" content="nointentdetection">\n' + f'<link rel="stylesheet" href="{"../" * tiefe}welt/welt.css?v={vers(WELT / "welt.css")}">\n'
     basis = lang if lang in ("de", "en") else "en"
     s = m.seite(f"{titel} | Year in the Sky", basis, k, m.T[basis], tiefe, meta(titel, beschr, pfade, lang), js, css)
@@ -129,7 +160,7 @@ def weltseite(lang, jahre):
 <h2 id="himmel">{x["himmel"]}</h2><p>{e_(x["himmelIntro"])}</p>
 <div class="w-regler"><label for="w-zeit">{x["himmelZeit"]}</label><input type="range" id="w-zeit" step="1"><output id="w-zeittext" for="w-zeit"></output></div><p id="w-fluginfo" role="status"></p>
 <div id="w-karte-box"><svg id="w-karte" role="img" aria-label="{x["himmel"]}"></svg><p id="w-klaedt">{x["himmelLaedt"]}</p></div>
-<p><a id="w-gross" href="{pre}{"" if lang == "de" else "en/"}himmel/">{e_(x["himmelGross"])}</a><br><a id="w-heute" href="{pre}{"" if lang == "de" else "en/"}heute/">{e_(x["heuteLink"])}</a></p>
+<p><a id="w-gross" href="{pre}{"" if lang == "de" else lang + "/"}himmel/">{e_(x["himmelGross"])}</a><br><a id="w-heute" href="{pre}{"" if lang == "de" else lang + "/"}heute/">{e_(x["heuteLink"])}</a></p>
 <h2 id="jahr"><span id="w-jahrtitel">{x["jahrK"]}</span></h2><p><label>{x["jahrW"]} <select id="w-jahrwahl">{"".join(f"<option>{j}</option>" for j in jahre)}</select></label></p><div id="w-jahr"></div>
 {staedte}<details class="w-text"><summary>{x["details"]}</summary>{"".join(f"<p>{e_(a)}</p>" for a in x["wie"])}<p class="leise">{e_(x["datenschutz"])}</p><p class="leise">{e_(x["quellen"])}</p></details>
 <div id="w-toast" role="status" aria-live="polite" hidden></div>"""
@@ -269,8 +300,10 @@ def himmelspaket(lang):
     htxt = {k: h[k] for k in ("laedt", "fehlt", "strg", "rein", "raus", "zurueck", "zu", "legende", "sterne", "planet", "monde", "netzH", "linien", "grenzen", "milch",
                               "messier", "ganz", "klick")}
     htxt.update(ekl=h["eklL"], radiant=h["radiantLeg"])
+    d = m.ueb(lang)                                  # /himmel/: Bedienfeld, Blick durchs Geraet
+    txt.update(d["txt"]), htxt.update(d["htxt"])
     return {"locale": x["locale"], "rtl": lang == "ar", "komma": lang in ("es", "fr", "pt", "ru"), "r16": r, "txt": txt, "htxt": htxt,
-            "dso": {k: h[k] for k in ("G", "OC", "GC", "NB", "CN", "PN", "AS")}, "namen": namen}
+            "dso": {k: h[k] for k in ("G", "OC", "GC", "NB", "CN", "PN", "AS")}, "namen": namen, "steuer": d["steuer"], "orte": NAMEN[lang]}
 
 
 def staedte_liste(lang):
@@ -299,7 +332,18 @@ def welt_dateien(ziel, klon):
     for lang, x in STEXTE.items():
         for i in x["orte"]:
             m.schreibe_text(ziel / stadt_pfad(lang, i) / "index.html", stadtseite(lang, i))
+    vier_seiten(ziel, pathlib.Path(klon))
     m.ZIEL = vorher
+
+
+def vier_seiten(ziel, klon):
+    """/himmel/, /heute/, /sonne/, /sonnensystem/ in allen zehn Sprachen; Jahre, Ereignisse und Bahndaten aus dem Klon"""
+    jb = sorted(int(p.stem[7:]) for p in (klon / "himmel").glob("bahnen_*.json"))
+    jd = sorted(int(p.stem[6:]) for p in (klon / "himmel").glob("daten_*.js"))
+    arg = {"himmel": (jb, jd), "heute": (klon,), "sonne": (), "sonnensystem": (klon, klon)}
+    for s, a in arg.items():
+        for lang, p in m.vier_pfade(s).items():
+            m.schreibe_text(ziel / p / "index.html", m.vier_seite(s, lang, *a))
 
 
 if __name__ == "__main__":

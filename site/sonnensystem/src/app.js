@@ -8,15 +8,18 @@ import { json2satrec } from '../node_modules/satellite.js/dist/io.js';
 import { propagate } from '../node_modules/satellite.js/dist/propagation.js';
 
 const W = document.getElementById('ss');
-const LANG = W.dataset.lang === 'en' ? 'en' : 'de';
-const T = (de, en) => (LANG === 'de' ? de : en);
+const X = window.YISTX || null;                   // weitere Sprachen: {lang, locale, rtl, t: {englischer Text: Uebersetzung}}; was fehlt, erscheint englisch
+const LANG = X ? X.lang : W.dataset.lang === 'en' ? 'en' : 'de', LOC = X ? X.locale : LOC;
+const T = (de, en) => (LANG === 'de' ? de : X ? X.t[en] || en : en);
+const TW = (de, en, w) => T(de, en).replace(/\{(\w+)\}/g, (m, k) => k in w ? w[k] : m);      // Satz mit Platzhaltern
+const nam = k => (!X ? k[LANG] : k.typ === 'mission' ? k.en : k.typ === 'erdsat' ? X.t['@' + k.en] || k.en : X.t['@' + k.en] || X.t[k.en] || k.en);      // '@Moon': der Erdmond, 'Moon' ist die Objektart
 const BASIS = W.dataset.basis || './';
 const SAT = W.dataset.sat || '';
 const SATBAHNEN = W.dataset.satbahnen || '';
 const AU = B.AU_KM;
 const HANDY = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
 const TEX2K = !HANDY && Math.min(screen.width, screen.height) * (devicePixelRatio || 1) > 1000;
-const zahl = (x, n = 0) => x.toLocaleString(LANG === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: n, minimumFractionDigits: n });
+const zahl = (x, n = 0) => x.toLocaleString(LOC, { maximumFractionDigits: n, minimumFractionDigits: n });
 
 // ---------- Texte ----------
 const ART = {
@@ -106,9 +109,9 @@ let d = B.dJetzt();
 const D_MIN = B.datumZuD(Date.UTC(1977, 7, 21)), D_MAX = B.datumZuD(Date.UTC(2045, 0, 1));
 const regler = $('.ss-regler');
 regler.min = Math.ceil(D_MIN); regler.max = Math.floor(D_MAX); regler.step = 1;
-const ORTZ = window.YISOrt && window.YISOrt.lies(), fmt_ = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', ...(ORTZ ? { timeZone: ORTZ.tz } : {}) });
+const ORTZ = window.YISOrt && window.YISOrt.lies(), fmt_ = new Intl.DateTimeFormat(LOC, { dateStyle: 'medium', timeStyle: 'short', ...(ORTZ ? { timeZone: ORTZ.tz } : {}) });
 const fmt = { format: d => fmt_.format(d) + (ORTZ ? ' ' + window.YISOrt.versatz(ORTZ.tz, d) : '') };      // Ortszeit des gewaehlten Orts, sonst die des Browsers
-const fmtTag = new Intl.DateTimeFormat(LANG === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'medium' });
+const fmtTag = new Intl.DateTimeFormat(LOC, { dateStyle: 'medium' });
 
 function zeigeTempo() {
   $('.ss-tempo').textContent = gem && gem.zeit ? T('Geminiden', 'Geminids') : TEMPI[tempo][1];
@@ -457,7 +460,7 @@ function baueKoerper(KD, MD) {
     const id = slug(s.art === 'komet' ? s.s : s.de);
     const r = (s.radius || KLEIN_R[s.s] || (s.art === 'komet' ? 2 : 1)) / AU;
     const k = neu({ id, typ: 'klein', k: s, de: s.de, en: s.en, art: s.art, radius: r, farbe: KLEIN_FARBE[s.art],
-      prio: s.art === 'zwerg' ? 6 : s.art === 'komet' ? 4 : 3, notiz: LANG === 'de' ? s.notiz_de : s.notiz_en });
+      prio: s.art === 'zwerg' ? 6 : s.art === 'komet' ? 4 : 3, notiz: T(s.notiz_de, s.notiz_en) });
     if (s.s === '134340') { k.id = 'pluto'; NACH_ID.pluto = k; delete NACH_ID[id]; }
     let geo = KUGEL_K;
     if (s.art !== 'zwerg') {                                   // unregelmaessige Form
@@ -509,7 +512,7 @@ function baueKoerper(KD, MD) {
   // Missionen
   for (const m of MD.missionen) {
     const k = neu({ id: m.id, typ: 'mission', m, de: m.name, en: m.name, art: m.art, radius: 0, farbe: m.farbe, prio: 7,
-      notiz: LANG === 'de' ? m.de : m.en });
+      notiz: T(m.de, m.en) });
     k.start = m.abschnitte[0].t[0]; k.ende = m.abschnitte[m.abschnitte.length - 1].t.slice(-1)[0];
     k.spuren = [];
     for (const a of m.abschnitte) {
@@ -729,15 +732,15 @@ function gemStopp() {
 }
 function zeigeGem() {
   const g = GEM.g, j = GEM.jahr;
-  const seite = g && g.seite ? `<a href="${WURZEL}${g.seite}">${T(`Geminiden ${j} in Kiel →`, `Geminids ${j} from Kiel →`)}</a>` : '';
+  const seite = !X && g && g.seite ? `<a href="${WURZEL}${g.seite}">${TW('Geminiden {j} in Kiel →', 'Geminids {j} from Kiel →', { j })}</a>` : '';
   infoBox.innerHTML = `<button type="button" class="ss-zu" aria-label="${T('Schließen', 'Close')}">×</button>
-    <h3 style="--f:#ffd9a0">${T(`Geminiden ${j}`, `Geminids ${j}`)}</h3>
+    <h3 style="--f:#ffd9a0">${TW('Geminiden {j}', 'Geminids {j}', { j })}</h3>
     <p class="ss-art">${T('Die Erde zieht durch den Staubstrom von 3200 Phaethon', 'The Earth passes through the dust stream of 3200 Phaethon')}</p>
     <dl><dt>${T('Zeitpunkt', 'Time')}</dt><dd class="gem-t"></dd><dt>${T('Zenitstundenrate', 'Zenithal hourly rate')}</dt><dd class="gem-z"></dd>
     <dt>${T('Maximum', 'Peak')}</dt><dd>${fmt.format(B.dZuDatum(GEM.d))}</dd></dl>
     ${HANDY ? '' : `<p>${T('Die Körnchen treffen mit 35 km/s auf die Lufthülle und verglühen als Sternschnuppen. Sie scheinen aus dem Sternbild Zwillinge zu kommen.',
       'The grains hit the atmosphere at 35 km/s and burn up as shooting stars. They seem to come from the constellation Gemini.')}</p>`}
-    ${g && g.text ? `<p class="ss-klein"><b>Kiel:</b> ${escH(g.text)}</p>` : ''}
+    ${!X && g && g.text ? `<p class="ss-klein"><b>Kiel:</b> ${escH(g.text)}</p>` : ''}
     <p class="ss-klein">${HANDY ? T('Schematisch, Teilchen stark vergrößert; Strom modelliert.', 'Schematic, particles greatly enlarged; stream modelled.') : T('Schematisch, Teilchen stark vergrößert. Strom aus der mittleren Bahn und dem Aktivitätsprofil modelliert. Phaethons heutige Bahn kreuzt die Ekliptik an dieser Stelle etwas innerhalb der Erdbahn; der ältere Staub hat sich so verteilt, dass die Erde ihn trifft.',
       'Schematic, particles greatly enlarged. Stream modelled from the mean orbit and the activity profile. Phaethon\'s present orbit crosses the ecliptic here a little inside the Earth\'s orbit; the older dust has spread out so that the Earth meets it.')}</p>
     <p class="gem-knoepfe"><button type="button" class="gem-nochmal">${T('Noch einmal', 'Play again')}</button> ${seite}</p>`;
@@ -751,7 +754,7 @@ function gemInfo() {
   if (!t || !z) return;
   t.textContent = fmt.format(B.dZuDatum(d));
   const n = gemZhr(d);
-  z.textContent = n < 1 ? T('unter 1 je Stunde', 'below 1 per hour') : `${T('etwa', 'about')} ${zahl(n >= 20 ? Math.round(n / 5) * 5 : Math.round(n))} ${T('je Stunde', 'per hour')}`;
+  z.textContent = n < 1 ? T('unter 1 je Stunde', 'below 1 per hour') : TW('etwa {n} je Stunde', 'about {n} per hour', { n: zahl(n >= 20 ? Math.round(n / 5) * 5 : Math.round(n)) });
 }
 
 // ---------- Marken (HTML) ----------
@@ -780,7 +783,7 @@ const polAchse = gLinie([[0, 0, 0], [0, 0, 1]], polMat);
 const GITTER_MAT = [...ringMats, strahlMat, nullMat, polMat].map(m => [m, m.opacity]);
 const gMarken = [];
 const gMarke = (text, cls) => { const e = document.createElement('span'); e.className = 'ss-g ' + cls; e.textContent = text; e.style.display = 'none'; markenBox.appendChild(e); gMarken.push(e); return e; };
-const ringMarken = GITTER_R.map(r => gMarke(`${zahl(r)} ${T('AE', 'au')}`, 'ss-g-r'));
+const ringMarken = GITTER_R.map(r => gMarke(TW('{n} AE', '{n} au', { n: zahl(r) }), 'ss-g-r'));
 const laengenMarken = [0, 90, 180, 270].map(l => gMarke(l === 0 ? T('0° Richtung Frühlingspunkt ♈\uFE0E', '0° toward vernal equinox ♈\uFE0E') : `${l}°`, l === 0 ? 'ss-g-0' : 'ss-g-l'));
 { const u = document.createElement('span'); u.className = 'ss-g-u'; u.textContent = T('(von der Sonne aus)', '(from the Sun)'); laengenMarken[0].appendChild(u); }   // zweizeilig, steht ueber dem Strahl
 const polMarke = gMarke(T('Ekliptik-Nordpol', 'Ecliptic north pole'), 'ss-g-p');
@@ -840,7 +843,7 @@ function baueMarken() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'ss-m ss-' + (k.typ === 'klein' ? k.art : k.typ);
     b.style.setProperty('--f', k.farbe); b.style.display = 'none';
-    b.innerHTML = `<i></i><span>${k[LANG]}</span>`;
+    b.innerHTML = `<i></i><span>${nam(k)}</span>`;
     b.onclick = () => waehle(k, true);
     markenBox.appendChild(b);
     k.marke = b; k.mx = -1e4; k.my = -1e4; k.mText = true; k.mZeigen = false;
@@ -859,7 +862,7 @@ function auswahlListe() {
     [T('Kometen', 'Comets'), k => k.art === 'komet']];
   sel.innerHTML = `<option value="">${T('Objekt wählen …', 'Choose object …')}</option>`
     + `<optgroup label="${T('Ereignisse', 'Events')}"><option value="#geminiden">${T('Geminiden: Erde im Staubstrom', 'Geminids: Earth in the dust stream')}</option></optgroup>` + gruppen.map(([n, f]) =>
-    `<optgroup label="${n}">${K.filter(f).map(k => `<option value="${k.id}">${k[LANG]}</option>`).join('')}</optgroup>`).join('');
+    `<optgroup label="${n}">${K.filter(f).map(k => `<option value="${k.id}">${nam(k)}</option>`).join('')}</optgroup>`).join('');
   sel.onchange = () => { if (sel.value === '#geminiden') { gemStart(); return; } const k = NACH_ID[sel.value]; if (k) waehle(k, true); };
 }
 
@@ -963,14 +966,14 @@ function fliegeUeberblick(ab) {
 function abstText(au) {
   const km = au * AU;
   if (km < 1e6) return `${zahl(km)} km`;
-  if (au < 0.1) return T(`${zahl(km / 1e6, 2)} Mio. km`, `${zahl(km / 1e6, 2)} million km`);
-  return T(`${zahl(au, 2)} AE (${zahl(km / 1e9, 2)} Mrd. km)`, `${zahl(au, 2)} au (${zahl(km / 1e9, 2)} billion km)`);
+  if (au < 0.1) return TW('{n} Mio. km', '{n} million km', { n: zahl(km / 1e6, 2), lakh: zahl(km / 1e5, 1), wan: zahl(km / 1e4) });
+  return TW('{a} AE ({n} Mrd. km)', '{a} au ({n} billion km)', { a: zahl(au, 2), n: zahl(km / 1e9, 2), yi: zahl(km / 1e8, 1), mio: zahl(km / 1e6, 0) });
 }
 function lichtText(au) {
   const s = au * AU / 299792.458;
-  if (s < 120) return T(`${zahl(s, 1)} Lichtsekunden`, `${zahl(s, 1)} light seconds`);
-  if (s < 7200) return T(`${zahl(s / 60, 1)} Lichtminuten`, `${zahl(s / 60, 1)} light minutes`);
-  return T(`${zahl(s / 3600, 1)} Lichtstunden`, `${zahl(s / 3600, 1)} light hours`);
+  if (s < 120) return TW('{n} Lichtsekunden', '{n} light seconds', { n: zahl(s, 1) });
+  if (s < 7200) return TW('{n} Lichtminuten', '{n} light minutes', { n: zahl(s / 60, 1) });
+  return TW('{n} Lichtstunden', '{n} light hours', { n: zahl(s / 3600, 1) });
 }
 const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -993,19 +996,19 @@ function zeigeInfo() {
   let zeilen = '';
   if (z && k.typ === 'erdsat') {
     zeilen += `<dt>${T('Höhe über der Erde', 'Altitude above Earth')}</dt><dd>${zahl(z.hoehe)} km</dd>`
-      + `<dt>${T('Geschwindigkeit', 'Speed')}</dt><dd>${zahl(z.v, 2)} km/s ${T('relativ zur Erde', 'relative to Earth')}</dd>`;
+      + `<dt>${T('Geschwindigkeit', 'Speed')}</dt><dd>${TW('{v} km/s relativ zur Erde', '{v} km/s relative to Earth', { v: zahl(z.v, 2) })}</dd>`;
   } else if (z) {
     if (k.id !== 'sonne') zeilen += `<dt>${T('Abstand zur Sonne', 'Distance from the Sun')}</dt><dd>${abstText(z.sonne)}</dd>`;
     if (k.id !== 'erde') zeilen += `<dt>${T('Abstand zur Erde', 'Distance from Earth')}</dt><dd>${abstText(z.erde)}, ${lichtText(z.erde)}</dd>`;
-    if (k.id !== 'sonne') zeilen += `<dt>${T('Geschwindigkeit', 'Speed')}</dt><dd>${zahl(z.v, 1)} km/s ${T('relativ zur Sonne', 'relative to the Sun')}</dd>`;
+    if (k.id !== 'sonne') zeilen += `<dt>${T('Geschwindigkeit', 'Speed')}</dt><dd>${TW('{v} km/s relativ zur Sonne', '{v} km/s relative to the Sun', { v: zahl(z.v, 1) })}</dd>`;
   } else if (k.typ === 'mission') {
     zeilen += `<dt>${T('Bahndaten', 'Trajectory data')}</dt><dd>${fmtTag.format(B.dZuDatum(k.start))} – ${fmtTag.format(B.dZuDatum(k.ende))}</dd>`;
   }
-  const art = k.typ === 'mond' ? `${ART.mond} (${k.eltern[LANG]})` : ART[k.art] || '';
+  const art = k.typ === 'mond' ? `${ART.mond} (${nam(k.eltern)})` : ART[k.art] || '';
   const text = k.notiz || TEXT[k.id] || '';
   const modell = k.modell ? `<p class="ss-klein">${T('Modell stark vergrößert; Bahn: hell = zurückgelegt, gestrichelt = geplant.', 'Model greatly enlarged; path: bright = flown, dashed = planned.')}</p>` : '';
   infoBox.innerHTML = `<button type="button" class="ss-zu" aria-label="${T('Schließen', 'Close')}">×</button>
-    <h3 style="--f:${k.farbe}">${k[LANG]}</h3><p class="ss-art">${art}</p>${text ? `<p>${text}</p>` : ''}
+    <h3 style="--f:${k.farbe}">${nam(k)}</h3><p class="ss-art">${art}</p>${text ? `<p>${text}</p>` : ''}
     ${zeilen ? `<dl>${zeilen}</dl>` : ''}${modell}`;
   infoBox.hidden = false;
   infoBox.querySelector('.ss-zu').onclick = () => { gewaehlt = null; infoBox.hidden = true; history.replaceState(null, '', location.pathname + location.search); };
@@ -1246,7 +1249,7 @@ function marken() {
     const x = Math.round(k.px), y = Math.round(k.py);
     const punkt = k.rpx < 4;
     const off = punkt ? 7 : Math.min(k.rpx * 0.75, 400) + 4;
-    const breite = k[LANG].length * 7 + 8;
+    const breite = nam(k).length * 7 + 8;
     const box = [x + off, y - 9, x + off + breite, y + 9];
     const amRand = y < 14 || y > H - 10 || box[2] > Wd - 4 || box[0] < 2;     // abgeschnittene Namen lieber weglassen
     let text = ebenen.namen && !(amRand && k !== gewaehlt) && (k.prio >= 9 || k === gewaehlt || !belegt.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]));
@@ -1301,13 +1304,13 @@ function aktualisiereInfo() {
   const dd = dl.querySelectorAll('dd');
   if (gewaehlt.typ === 'erdsat') {
     dd[0].textContent = `${zahl(z.hoehe)} km`;
-    dd[1].textContent = `${zahl(z.v, 2)} km/s ${T('relativ zur Erde', 'relative to Earth')}`;
+    dd[1].textContent = `${TW('{v} km/s relativ zur Erde', '{v} km/s relative to Earth', { v: zahl(z.v, 2) })}`;
     return;
   }
   let j = 0;
   if (gewaehlt.id !== 'sonne') dd[j++].textContent = abstText(z.sonne);
   if (gewaehlt.id !== 'erde' && dd[j]) dd[j++].textContent = `${abstText(z.erde)}, ${lichtText(z.erde)}`;
-  if (gewaehlt.id !== 'sonne' && dd[j]) dd[j].textContent = `${zahl(z.v, 1)} km/s ${T('relativ zur Sonne', 'relative to the Sun')}`;
+  if (gewaehlt.id !== 'sonne' && dd[j]) dd[j].textContent = `${TW('{v} km/s relativ zur Sonne', '{v} km/s relative to the Sun', { v: zahl(z.v, 1) })}`;
 }
 
 // Vollbild (iPhone kennt es fuer Elemente nicht: dann per CSS)

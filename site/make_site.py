@@ -285,8 +285,77 @@ QUELLEN = [
 ]
 
 
+# Die vier gemeinsamen Seiten /himmel/, /heute/, /sonne/, /sonnensystem/ gibt es in zehn Sprachen. Deutsch und Englisch stehen
+# im Quelltext, die uebrigen in welt/seiten/<L>.json: {seite: {englischer Text: Uebersetzung}}. Fehlt ein Text, bricht der Bau ab.
+WEITERE = ("es", "fr", "pt", "ru", "zh", "ja", "hi", "ar")
+VIER_SPRACHEN = ("de", "en") + WEITERE
+VIER_AKT = ""                             # Seite, die gerade gebaut wird (setzt vier_seite)
+_UEB = {}
+
+
+def ueb(lang):
+    if lang not in _UEB:
+        _UEB[lang] = json.loads((HIER / "welt" / "seiten" / f"{lang}.json").read_text(encoding="utf-8"))
+    return _UEB[lang]
+
+
 def S_T(lang, de_, en_):
-    return de_ if lang == "de" else en_
+    if lang in ("de", "en"):
+        return de_ if lang == "de" else en_
+    if isinstance(en_, (list, tuple)):
+        return type(en_)(S_T(lang, None, x) for x in en_)
+    try:
+        return ueb(lang)[VIER_AKT][en_]
+    except KeyError:
+        raise SystemExit(f"welt/seiten/{lang}.json, {VIER_AKT or '?'}: Uebersetzung fehlt: {en_[:120]!r}") from None
+
+
+def vier_pfade(seite_):
+    return {l: ("" if l == "de" else l + "/") + seite_ + "/" for l in VIER_SPRACHEN}
+
+
+def vier_welt(lang, tiefe):
+    """relativer Pfad zur Weltseite in der Sprache"""
+    import make_welt
+    return w(tiefe) + make_welt.TEXTE[lang]["pfad"]
+
+
+def vier_seite(seite_, lang, *a):
+    """eine der vier Seiten in einer der zehn Sprachen"""
+    global VIER_AKT
+    VIER_AKT = seite_
+    return {"himmel": himmelseite, "heute": heuteseite, "sonne": sonnenseite, "sonnensystem": sonnensystemseite}[seite_](lang, *a)
+
+
+def vier_js(lang, schluessel=None):
+    """Texte fuer die Skripte einer Seite in einer weiteren Sprache (vor seite.js geladen); schluessel: nur diese Texte"""
+    if lang in ("de", "en"):
+        return ""
+    import make_welt
+    d, x = ueb(lang), make_welt.TEXTE[lang]
+    t = {k: d[VIER_AKT][k] for k in schluessel if k in d[VIER_AKT]} if schluessel else {}
+    if VIER_AKT == "sonnensystem":
+        t["@Moon"] = make_welt.himmelspaket(lang)["namen"]["K:MOND"]      # der Erdmond; „Moon“ ist dort die Objektart
+        t.update(zip(("@ISS", "@Tiangong", "@Hubble"), {"ru": ("МКС", "Тяньгун", "Хаббл"), "zh": ("国际空间站", "天宫", "哈勃"), "ja": ("ISS", "天宮", "ハッブル"),
+                                                        "hi": ("ISS", "तियांगोंग", "हबल"), "ar": ("محطة الفضاء الدولية", "تيانغونغ", "هابل"),
+                                                        }.get(lang, ())))
+    o = {"lang": lang, "locale": x["locale"], "komma": lang in ("es", "fr", "pt", "ru"), "rtl": lang == "ar",
+         "paket": make_welt.paket_v(lang), "start": make_welt.startort(lang), "ort": d["ort"], "t": t}
+    return ("<script>window.YISTX=" + json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>\n")
+
+
+def vier_schluessel(seite_):
+    """englische Texte der Skripte (welt/seiten/schluessel.json, erzeugt von welt/schluessel.mjs)"""
+    return json.loads((HIER / "welt" / "seiten" / "schluessel.json").read_text(encoding="utf-8"))[seite_]
+
+
+MENUE_CSS = ("<style>header{position:relative;z-index:15}.w-menue{position:relative;padding:.35rem 0}.w-menue>summary{cursor:pointer;list-style:none;color:var(--kopflink)}"
+             '.w-menue>summary::-webkit-details-marker{display:none}.w-menue>summary::after{content:" ▾"}'
+             ".w-menue>div{position:absolute;z-index:12;top:100%;inset-inline-end:0;min-width:11rem;max-width:80vw;display:grid;background:var(--kopf);"
+             "border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:.3rem .9rem;box-shadow:0 8px 24px rgba(0,0,0,.4)}"
+             ".w-menue>div a{min-height:44px;display:flex!important;align-items:center}.w-sprachen{margin-inline-start:auto}"
+             "@media(max-width:699px){.w-menue:not(.w-sprachen)>div{inset-inline-start:0;inset-inline-end:auto}}"
+             "[dir=rtl] .sprung{left:auto;right:-999px}[dir=rtl] .sprung:focus{left:auto;right:.5rem}</style>\n")
 
 
 e_ = html.escape
@@ -325,6 +394,9 @@ def spendenlink(lang):
 
 def fusszeile(t, lang, tiefe, zusatz=""):
     """Fusszeile aller Seiten: Quellen, Lizenzhinweis, Impressum, Quellcode (auch von make_interaktiv.py genutzt)"""
+    if lang in WEITERE:
+        import make_welt
+        return make_welt.fuss(lang, tiefe)
     pre = "../" * tiefe + ("en/" if lang == "en" else "")
     sp = spendenlink(lang)
     return (f'<footer class="fuss">{e_(t["fuss"])}{zusatz} {e_(t["lizenz"])}<br>'
@@ -341,7 +413,10 @@ def sat_url(tiefe, lang):
 
 def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None, planeten_jahr=None):
     """Start · Jahre · Himmel · Planeten · Satelliten · Neues · Sonne · Sonnensystem · Sprache. tiefe = Ebenen bis zur Wurzel des Repos; op = URL-Praefix
-    des Orts (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte)."""
+    des Orts (Standard: aktueller Ort; "" auf den Seiten fuer alle Orte). andere_url: Adresse der anderen Fassung oder {sprache: pfad}."""
+    if lang in WEITERE:
+        import make_welt
+        return make_welt.nav(lang, andere_url, aktiv or "-")
     start = ort_start(tiefe, lang, op)
     himmel = "../" * tiefe + ("en/" if lang == "en" else "") + "himmel/"
     sat = sat_url(tiefe, lang)                   # eigene Project Page year-in-the-sky/sat (nicht im Bau)
@@ -361,8 +436,12 @@ def kopfnav(t, lang, tiefe, aktiv, andere_url, op=None, planeten_jahr=None):
               ("sat", t["sat"], sat, ""), ("neues", t["neues"], neues, ""), ("sonne", t["sonne"], sonne, ""),
               ("sonnensystem", S_T(lang, "Sonnensystem", "Solar system"), sonnensystem, "")]
     a = "".join(f'<a href="{u}"{z}{" aria-current=\"page\"" if k == aktiv else ""}>{n}</a>' for k, n, u, z in punkte)
-    a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
-          f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
+    if isinstance(andere_url, dict):
+        import make_welt
+        a += make_welt.sprachmenue(lang, andere_url)
+    else:
+        a += (f'<a href="{andere_url}" lang="{"en" if lang == "de" else "de"}" '
+              f'hreflang="{"en" if lang == "de" else "de"}">{t["andere"]}</a>')
     return f'<nav class="kopfnav" aria-label="{S_T(lang, "Hauptnavigation", "Main navigation")}">{a}</nav>'
 
 
@@ -607,10 +686,13 @@ def og_typ(pfad_de):
     return "jahr" if re.search(r"(^|/)\d{4}/$", pfad_de) else "start"
 
 
-def kopf_meta(beschr, pfad_de, pfad_en, lang, typ="website", jsonld=None, og=None):
+def kopf_meta(beschr, pfad_de, pfad_en, lang, typ="website", jsonld=None, og=None, pfade=None):
     """Beschreibung, kanonische Adresse, Sprachfassungen (hreflang), OpenGraph/Twitter und JSON-LD"""
-    eigen = pfad_de if lang == "de" else pfad_en
-    bild = f'{BASIS}og/{og or og_typ(pfad_de)}_{lang}.png?v={OG_V}' if OG.exists() else f"{BASIS}og.png"
+    eigen = pfade[lang] if pfade else pfad_de if lang == "de" else pfad_en
+    alle = pfade or {"de": pfad_de, "en": pfad_en}
+    hl = "".join(f'<link rel="alternate" hreflang="{k}" href="{BASIS}{p}">\n' for k, p in alle.items())
+    loc = {"de": "de_DE", "en": "en_GB", "es": "es_ES", "fr": "fr_FR", "pt": "pt_BR", "ru": "ru_RU", "zh": "zh_CN", "ja": "ja_JP", "hi": "hi_IN", "ar": "ar_AR"}
+    bild = f'{BASIS}og/{og or og_typ(pfad_de)}_{"de" if lang == "de" else "en"}.png?v={OG_V}' if OG.exists() else f"{BASIS}og.png"
     groesse = ("1200", "630") if OG.exists() else ("512", "512")
     ld = ""
     if jsonld:
@@ -618,18 +700,16 @@ def kopf_meta(beschr, pfad_de, pfad_en, lang, typ="website", jsonld=None, og=Non
         ld = f'\n<script type="application/ld+json">{ld}</script>'
     return (f'<meta name="description" content="{e_(beschr)}">\n'
             f'<link rel="canonical" href="{BASIS}{eigen}">\n'
-            f'<link rel="alternate" hreflang="de" href="{BASIS}{pfad_de}">\n'
-            f'<link rel="alternate" hreflang="en" href="{BASIS}{pfad_en}">\n'
-            f'<link rel="alternate" hreflang="x-default" href="{BASIS}{pfad_de}">\n'
+            f'{hl}<link rel="alternate" hreflang="x-default" href="{BASIS}{pfad_en if pfade else pfad_de}">\n'
             f'<meta property="og:title" content="{{titel}}">\n'
             f'<meta property="og:description" content="{e_(beschr)}">\n'
             f'<meta property="og:url" content="{BASIS}{eigen}">\n<meta property="og:type" content="{typ}">\n'
             f'<meta property="og:site_name" content="Year in the Sky">\n'
-            f'<meta property="og:locale" content="{"de_DE" if lang == "de" else "en_GB"}">\n'
-            f'<meta property="og:locale:alternate" content="{"en_GB" if lang == "de" else "de_DE"}">\n'
+            f'<meta property="og:locale" content="{loc[lang]}">\n'
+            + "".join(f'<meta property="og:locale:alternate" content="{loc[k]}">\n' for k in alle if k != lang) +
             f'<meta property="og:image" content="{bild}">\n<meta property="og:image:width" content="{groesse[0]}">\n'
             f'<meta property="og:image:height" content="{groesse[1]}">\n'
-            f'<meta property="og:image:alt" content="{e_(OG_ALT[lang])}">\n'
+            f'<meta property="og:image:alt" content="{"{titel}" if lang in WEITERE else e_(OG_ALT[lang])}">\n'
             f'<meta name="twitter:card" content="summary_large_image">\n'
             f'<meta name="twitter:title" content="{{titel}}">\n'
             f'<meta name="twitter:description" content="{e_(beschr)}">\n'
@@ -638,6 +718,9 @@ def kopf_meta(beschr, pfad_de, pfad_en, lang, typ="website", jsonld=None, og=Non
 
 def seite(kopf_titel, lang, inhalt, t, tiefe, meta="", js="", kopf_zusatz=""):
     """tiefe = Ebenen bis zur Wurzel des Repos (fuer stil.css, seite.js)"""
+    if lang in WEITERE:
+        import make_welt
+        return make_welt.umsprache(seite(kopf_titel, "en", inhalt, T["en"], tiefe, meta, js, kopf_zusatz), lang)
     pre = w(tiefe)
     meta = meta.replace("{titel}", e_(kopf_titel))
     # Logo links im Titel, als Link zur Startseite (erste h1 im Kopf)
@@ -2674,9 +2757,9 @@ def news_kachel(tiefe, lang):
 
 def himmelseite(lang, jahre_bahnen, jahre_daten):
     """Himmelsansicht mit freiem Standort und Zeit; ?t=ISO-UTC&lat=&lon=&tz=&ort=&az=&ansicht="""
-    t = T[lang]
-    tiefe = 2 if lang == "en" else 1
-    andere = "../../himmel/" if lang == "en" else "../en/himmel/"
+    t = T["de" if lang == "de" else "en"]
+    tiefe = 1 if lang == "de" else 2
+    andere = vier_pfade("himmel")
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "himmel", andere, op="")}'
               f'<h1>{S_T(lang, "Himmel für Ort und Zeit", "Sky for place and time")}</h1><p>' + S_T(
                   lang, "Ort suchen (über 300 Städte, Sternwarten und Dark-Sky-Orte weltweit) oder Breite und Länge "
@@ -2686,12 +2769,14 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
                   "Search a place (over 300 cities, observatories and dark-sky sites worldwide) or enter latitude and "
                   "longitude; the time is the local time there, including daylight saving. Drag to pan, Ctrl + scroll, "
                   "pinch or + / − to zoom, double click resets. The address holds place and time and can be shared.") + '</p>'
-              + S_T(lang, f'<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat_url(tiefe, lang)}">Satelliten</a>'
-                          f' · <a href="{geteilt(tiefe, lang, "heute/")}">Was lohnt sich heute Nacht?</a>'
-                          f' · <a href="{geteilt(tiefe, lang, "welt/")}">Ort auf dem Globus wählen</a></p>',
-                    f'<p>Bright satellite passes over the next days: <a href="{sat_url(tiefe, lang)}">Satellites</a>'
-                    f' · <a href="{geteilt(tiefe, lang, "heute/")}">What’s worth observing tonight?</a>'
-                    f' · <a href="{geteilt(tiefe, lang, "world/")}">Pick a place on the globe</a></p>')
+              + S_T(lang, '<p>Helle Satelliten-Überflüge der nächsten Tage: <a href="{sat}">Satelliten</a>'
+                          ' · <a href="{heute}">Was lohnt sich heute Nacht?</a>'
+                          ' · <a href="{welt}">Ort auf dem Globus wählen</a></p>',
+                    '<p>Bright satellite passes over the next days: <a href="{sat}">Satellites</a>'
+                    ' · <a href="{heute}">What’s worth observing tonight?</a>'
+                    ' · <a href="{welt}">Pick a place on the globe</a></p>')
+              .replace("{sat}", vier_welt(lang, tiefe) + "#sat" if lang in WEITERE else sat_url(tiefe, lang))
+              .replace("{heute}", w(tiefe) + vier_pfade("heute")[lang]).replace("{welt}", vier_welt(lang, tiefe))
               + '</div></header>'
               f'<main id="inhalt"><div id="steuerung"></div><div id="himmel-box"><svg id="himmel" role="img" '
               f'aria-label="{S_T(lang, "Himmelsansicht", "Sky view")}"></svg></div>'
@@ -2708,6 +2793,8 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
     # Sternkatalog mit Versionszeichen: sonst sieht man nach einem Update bis zu 10 min den alten (max-age 600)
     skq = HIER.parent.parent / "data" / "himmel" / "sternkatalog.json"
     hv["katalog"] = hashlib.md5(skq.read_bytes()).hexdigest()[:8] if skq.exists() else "0"
+    paket = (f"\n  {{ const p = await hol(W + 'welt/himmel_{lang}.json?v=' + YISTX.paket); if (p) {{ H.sprachpaket('{lang}', p); YISTX.orte = p.orte; }} }}"
+             if lang in WEITERE else "")
     js = f"""<script src="{w(tiefe)}himmel/himmelansicht.js?v={hv['himmel.js']}"></script>
 <script>
 (async () => {{
@@ -2720,7 +2807,7 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
   const orte = welt ? H.orteZusammen(orte0, welt) : orte0;
   H.zonenUrl = W + 'himmel/zonenpunkte.json';     // Zeitzone fuer freie Koordinaten (naechste Stadt)
   const opt = await H.zoneErgaenzen(H.ausAdresse(location.search, orte));
-  opt.sprache = '{lang}';
+  opt.sprache = '{lang}';{paket}
   const j = new Date(opt.zeit ?? Date.now()).getUTCFullYear();
   let daten;
   if (bahnen.length) {{                          // kompakt: sternkatalog.json + bahnen_<J>.json
@@ -2754,11 +2841,11 @@ def himmelseite(lang, jahre_bahnen, jahre_daten):
   h.setzePolarlicht(pl);
 }})();
 </script>"""
-    kz = f'<link rel="stylesheet" href="{w(tiefe)}himmel/himmelansicht.css?v={hv["himmel.css"]}">\n'
+    kz = MENUE_CSS + vier_js(lang) + f'<link rel="stylesheet" href="{w(tiefe)}himmel/himmelansicht.css?v={hv["himmel.css"]}">\n'
     return seite(S_T(lang, "Himmel für Ort und Zeit | Year in the Sky", "Sky for place and time | Year in the Sky"),
                  lang, inhalt, t, tiefe,
                  kopf_meta(S_T(lang, "Himmelsansicht mit freiem Standort und Zeit.", "Sky view for any location and time."),
-                           "himmel/", "en/himmel/", lang), js, kz)
+                           "himmel/", "en/himmel/", lang, pfade=andere), js, kz)
 
 
 def sichtbar_regel():
@@ -2978,9 +3065,9 @@ def naechste_seiten(repo, lang, tiefe):
 def heuteseite(lang, repo=None):
     """/heute/ und /en/heute/: Was lohnt sich heute Nacht? (heute.js rechnet im Browser mit himmelansicht.js);
     darunter die naechsten Ereignisse mit eigener Seite (naechste_seiten, braucht repo)"""
-    t = T[lang]
-    tiefe = 2 if lang == "en" else 1
-    andere = "../../heute/" if lang == "en" else "../en/heute/"
+    t = T["de" if lang == "de" else "en"]
+    tiefe = 1 if lang == "de" else 2
+    andere = vier_pfade("heute")
     titel = S_T(lang, "Was lohnt sich heute Nacht?", "What's worth observing tonight?")
     intro = S_T(lang, "Mond, Planeten, Messier-Objekte und helle Doppelsterne für die kommende Nacht, sortiert nach "
                       "Zeitfenster in der Dunkelheit, Mond, Gerät und (für Kiel) Wolkenvorhersage. Ein Klick öffnet "
@@ -2988,14 +3075,19 @@ def heuteseite(lang, repo=None):
                 "The Moon, planets, Messier objects and bright double stars for the coming night, ranked by time "
                 "window in darkness, the Moon, your device and (for Kiel) the cloud forecast. A click opens the "
                 "target at its best time in the sky map, with the device's field of view.")
+    if lang in WEITERE:                            # Wolkenbild und Ereignisseiten gibt es nur deutsch und englisch: weiter zur Weltseite
+        mehr = (f'<p><a href="{vier_welt(lang, tiefe)}">'
+                + S_T(lang, "", "Weather, satellites and the dates of the year for your place") + (" ←" if lang == "ar" else " →") + '</a></p>')
+    else:
+        mehr = (f'<p><a href="{"../" * tiefe + ("en/" if lang == "en" else "") + "wolken/"}">'
+                + S_T(lang, "Wolken im Satellitenbild: wo war es eben noch klar?",
+                      "Clouds in the satellite image: where was it clear a moment ago?") + ' →</a></p>'
+                + naechste_seiten(repo, lang, tiefe))
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "", andere, op="")}<h1>{e_(titel)}</h1>'
               f'<p>{e_(intro)}</p></div></header><main id="inhalt"><div id="heute-app">'
               f'<noscript><p>' + S_T(lang, "Die Liste wird im Browser mit JavaScript berechnet.",
                                      "The list is computed in the browser with JavaScript.") + '</p></noscript>'
-              f'</div><p><a href="{"../" * tiefe + ("en/" if lang == "en" else "") + "wolken/"}">'
-              + S_T(lang, "Wolken im Satellitenbild: wo war es eben noch klar?",
-                    "Clouds in the satellite image: where was it clear a moment ago?") + ' →</a></p>'
-              f'{naechste_seiten(repo, lang, tiefe)}<p class="leise">' + S_T(
+              f'</div>{mehr}<p class="leise">' + S_T(
                   lang, "Daten: Sonne, Mond, Planeten NAIF SPICE DE442; Messier-Objekte OpenNGC (CC BY-SA 4.0), "
                         "Vorschaubilder DSS (STScI/NASA, CDS); Sterne Hipparcos; Wolken DWD ICON über Open-Meteo "
                         "(CC BY 4.0). Ohne Gewähr.",
@@ -3007,8 +3099,8 @@ def heuteseite(lang, repo=None):
     meta = kopf_meta(S_T(lang, "Welche Himmelsobjekte lohnen sich heute Nacht? Mond, Planeten, Messier-Objekte und "
                                "Doppelsterne mit bester Zeit, für Ort und Gerät.",
                          "Which sky objects are worth observing tonight? Moon, planets, Messier objects and double "
-                         "stars with their best time, for your place and device."), "heute/", "en/heute/", lang)
-    kz = f'<link rel="stylesheet" href="{w(tiefe)}heute/heute.css?v={HEUTE_V["heute.css"]}">\n'
+                         "stars with their best time, for your place and device."), "heute/", "en/heute/", lang, pfade=andere)
+    kz = MENUE_CSS + vier_js(lang, vier_schluessel("heute") if lang in WEITERE else None) + f'<link rel="stylesheet" href="{w(tiefe)}heute/heute.css?v={HEUTE_V["heute.css"]}">\n'
     js = (f'<script src="{w(tiefe)}himmel/himmelansicht.js?v={hjs}"></script>\n'
           f'<script src="{w(tiefe)}heute/heute.js?v={HEUTE_V["heute.js"]}"></script>\n'
           f'<script>Heute.seite(document.getElementById("heute-app"), {{wurzel: "{w(tiefe)}", sprache: "{lang}"}});'
@@ -3022,9 +3114,9 @@ SONNE_V = {n: hashlib.md5((HIER / n).read_bytes()).hexdigest()[:8] if (HIER / n)
 
 def sonnenseite(lang):
     """/sonne/ und /en/sonne/: SDO/HMI-Weissbild mit P, B0, L0 (sonne_ephem.js), NOAA-Gruppen, Relativzahl, Archiv"""
-    t = T[lang]
-    tiefe = 2 if lang == "en" else 1
-    andere = "../../sonne/" if lang == "en" else "../en/sonne/"
+    t = T["de" if lang == "de" else "en"]
+    tiefe = 1 if lang == "de" else 2
+    andere = vier_pfade("sonne")
     titel = S_T(lang, "Sonnenflecken verfolgen", "Tracking sunspots")
     intro = S_T(lang, "Die Sonne von heute im Weißlicht, aufgenommen vom Solar Dynamics Observatory der NASA, mit den "
                       "Fleckengruppen der NOAA und dem Gradnetz der Sonne. Die Ausrichtung lässt sich so drehen, wie "
@@ -3108,8 +3200,8 @@ def sonnenseite(lang):
     meta = kopf_meta(S_T(lang, "Sonnenflecken verfolgen: aktuelles SDO-Weißlichtbild mit NOAA-Gruppen, P, B0, L0 "
                                "und Ausrichtung fürs eigene Fernrohr.",
                          "Tracking sunspots: current SDO white-light image with NOAA groups, P, B0, L0 and the "
-                         "orientation for your own telescope."), "sonne/", "en/sonne/", lang)
-    kz = f'<link rel="stylesheet" href="{w(tiefe)}sonne/sonne.css?v={SONNE_V["sonne.css"]}">\n'
+                         "orientation for your own telescope."), "sonne/", "en/sonne/", lang, pfade=andere)
+    kz = MENUE_CSS + vier_js(lang, vier_schluessel("sonne") if lang in WEITERE else None) + f'<link rel="stylesheet" href="{w(tiefe)}sonne/sonne.css?v={SONNE_V["sonne.css"]}">\n'
     js = (f'<script src="{w(tiefe)}sonne/sonne_ephem.js?v={SONNE_V["sonne_ephem.js"]}"></script>\n'
           f'<script src="{w(tiefe)}sonne/sonne.js?v={SONNE_V["sonne.js"]}"></script>')
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
@@ -3272,17 +3364,24 @@ def geminiden_info(repo, lang, op=""):
     return aus
 
 
+def vier_datum(d, lang):
+    """Datum in einer weiteren Sprache; im Browser schreibt app.js es ohnehin neu"""
+    mon = ueb(lang)["monate"]
+    return mon["muster"].format(t=d.day, m=mon["namen"][d.month - 1], j=d.year)
+
+
 def sonnensystemseite(lang, repo=None, ereignisse=None):
     """3D-Explorer (Three.js) mit Tabelle der Missionen (beim Bau gerechnet, im Browser laufend neu) und Fragen"""
     sys.path.insert(0, str(HIER.parent / "tools" / "sonnensystem"))
     import stand
-    t = T[lang]
-    tiefe = 2 if lang == "en" else 1
-    andere = "../../sonnensystem/" if lang == "en" else "../en/sonnensystem/"
+    t = T["de" if lang == "de" else "en"]
+    tiefe = 1 if lang == "de" else 2
+    andere = vier_pfade("sonnensystem")
     MD, KD, q = ss_daten(repo)
+    de_en = "de" if lang == "de" else "en"
     jetzt = dt.datetime.now(dt.timezone.utc)
     ab = stand.abstaende(MD, KD, jetzt) if MD else {}
-    datum = (f"{jetzt.day}. {MON['de'][jetzt.month - 1]} {jetzt.year}" if lang == "de"
+    datum = (vier_datum(jetzt, lang) if lang in WEITERE else f"{jetzt.day}. {MON['de'][jetzt.month - 1]} {jetzt.year}" if lang == "de"
              else f"{jetzt.day} {MON['en'][jetzt.month - 1]} {jetzt.year}")
     dv = hashlib.md5(b"".join((q / n).read_bytes() for n in ("missionen.json", "koerper.json"))).hexdigest()[:8] if q else "0"
     titel = S_T(lang, "Sonnensystem 3D: Planeten, Monde und Raumsonden live", "Solar System 3D: planets, moons and spacecraft live")
@@ -3311,10 +3410,11 @@ def sonnensystemseite(lang, repo=None, ereignisse=None):
                 "22/23 September the Earth sits on the 0° line, because we then see the Sun at 180°. In March we see the "
                 "Sun in the vernal equinox, and the Earth is at 180°. In the object list, “Geminids” shows how the Earth passes "
                 "through the dust stream of the asteroid Phaethon in mid-December (link: #geminiden).")
+    abst = lambda au: stand.text(au, lang, None if lang in ("de", "en") else lambda en: S_T(lang, None, en))
     zeilen = []
     for m in (MD or {}).get("missionen", []):
         a = ab.get(m["id"])
-        e, s_ = (stand.text(a[0], lang), stand.text(a[1], lang)) if a else (S_T(lang, "keine Bahndaten", "no trajectory data"),) * 2
+        e, s_ = (abst(a[0]), abst(a[1])) if a else (S_T(lang, "keine Bahndaten", "no trajectory data"),) * 2
         art = S_T(lang, "Weltraumteleskop", "Space telescope") if m["art"] == "teleskop" else S_T(lang, "Raumsonde", "Spacecraft")
         zeilen.append(f'<tr data-id="{m["id"]}"><th scope="row"><a href="#{m["id"]}">{e_(m["name"])}</a>'
                       f'<span class="art">{art}</span></th><td class="erde">{e}</td><td class="sonne">{s_}</td></tr>')
@@ -3322,17 +3422,17 @@ def sonnensystemseite(lang, repo=None, ereignisse=None):
                f'<th scope="col">{S_T(lang, "Abstand zur Erde", "Distance from Earth")}</th>'
                f'<th scope="col">{S_T(lang, "Abstand zur Sonne", "Distance from the Sun")}</th></tr></thead>'
                f'<tbody>{"".join(zeilen)}</tbody></table>')
-    w_ = lambda i, k: stand.text(ab[i][k], lang) if ab.get(i) else "–"
-    licht = lambda i: (f"{ab[i][1] * stand.AU_KM / 299792.458 / 3600:.1f}".replace(".", "," if lang == "de" else ".")
+    w_ = lambda i, k: abst(ab[i][k]) if ab.get(i) else "–"
+    licht = lambda i: (f"{ab[i][1] * stand.AU_KM / 299792.458 / 3600:.1f}".replace(".", "," if lang in ("de", "es", "fr", "pt", "ru") else ".")
                        if ab.get(i) else "–")
     fragen = S_T(lang, [
         ("Wo ist das James-Webb-Teleskop jetzt?",
-         f"JWST umkreist den Lagrange-Punkt L2 auf einer großen Halobahn, rund 1,5 Millionen km von der Erde entfernt "
-         f"auf der Nachtseite. Am {datum} betrug der Abstand zur Erde {w_('jwst', 0)}. Die Bahn läuft mit der Erde "
-         f"einmal im Jahr um die Sonne. <a href=\"#jwst\">JWST im Explorer anfliegen</a>."),
+         "JWST umkreist den Lagrange-Punkt L2 auf einer großen Halobahn, rund 1,5 Millionen km von der Erde entfernt "
+         "auf der Nachtseite. Am {datum} betrug der Abstand zur Erde {jwst}. Die Bahn läuft mit der Erde "
+         "einmal im Jahr um die Sonne. <a href=\"#jwst\">JWST im Explorer anfliegen</a>."),
         ("Wo ist Voyager 1 jetzt?",
-         f"Voyager 1 ist das fernste von Menschen gebaute Objekt: am {datum} {w_('voyager1', 1)} von der Sonne entfernt. "
-         f"Ein Funksignal braucht dafür rund {licht('voyager1')} Stunden. <a href=\"#voyager1\">Voyager 1 anfliegen</a>."),
+         "Voyager 1 ist das fernste von Menschen gebaute Objekt: am {datum} {voyager1} von der Sonne entfernt. "
+         "Ein Funksignal braucht dafür rund {licht} Stunden. <a href=\"#voyager1\">Voyager 1 anfliegen</a>."),
         ("Wie nah kommt Parker Solar Probe der Sonne?",
          "Im sonnennächsten Punkt knapp 7 Millionen km vom Sonnenmittelpunkt, alle 88 Tage. Dort ist sie fast 200 km/s "
          "schnell. Im Explorer zeigt das Infofeld die Geschwindigkeit, mit ⏩ lässt sich ein Umlauf im Zeitraffer "
@@ -3355,12 +3455,12 @@ def sonnensystemseite(lang, repo=None, ereignisse=None):
          "<a href=\"../himmel/\">Himmelsansicht</a> genauer."),
     ], [
         ("Where is the James Webb Space Telescope now?",
-         f"JWST orbits the Lagrange point L2 on a large halo orbit, about 1.5 million km from Earth on the night side. "
-         f"On {datum} it was {w_('jwst', 0)} from Earth. The orbit travels around the Sun with Earth once a year. "
-         f"<a href=\"#jwst\">Fly to JWST in the explorer</a>."),
+         "JWST orbits the Lagrange point L2 on a large halo orbit, about 1.5 million km from Earth on the night side. "
+         "On {datum} it was {jwst} from Earth. The orbit travels around the Sun with Earth once a year. "
+         "<a href=\"#jwst\">Fly to JWST in the explorer</a>."),
         ("Where is Voyager 1 now?",
-         f"Voyager 1 is the most distant human-made object: on {datum} it was {w_('voyager1', 1)} from the Sun. A radio "
-         f"signal takes about {licht('voyager1')} hours to cover that distance. <a href=\"#voyager1\">Fly to Voyager 1</a>."),
+         "Voyager 1 is the most distant human-made object: on {datum} it was {voyager1} from the Sun. A radio "
+         "signal takes about {licht} hours to cover that distance. <a href=\"#voyager1\">Fly to Voyager 1</a>."),
         ("How close does Parker Solar Probe get to the Sun?",
          "At its closest, just under 7 million km from the centre of the Sun, every 88 days, at almost 200 km/s. In the "
          "explorer the info box shows its speed; use ⏩ to follow an orbit in time-lapse. "
@@ -3381,6 +3481,8 @@ def sonnensystemseite(lang, repo=None, ereignisse=None):
          "arcminutes. Moons, asteroids and comets follow unperturbed Keplerian orbits from current elements, so they "
          "drift over the years. For observing the sky, the <a href=\"../himmel/\">sky view</a> is more precise."),
     ])
+    werte = {"datum": datum, "jwst": w_("jwst", 0), "voyager1": w_("voyager1", 1), "licht": licht("voyager1")}
+    fragen = [(f, re.sub(r"\{(\w+)\}", lambda x: werte[x[1]], a)) for f, a in fragen]
     faq = "".join(f"<h3>{e_(f)}</h3><p>{a}</p>" for f, a in fragen)
     quellen = S_T(
         lang,
@@ -3412,7 +3514,7 @@ def sonnensystemseite(lang, repo=None, ereignisse=None):
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "sonnensystem", andere, op="")}<h1>{e_(titel)}</h1>'
               f'<p>{e_(intro)}</p></div></header><main id="inhalt">'
               f'<div id="ss" class="ss" data-lang="{lang}" data-basis="{w(tiefe)}sonnensystem/" '
-              f'data-sat="{w(tiefe)}sat/sonnensystem/" data-satbahnen="{w(tiefe)}sat/bahnen.json" data-v="{dv}" data-wurzel="{w(tiefe)}" data-gem="{e_(json.dumps(geminiden_info(ereignisse or repo, lang), ensure_ascii=False))}"><noscript><p>{noscript}</p></noscript></div>'
+              f'data-sat="{w(tiefe)}sat/sonnensystem/" data-satbahnen="{w(tiefe)}sat/bahnen.json" data-v="{dv}" data-wurzel="{w(tiefe)}" data-gem="{e_(json.dumps(geminiden_info(ereignisse or repo, de_en), ensure_ascii=False))}"><noscript><p>{noscript}</p></noscript></div>'
               f'<p class="leise">{e_(hilfe)}</p>'
               f'<h2>{S_T(lang, "Wo sind die Raumsonden gerade?", "Where are the spacecraft right now?")}</h2>'
               f'<p class="leise">{S_T(lang, "Stand", "As of")}: <time id="ss-stand">{datum}</time>. '
@@ -3423,8 +3525,8 @@ def sonnensystemseite(lang, repo=None, ereignisse=None):
                        "Voyager, Juno, Europa Clipper und mehr, dazu Planeten, Monde, Asteroiden und Kometen mit Texturen.",
                  "Solar System 3D live: where is JWST now? Position and trajectory of James Webb, Parker Solar Probe, "
                  "Voyager, Juno, Europa Clipper and more, plus planets, moons, asteroids and comets with textures.")
-    meta = kopf_meta(beschr, "sonnensystem/", "en/sonnensystem/", lang)
-    kz = f'<link rel="stylesheet" href="{w(tiefe)}sonnensystem/sonnensystem.css?v={SS_V["sonnensystem.css"]}">\n'
+    meta = kopf_meta(beschr, "sonnensystem/", "en/sonnensystem/", lang, pfade=andere)
+    kz = MENUE_CSS + vier_js(lang, vier_schluessel("sonnensystem") if lang in WEITERE else None) + f'<link rel="stylesheet" href="{w(tiefe)}sonnensystem/sonnensystem.css?v={SS_V["sonnensystem.css"]}">\n'
     js = f'<script type="module" src="{w(tiefe)}sonnensystem/sonnensystem.js?v={SS_V["sonnensystem.js"]}"></script>'
     return seite(f"{titel} | Year in the Sky", lang, inhalt, t, tiefe, meta, js, kz)
 
@@ -3468,7 +3570,7 @@ def sitemap(repo):
         # der Menuepunkt „Weltweit“ (31.12.2026) zaehlt nicht als Aenderung, sonst waeren alle Seiten „neu“
         glatt = re.sub(r'<a href="[^"]*(?:welt|world)/">(?:Weltweit|Worldwide)</a>', "", re.sub(r"\?v=[0-9a-zA-Z_.-]+", "", text))
         h = hashlib.sha1(glatt.encode("utf-8")).hexdigest()[:16]
-        if rel == "welt" or rel.startswith(("en/world", "es/", "fr/", "pt/", "ru/", "zh/", "ja/", "hi/", "ar/")):      # Weltseiten: Sprachfassungen aus dem Seitenkopf
+        if text.count('<link rel="alternate" hreflang="') > 3 or rel == "welt" or rel.startswith(("en/world", "es/", "fr/", "pt/", "ru/", "zh/", "ja/", "hi/", "ar/")):      # Weltseiten: Sprachfassungen aus dem Seitenkopf
             welt[pf] = re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">', text)
         alt = stand.get(pf)
         lastmod[pf] = alt[1] if alt and alt[0] == h else heute

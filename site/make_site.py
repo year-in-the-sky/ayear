@@ -3236,6 +3236,11 @@ def newsseite(lang):
               f'<p class="news-quellen">{S_T(lang, "Quellen", "Sources")}: {links}. '
               + S_T(lang, "Bilder von NASA meist gemeinfrei; ESA/Hubble und ESA/Webb unter CC BY 4.0.",
                     "NASA images mostly public domain; ESA/Hubble and ESA/Webb under CC BY 4.0.")
+              + '</p><p class="news-quellen">'
+              + S_T(lang, "Neue Asteroiden und mögliche Einschläge besprechen Fachleute und Amateure in der ",
+                    "Professionals and amateurs discuss new asteroids and possible impacts on the ")
+              + '<a href="https://groups.io/g/mpml">Minor Planet Mailing List (MPML)</a>'
+              + S_T(lang, ", auf Englisch und öffentlich lesbar.", ", which anyone can read.")
               + '</p></main>' + fusszeile(t, lang, tiefe))
     meta = kopf_meta(S_T(lang, "Aktuelle Meldungen aus Astronomie und Raumfahrt von NASA und ESA.",
                          "Current astronomy and spaceflight news from NASA and ESA."), "news/", "en/news/", lang)

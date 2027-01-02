@@ -9,7 +9,8 @@ Schlaegt ein Versuch fehl, kommt bis 22 Uhr alle 45 Minuten ein neuer, hoechsten
 Zustand je Tag in /daten/<plattform>_zustand.json. X_PROBE=1: nur anzeigen, nichts posten (alle Plattformen).
 
 Dazu alle 10 Minuten der Polarlicht-Alarm (himmelsbot.py --polarlicht) auf denselben Plattformen; Stand je
-Nacht in /daten/polar_stand.json."""
+Nacht in /daten/polar_stand.json. Mit AST_POST=1 von 12 bis 20 Uhr stuendlich himmelsbot.py --asteroiden: hoechstens ein
+Post je Tag ueber neue Vorbeifluege naeher als der Mond, Stand in /daten/ast_stand.json."""
 import datetime as dt, json, os, subprocess, sys, time
 from zoneinfo import ZoneInfo
 
@@ -20,6 +21,8 @@ MAX_VERSUCHE = 4
 DATEN = os.environ.get("LAUF_DATEN", "/daten")
 SPAETER, UNKLAR, ENDGUELTIG = 75, 2, 78
 POLAR_TAKT = dt.timedelta(minutes=10)
+AST_POST = os.environ.get("AST_POST") == "1"
+AST_VON, AST_BIS, AST_TAKT = dt.time(12, 0), dt.time(20, 0), dt.timedelta(hours=1)
 PROBE = os.environ.get("X_PROBE") == "1"
 X_AUS = os.environ.get("X_AUS") == "1"
 ZUGANG = {"mastodon": ("MASTODON_INSTANZ", "MASTODON_TOKEN"),
@@ -47,21 +50,21 @@ def log(*a):
     print(dt.datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), *a, flush=True)
 
 
-def polar():
-    """Polarlicht-Alarm; Fehler nur melden, der naechste Takt versucht es wieder (Stand verhindert Doppelposts)"""
-    args = [sys.executable, "/app/himmelsbot.py", "--polarlicht"]
+def nebenlauf(name, *schalter):
+    """Polarlicht-Alarm oder Asteroiden; Fehler nur melden, der naechste Takt versucht es wieder (Stand verhindert Doppelposts)"""
+    args = [sys.executable, "/app/himmelsbot.py", *schalter]
     for p in AKTIV:
         args += ["--plattform", p]
     if PROBE:
         args.append("--probe")
     try:
-        r = subprocess.run(args, timeout=300, capture_output=True, text=True,
-                           env=dict(os.environ, POLAR_STAND=f"{DATEN}/polar_stand.json"))
+        r = subprocess.run(args, timeout=900, capture_output=True, text=True,
+                           env=dict(os.environ, POLAR_STAND=f"{DATEN}/polar_stand.json", AST_STAND=f"{DATEN}/ast_stand.json"))
     except subprocess.TimeoutExpired:
-        return log("Polarlicht-Alarm: Zeitueberschreitung")
+        return log(f"{name}: Zeitueberschreitung")
     aus = (r.stdout + r.stderr).strip()
     if r.returncode or "gepostet" in aus:
-        log("Polarlicht-Alarm:", aus[-1500:])
+        log(f"{name}:", aus[-1500:])
 
 
 def poste(pf):
@@ -111,12 +114,16 @@ def tagespost(pf, jetzt):
 
 def main():
     log("x_lauf bereit:", ", ".join(AKTIV) or "keine Plattform mit Zugangsdaten", "(Probe)" if PROBE else "",
-        "(X abgeschaltet)" if X_AUS else "")
-    naechster_polar = dt.datetime.now(TZ)
+        "(X abgeschaltet)" if X_AUS else "", "(mit Asteroiden)" if AST_POST else "")
+    naechster_polar = naechster_ast = dt.datetime.now(TZ)
     while True:
         if AKTIV and dt.datetime.now(TZ) >= naechster_polar:
             naechster_polar = dt.datetime.now(TZ) + POLAR_TAKT
-            polar()
+            nebenlauf("Polarlicht-Alarm", "--polarlicht")
+        jetzt = dt.datetime.now(TZ)
+        if AST_POST and AKTIV and jetzt >= naechster_ast and AST_VON <= jetzt.time() < AST_BIS:
+            naechster_ast = jetzt + AST_TAKT
+            nebenlauf("Asteroiden", "--asteroiden", "--ausgabe", "/tmp")
         for pf in AKTIV:
             try:
                 tagespost(pf, dt.datetime.now(TZ))

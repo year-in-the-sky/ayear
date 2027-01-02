@@ -85,7 +85,7 @@ def seite(m, lang):
              + '</p><p>' + S("Daten: ", "Data: ") + ", ".join((a("https://cneos.jpl.nasa.gov/scout/", "NASA/JPL Scout"), a("https://registry.opendata.aws/noaa-goes/", "NOAA GOES-18 GLM"),
                                        a("https://www.minorplanetcenter.net/iau/NEO/toconfirm_tabular.html", "Minor Planet Center"), a("https://cneos.jpl.nasa.gov/fireballs/", S("NASA-Feuerball-Liste", "NASA fireball list")),
                                        a("https://neo.ssa.esa.int/past-impactors", S("ESA-Liste früherer Einschläge", "ESA list of past impactors")))) + '.</p>'
-             f'<p><a class="knopf" href="{w0}{"en/" if lang == "en" else ""}sonnensystem/">{S("Zum Sonnensystem in 3D", "Explore the solar system in 3D")} →</a></p></main>' + m.fusszeile(t, lang, tiefe))
+             f'<p><a class="knopf" href="{w0}{"en/" if lang == "en" else ""}sonnensystem/">{S("Zum Sonnensystem in 3D", "Explore the solar system in 3D")} →</a></p><p><a href="{m.geteilt(tiefe, lang, "asteroiden/")}">{S("Welche Asteroiden heute nah an der Erde vorbeifliegen", "Which asteroids are passing close to Earth today")} →</a></p></main>' + m.fusszeile(t, lang, tiefe))
     url = f"{m.BASIS}{PFAD}karte_{lang}.png?v={BILD_V}"
     meta = m.kopf_meta(KURZ[i], PFAD, f"en/{PFAD}", lang, typ="article", jsonld={
         "@context": "https://schema.org", "@type": "NewsArticle", "headline": TITEL[i], "description": KURZ[i], "inLanguage": lang,

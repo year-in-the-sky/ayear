@@ -1026,8 +1026,31 @@ def sonderpost(datei, plattformen, probe):
 # ---- Polarlicht-Alarm (laeuft auf dem Wyse alle 10 min) ----
 # Quelle: /sat/polarlicht.json fuer Kiel, Teil "jetzt" (OVATION-Kurzfrist, nur bei Dunkelheit und erhoehtem Kp).
 # stufe 1: tief im Norden, meist nur auf Fotos; stufe 2: mit blossem Auge. Hoechstens ein Alarm je Nacht
-# und Plattform, ein zweiter nur, wenn es von Stufe 1 auf Stufe 2 steigt. Stand in POLAR_STAND (JSON).
+# und Plattform. Stand in POLAR_STAND (JSON).
+# Seit 2.1.2027 strenger, weil vier Alarme bei Kp 4-5 oder Wolken kamen (alarm_lohnt): nur Stufe 2, Kp mindestens 6-
+# (gemessen oder fuer die naechsten 6 h vorhergesagt) und der Nordhimmel laut /sat/wetter.json jetzt oder in der
+# naechsten Stunde wenigstens halb frei. Fehlt eine Angabe: kein Alarm.
+POLAR_KP_AB = 5.67
 POLAR_URL = os.environ.get("POLAR_URL") or f"{SEITE}/sat/polarlicht.json"   # Test: anderer Ort
+
+
+def alarm_lohnt(j, wetter, jetzt):
+    """(ja/nein, Grund) nach den Regeln oben; Wolken wie in polarlicht.nacht(): tiefe und mittlere zusammen"""
+    if j["stufe"] < 2:
+        return False, "nur schwach, hoechstens auf Fotos"
+    kp = max((x for x in (j.get("kp"), j.get("kp_max")) if isinstance(x, (int, float))), default=0)
+    if kp < POLAR_KP_AB:
+        return False, f"Kp {kp:.2f} zu niedrig"
+    if not wetter or lokal(wetter["gueltig_bis"]) < jetzt:
+        return False, "Wolkenvorhersage fehlt oder ist veraltet"
+    frei = []
+    for n in wetter["naechte"]:
+        for s in n["stunden"]:
+            if s.get("w") and -dt.timedelta(hours=1) < lokal(s["t"]) - jetzt <= dt.timedelta(hours=1):
+                frei.append((1 - s["w"][0] / 100) * (1 - s["w"][1] / 100))
+    if not frei:
+        return False, "keine Wolkenvorhersage fuer jetzt"
+    return (True, "lohnt") if max(frei) >= 0.5 else (False, f"Nordhimmel bewoelkt ({100 * max(frei):.0f} % frei)")
 
 
 def polar_texte(j, pf):
@@ -1064,6 +1087,15 @@ def polarlicht_alarm(plattformen, sprachen, probe):
     if (j["stufe"] not in (1, 2) or not j.get("text_de") or not j.get("text_en")
             or lokal(j["gueltig_bis"]) < jetzt or lokal(d["jetzt_erzeugt"]) < jetzt - dt.timedelta(minutes=50)):
         return print("Polarlicht-Daten veraltet oder unvollstaendig, kein Alarm:", d.get("jetzt_erzeugt"))
+    try:
+        wurl = url.replace("polarlicht.json", "wetter.json")
+        with urllib.request.urlopen(wurl, timeout=30) as r:
+            wetter = json.load(r)
+        ja, grund = alarm_lohnt(j, wetter, jetzt)
+    except Exception as f:  # noqa: BLE001
+        ja, grund = False, f"Wolkenvorhersage nicht lesbar ({type(f).__name__}: {f})"
+    if not ja:
+        return print("kein Alarm:", grund)
     nacht = (jetzt.astimezone(TZ) - dt.timedelta(hours=12)).date().isoformat()   # 0-12 Uhr gehoert zur Vornacht
     pfad = os.environ.get("POLAR_STAND", "polar_stand.json")
     try:
@@ -1109,6 +1141,116 @@ def polarlicht_alarm(plattformen, sprachen, probe):
         sys.exit("Polarlicht-Alarm unvollstaendig: " + "; ".join(fehler))
 
 
+# ---- Asteroiden naeher als der Mond (Wyse, hoechstens ein Post je Tag, Plattform und Sprache) ----
+# Quelle /sat/asteroiden.json. Dran sind Vorbeifluege der letzten AST_TAGE Tage (viele werden erst danach entdeckt) und der
+# naechsten 24 h, die noch nicht gepostet sind; der naechste kommt ins Bild, die anderen als Namen. Stand in AST_STAND (JSON).
+AST_URL = os.environ.get("AST_URL") or f"{SEITE}/sat/asteroiden.json"
+AST_SEITE = os.environ.get("AST_SEITE") or SEITE
+AST_TAGE = 4
+
+
+def ast_neue(d, schon, jetzt):
+    """noch nicht gepostete Vorbeifluege naeher als der Mond, der naechste zuerst; sehr unsichere Zeiten zaehlen nicht"""
+    grenze = (jetzt - dt.timedelta(days=AST_TAGE), jetzt + dt.timedelta(hours=24))
+    return sorted((x for x in d["vorbei"] + d["kommt"] if x["ld"] < 1 and x["des"] not in schon
+                   and x.get("pm") is not None and x["pm"] <= 720 and grenze[0] <= lokal(x["t"]) <= grenze[1]), key=lambda x: x["ld"])
+
+
+def ast_text(neue, spr, jetzt, pf):
+    """(Text, Kennungen der genannten Asteroiden); Zeiten deutsch in Ortszeit, englisch in UTC, auf die Minute abgeschnitten wie auf der Seite"""
+    x, de = neue[0], spr == "de"
+    t = lokal(x["t"]) if de else lokal(x["t"]).astimezone(dt.timezone.utc)
+    vorbei = t <= jetzt
+    km = f"{round(x['km'], -3):,}"
+    zahl = lambda w: f"{w:.0f}" if w >= 10 else f"{w:.1f}"
+    gr = "–".join(zahl(w) for w in x["d"]) if x.get("d") else None
+    etwa = (x.get("pm") or 0) > 10
+    danach = vorbei and x.get("erst") and x["erst"] > x["t"][:10]
+    if de:
+        text = (f"☄️ Asteroid {x['name']} {'ist' if vorbei else 'fliegt'} am {t.day}. {MONAT[t.month - 1]} {'gegen' if etwa else 'um'} "
+                f"{t.hour}:{t:%M} Uhr in {km.replace(',', '.')} km Abstand an der Erde {'vorbeigeflogen' if vorbei else 'vorbei'}. "
+                f"Das sind {x['ld'] * 100:.0f} % der Mondentfernung.\n\n"
+                + (f"Größe etwa {gr.replace('.', ',')} m. " if gr else "") + ("Entdeckt wurde er erst danach." if danach else "")).strip()
+        rest, url = "Auch näher als der Mond: ", f"{SEITE}/asteroiden/"
+    else:
+        text = (f"☄️ Asteroid {x['name']} {'passed' if vorbei else 'will pass'} Earth on {t.day} {MONAT_EN[t.month - 1]} at "
+                f"{'about ' if etwa else ''}{t:%H:%M} UTC, {km} km away. That is {x['ld'] * 100:.0f}% of the Moon's distance.\n\n"
+                + (f"Size: about {gr} m. " if gr else "") + ("It was discovered only afterwards." if danach else "")).strip()
+        rest, url = "Also closer than the Moon: ", f"{SEITE}/en/asteroiden/"
+    fuss = "" if pf == "x" else f"\n\n{url}"
+    for n in range(min(3, len(neue) - 1), -1, -1):
+        ganz = text + ("\n\n" + rest + ", ".join(y["name"] for y in neue[1:n + 1]) + "." if n else "") + fuss
+        if laenge(ganz, pf) <= PLATTFORM[pf]["max"]:
+            return ganz, [y["des"] for y in neue[:n + 1]]
+    raise ValueError("Asteroiden-Post zu lang")
+
+
+def ast_bild(x, spr, ordner):
+    url = f"{AST_SEITE}/{'en/' if spr == 'en' else ''}asteroiden/?bild={urllib.parse.quote(x['des'])}"
+    if 'data-fertig="1"' not in _chrome("--window-size=1000,563", "--dump-dom", url):
+        raise RuntimeError("Bildseite nicht fertig geladen")
+    pfad = os.path.join(ordner, f"ast_{spr}.png")
+    _chrome("--window-size=1000,563", "--force-device-scale-factor=1.6", f"--screenshot={os.path.abspath(pfad)}", url)
+    if not os.path.exists(pfad) or os.path.getsize(pfad) < 20000:
+        raise RuntimeError("Bild fehlt")
+    p = f"{x['ld'] * 100:.0f}"
+    return {"pfad": pfad, "url": url, "alt": (f"Schema: Die Bahn von Asteroid {x['name']} verläuft in {p} % der Mondentfernung an der Erde vorbei." if spr == "de"
+                                              else f"Diagram: the path of asteroid {x['name']} passes the Earth at {p}% of the Moon's distance.")}
+
+
+def asteroiden_post(plattformen, sprachen, probe, ordner):
+    jetzt = dt.datetime.now(TZ)
+    with urllib.request.urlopen(AST_URL + (f"?nc={int(jetzt.timestamp())}" if AST_URL.startswith("http") else ""), timeout=30) as r:
+        d = json.load(r)
+    if d.get("v") != 1 or jetzt - lokal(d["erzeugt"]) > dt.timedelta(hours=36):
+        return print("Asteroiden-Daten veraltet, kein Post")
+    pfad, heute = os.environ.get("AST_STAND", "ast_stand.json"), jetzt.date().isoformat()
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            stand = json.load(f)
+    except FileNotFoundError:
+        stand = {}          # unlesbar: lieber abbrechen als doppelt posten
+
+    def sichern():
+        with open(pfad + ".neu", "w", encoding="utf-8") as f:
+            json.dump(stand, f, indent=1)
+        os.replace(pfad + ".neu", pfad)
+    fehler, bilder = [], {}
+    for pf in plattformen:
+        for spr in sprachen:
+            s = stand.setdefault(f"{pf}-{spr}", {"tag": "", "namen": []})
+            neue = ast_neue(d, s["namen"], jetzt)
+            if s["tag"] == heute or not neue:
+                continue
+            try:
+                text, genannt = ast_text(neue, spr, jetzt, pf)
+                k = (neue[0]["des"], spr)
+                bild = [bilder.setdefault(k, None) or ast_bild(neue[0], spr, ordner)]
+                bilder[k] = bild[0]
+                schluessel = f"ast-{heute}-{spr}"
+                print(f"=== {pf} {schluessel} ({laenge(text, pf)} Zeichen)\n{text}\n[Bild {bild[0]['pfad']}\n Alt: {bild[0]['alt']}]\n")
+                if probe:
+                    continue
+                vorher = list(s["namen"])
+                if pf == "x":       # X erkennt Doppeltes nicht: vor dem Senden vormerken, auch fuer einen Abbruch mittendrin
+                    s.update(tag=heute, namen=(vorher + genannt)[-60:])
+                    sichern()
+                try:
+                    print("gepostet:", poste_x(text, schluessel, bild) if pf == "x" else
+                          (sonder_mastodon if pf == "mastodon" else sonder_bluesky)(text, bild, spr, schluessel))
+                except XFehler as f:
+                    if f.code != X_UNKLAR:   # sicher nicht gepostet: morgen wieder dran
+                        s["namen"] = vorher
+                        sichern()
+                    raise
+                s.update(tag=heute, namen=(vorher + genannt)[-60:])
+                sichern()
+            except (Exception, SystemExit) as f:  # noqa: BLE001  andere Plattformen laufen weiter; Mastodon und Bluesky
+                fehler.append(f"{pf} {spr}: {type(f).__name__}: {f}")   # erkennen Doppeltes, der naechste Takt darf wiederholen
+    if fehler:
+        sys.exit("Asteroiden-Post unvollstaendig: " + "; ".join(fehler))
+
+
 POSTER = {"mastodon": (("MASTODON_INSTANZ", "MASTODON_TOKEN"), poste_mastodon),
           "bluesky": (("BLUESKY_HANDLE", "BLUESKY_APP_PASSWORT"), poste_bluesky),
           "x": (("X_CLIENT_ID", "X_TOKEN_DATEI"), poste_x)}
@@ -1135,11 +1277,15 @@ def main():
     a.add_argument("--sonderpost", help="einmaliger Post mit Bildern aus dieser JSON-Datei statt des Tageslaufs")
     a.add_argument("--sprache", choices=SPRACHEN, action="append", help="nur diese Sprache(n); Standard: alle")
     a.add_argument("--polarlicht", action="store_true", help="Polarlicht-Alarm pruefen und ggf. posten (Wyse, alle 10 min)")
+    a.add_argument("--asteroiden", action="store_true", help="neue Vorbeifluege naeher als der Mond posten (Wyse, taeglich)")
     x = a.parse_args()
     if x.sonderpost:   # X nimmt nur das erste Bild
         pf = x.plattform or [p for p, (env, _) in POSTER.items()
                              if x.probe or all(os.environ.get(v) for v in env)]
         return sonderpost(x.sonderpost, pf, x.probe)
+    if x.asteroiden:
+        pf = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
+        return asteroiden_post(pf, x.sprache or SPRACHEN, x.probe, x.ausgabe or ".")
     if x.polarlicht:
         pf = x.plattform or [p for p, (env, _) in POSTER.items() if x.probe or all(os.environ.get(v) for v in env)]
         return polarlicht_alarm(pf, x.sprache or SPRACHEN, x.probe)

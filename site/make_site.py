@@ -48,6 +48,7 @@ import collections  # noqa: E402
 import math  # noqa: E402
 import himmelsjahr  # noqa: E402  (Neujahrsbeitrag /himmelsjahr-2027/)
 import meldung  # noqa: E402  (eigene Meldungen unter /news/)
+import asteroiden  # noqa: E402  (/asteroiden/, taeglich frische Vorbeifluege)
 NS = {"k": "http://www.opengis.net/kml/2.2"}
 LEAFLET_LOKAL = HIER / "leaflet"          # leaflet.js, leaflet.css, images/, LICENSE (Leaflet 1.9.4, BSD-2-Clause,
                                           # von unpkg.com/leaflet@1.9.4, SRI-geprueft am 6.12.2026)
@@ -144,6 +145,9 @@ QUELLEN = [
      "Solar System explorer: spacecraft trajectories, moons, planetary elements (Standish), dwarf planets, asteroids, "
      "comets and point clouds of the main belt, Trojans and Kuiper belt",
      "NASA/JPL Solar System Dynamics, frei nutzbar", "NASA/JPL Solar System Dynamics, free to use"),
+    ("JPL CNEOS Close Approaches", "https://cneos.jpl.nasa.gov/ca/",
+     "nahe Vorbeiflüge von Asteroiden (Seite „Asteroiden heute“)", "close approaches of asteroids (page “Asteroids today”)",
+     "NASA/JPL CNEOS, frei nutzbar", "NASA/JPL CNEOS, free to use"),
     ("Solar System Scope Textures", "https://www.solarsystemscope.com/textures/",
      "Texturen von Sonne, Planeten, Mond, Saturnringen und Milchstraße im Sonnensystem-Explorer (verkleinert)",
      "textures of the Sun, planets, Moon, Saturn's rings and the Milky Way in the Solar System explorer (downscaled)",
@@ -2870,7 +2874,8 @@ def startseite(repo, lang, gebaut):
                     f"What's up in the sky over {kurz(ORT, lang)} tonight") + f'</p>'
               f'{ortwahl}</div></header><main id="inhalt">'
               + himmelsjahr.hinweis(sys.modules[__name__], repo, tiefe, lang)
-              + held(repo, tiefe, lang, pre) + meldung.hinweis(sys.modules[__name__], tiefe, lang) + heute_box + heute_kachel(tiefe, lang)
+              + held(repo, tiefe, lang, pre) + meldung.hinweis(sys.modules[__name__], tiefe, lang)
+              + asteroiden.hinweis(sys.modules[__name__], tiefe, lang) + heute_box + heute_kachel(tiefe, lang)
               + entdecken(tiefe, lang) + geminiden_kachel(repo, tiefe, lang, pre) +
               f'<section class="naechste flaeche" id="naechste" aria-labelledby="h-naechste">'
               f'<h2 id="h-naechste" style="margin-top:0">{e_(t["naechste"])}</h2>'
@@ -3229,7 +3234,7 @@ def newsseite(lang):
                 "Current news from NASA, ESA/Hubble and ESA/Webb, loaded directly from the sources; a click opens "
                 "the original article.")
     inhalt = (f'<header><div class="innen">{kopfnav(t, lang, tiefe, "neues", andere, op="")}<h1>{e_(titel)}</h1>'
-              f'</div></header><main id="inhalt">{meldung.hinweis(sys.modules[__name__], tiefe, lang, start=False)}<p class="news-intro">{e_(intro)}</p>'
+              f'</div></header><main id="inhalt">{meldung.hinweis(sys.modules[__name__], tiefe, lang, start=False)}{asteroiden.hinweis(sys.modules[__name__], tiefe, lang)}<p class="news-intro">{e_(intro)}</p>'
               f'<div id="news" class="news" aria-live="polite"><noscript><p>'
               + S_T(lang, "Die Meldungen werden mit JavaScript geladen. Direkt bei den Quellen: ",
                     "The news is loaded with JavaScript. Directly at the sources: ") + links + '.</p></noscript></div>'
@@ -4081,6 +4086,7 @@ def main():
         schreibe_text(ordner / "index.html", sonnenseite(lang))
     wolken_dateien(repo)
     meldung.dateien(sys.modules[__name__], repo)       # /news/asteroid-c4755c1/
+    asteroiden.dateien(sys.modules[__name__], repo)    # /asteroiden/
     himmelsjahr.dateien(sys.modules[__name__], repo)   # /himmelsjahr-2027/ (nur wenn das Jahr 2027 gebaut ist)
     if (SS / "sonnensystem.js").exists():
         sonnensystem_dateien(repo)

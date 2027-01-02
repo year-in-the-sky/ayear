@@ -171,6 +171,8 @@ QUELLEN = [
          url="https://ssd.jpl.nasa.gov/api/horizons.api?format=json&COMMAND=%27499%27"
              "&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27NO%27",
          art="json", zeit=zeit_horizons, gruppe="bau"),
+    dict(id="jpl-cneos-cad", name="NASA CNEOS nahe Asteroiden", name_en="NASA CNEOS close approaches",
+         url="https://ssd-api.jpl.nasa.gov/cad.api?dist-max=1LD&limit=1", art="json", gruppe="wyse"),
     dict(id="mpc-kometen", name="Minor Planet Center Kometenbahnen",
          name_en="Minor Planet Center comet orbits",
          url="https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt", art="kopf",

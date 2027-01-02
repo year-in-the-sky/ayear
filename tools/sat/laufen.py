@@ -23,6 +23,9 @@
   nach /daten/sonnensystem; sie gehen als /sat/sonnensystem/ raus (der Explorer /sonnensystem/ nimmt die neuere
   Fassung von dort oder von der Hauptseite). Teilerfolg (Exitcode 3) oder Fehler: neuer Versuch am naechsten Tag.
 
+- Im Polarlicht-Takt holt asteroiden.py alle AST_STUNDEN die nahen Vorbeifluege (NASA CNEOS) nach asteroiden.json
+  (Seite /asteroiden/ und Bot); bei Fehlern bleibt die alte Datei, der naechste Takt versucht es wieder.
+
 - Beim Start wird sofort gerechnet, wenn der letzte Erfolg laenger als 20 h zurueckliegt (z. B. nach Neustart).
 - Nach einem Fehler neuer Versuch nach einer Stunde.
 - Veroeffentlicht wird nur, wenn SAT_REPO gesetzt ist und /schluessel/id_ed25519 existiert: ein einzelner
@@ -36,6 +39,7 @@ Aufruf: python3 laufen.py            (Dauerbetrieb)
         python3 laufen.py --polarlicht [--ohne-push]  (Polarlicht-Kurzfristteil und Quellen-Monitor, Push nur bei Bedarf)
         python3 laufen.py --quellen   (nur den Quellen-Monitor, ohne Push)
         python3 laufen.py --sonne     (Sonnen-Tagesarchiv jetzt schreiben, ohne Push)
+        python3 laufen.py --asteroiden (nahe Vorbeifluege jetzt holen, ohne Push)
         python3 laufen.py --baum <ordner>   (nur Seitenbaum aus dem letzten Ergebnis bauen, zum Ansehen)
 """
 from __future__ import annotations
@@ -59,6 +63,7 @@ SCHLUESSEL = Path(os.environ.get("SAT_SCHLUESSEL", "/schluessel/id_ed25519"))
 REPO = os.environ.get("SAT_REPO", "").strip()
 ZONE = ZoneInfo("Europe/Berlin")
 UHRZEIT = (4, 15)
+AST_STUNDEN = 4               # so oft die Liste der nahen Asteroiden neu holen
 WETTER_UTC = (1, 40)          # erste Stunde und Minute in UTC, dann alle 3 Stunden
 POLAR_MIN = (25, 55)          # Minuten jeder Stunde (UTC) fuer den Polarlicht-Check
 POLAR_ABSTAND = 25            # Minuten mindestens zwischen zwei Polarlicht-Veroeffentlichungen (Pages-Builds schonen)
@@ -172,7 +177,7 @@ def baue_baum(baum: Path) -> str:
     shutil.copytree(HIER / "web" / "leaflet", baum / "leaflet")   # Karte ohne fremdes CDN
     for name in ("bahnen.json", "orte.json"):
         shutil.copy2(AUS / name, baum / name)
-    for name in ("weltraum.json", "quellen-status.json"):
+    for name in ("weltraum.json", "quellen-status.json", "asteroiden.json"):
         if (AUS / name).exists():
             shutil.copy2(AUS / name, baum / name)
     if (SONNE / "index.json").exists():
@@ -334,6 +339,29 @@ def sonnensystem(erzwingen: bool = False) -> bool:
     return nachher != vorher and sonnensystem_gut()
 
 
+def asteroiden(erzwingen: bool = False) -> bool:
+    """Nahe Vorbeifluege alle AST_STUNDEN; True, wenn sich die Liste (ohne Zeitstempel) geaendert hat."""
+    if not (HIER / "asteroiden.py").exists():
+        return False
+    jetzt = dt.datetime.now(dt.timezone.utc)
+    zuletzt = zeitpunkt(zustand(), "ast_zeit")
+    if not erzwingen and zuletzt and jetzt - zuletzt < dt.timedelta(hours=AST_STUNDEN, minutes=-10):
+        return False
+
+    def inhalt():
+        try:
+            d = json.loads((AUS / "asteroiden.json").read_text(encoding="utf-8"))
+            return [d.get("vorbei"), d.get("kommt")]
+        except (OSError, ValueError):
+            return None
+    vorher = inhalt()
+    if skript("asteroiden.py", str(AUS / "asteroiden.json"), zeit_s=600) != 0:
+        log("WARNUNG Asteroiden (naechster Takt versucht es wieder)")
+        return False
+    merke(ast_zeit=jetzt.isoformat())
+    return inhalt() != vorher
+
+
 def polar_lauf(push: bool = True) -> bool:
     """Weltraumwetter, Kurzfristteil und Quellen-Monitor neu; veroeffentlicht nur bei Aenderungen und nicht zu oft."""
     z = zustand()
@@ -343,6 +371,7 @@ def polar_lauf(push: bool = True) -> bool:
     ampeln = quellen_pruefen()
     sonne_neu = sonnenarchiv()
     ssys_neu = sonnensystem()
+    ast_neu = asteroiden()
     jetzt = dt.datetime.now(dt.timezone.utc)
     fa = fingerabdruck()
     try:
@@ -357,6 +386,8 @@ def polar_lauf(push: bool = True) -> bool:
         gruende.append("Sonnenarchiv")
     if ssys_neu:
         gruende.append("Sonnensystem")
+    if ast_neu:
+        gruende.append("Asteroiden")
     if ampeln is not None and ampeln != z.get("quellen_ampeln"):
         gruende.append("Quellen-Ampel")
     if ampeln is not None and (zuletzt is None or jetzt - zuletzt > dt.timedelta(minutes=QUELLEN_SPAETESTENS)):
@@ -484,6 +515,9 @@ if __name__ == "__main__":
     if "--sonnensystem" in sys.argv:
         sonnensystem(erzwingen=True)
         sys.exit(0 if sonnensystem_gut() else 1)
+    if "--asteroiden" in sys.argv:
+        asteroiden(erzwingen=True)
+        sys.exit(0 if (AUS / "asteroiden.json").exists() else 1)
     if "--quellen" in sys.argv:
         sys.exit(0 if quellen_pruefen() is not None else 1)
     if "--polarlicht" in sys.argv:

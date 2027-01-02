@@ -9,6 +9,7 @@ import shutil
 
 PFAD = "news/asteroid-c4755c1/"
 STAND = "2027-01-01"
+GEAENDERT = "2027-01-02"
 ENDE = dt.date(2027, 1, 15)          # so lange Hinweis auf der Startseite
 QUELLE = pathlib.Path(__file__).resolve().parent / "meldung"
 BILD_V = hashlib.md5(b"".join(p.read_bytes() for p in sorted(QUELLE.iterdir()))).hexdigest()[:8]
@@ -19,8 +20,8 @@ KURZ = ("Am Neujahrsmorgen ist sehr wahrscheinlich ein etwa metergroßer Asteroi
         "On New Year's Day an asteroid about a metre across very probably entered the atmosphere north of Hawaii. "
         "It had been discovered only about an hour and three quarters earlier.")
 GL = "https://groups.io/g/mpml/message/"
-ABLAUF = [("8:09–8:19", "07:09–07:19", "Die Catalina-Himmelsüberwachung in Arizona nimmt das Objekt viermal auf.",
-           "The Catalina Sky Survey in Arizona records the object four times."),
+ABLAUF = [("8:09–8:19", "07:09–07:19", "Alessandra Serrano von der Catalina-Himmelsüberwachung in Arizona entdeckt das Objekt. Es entstehen vier Aufnahmen.",
+           "Alessandra Serrano of the Catalina Sky Survey in Arizona discovers the object. Four images are taken."),
           ("8:35", "07:35", "Das System Scout der NASA rechnet mögliche Bahnen. Fast alle treffen die Erde.",
            "NASA's Scout system computes possible orbits. Almost all of them hit the Earth."),
           ("9:56:46", "08:56:46", "Der Wettersatellit GOES-18 registriert einen Lichtblitz von 0,6 Sekunden bei 31,3° Nord, 159,4° West.",
@@ -40,9 +41,9 @@ def seite(m, lang):
     a = lambda u, x: f'<a href="{u}">{x}</a>'
     h = [f'<header><div class="innen">{m.kopfnav(t, lang, tiefe, "neues", f"../../en/{PFAD}" if lang == "de" else f"../../../{PFAD}", op="")}'
          f'<h1>{m.e_(TITEL[i])}</h1></div></header><main id="inhalt" class="meldung">'
-         f'<p class="leise">{S("1. Januar 2027. Alle Uhrzeiten in MEZ.", "1 January 2027. All times in UTC.")}</p>'
+         f'<p class="leise">{S("1. Januar 2027, ergänzt am 2. Januar. Alle Uhrzeiten in MEZ.", "1 January 2027, updated 2 January. All times in UTC.")}</p>'
          f'<p class="m-kurz">{m.e_(KURZ[i])}</p>'
-         f'<p class="m-stand"><b>{S("Noch nicht amtlich bestätigt.", "Not yet officially confirmed.")}</b> '
+         f'<p class="m-stand"><b>{S("Noch nicht amtlich bestätigt (Stand 2. Januar).", "Not yet officially confirmed (as of 2 January).")}</b> '
          + S("In der Feuerball-Liste der NASA steht das Ereignis bisher nicht, und der Asteroid hat noch keine endgültige Bezeichnung. C4755C1 ist die vorläufige Kennung.",
              "The event is not yet in NASA's fireball list, and the asteroid has no official designation so far. C4755C1 is its temporary label.") + '</p>'
          f'<figure><a href="{w0}{PFAD}karte_{lang}.png?v={BILD_V}"><img src="{bild}" width="1600" height="840" fetchpriority="high" alt="'
@@ -59,14 +60,19 @@ def seite(m, lang):
              + S("Asteroiden dieser Größe treffen die Erde immer wieder, aber fast nie sieht sie jemand kommen. Die Liste der ESA nennt mit Stand September 2026 nur 13 Objekte, die vor dem Einschlag entdeckt wurden. Das erste war 2008 TC3 im Oktober 2008.",
                  "Asteroids of this size hit the Earth regularly, but hardly ever does anyone see them coming. As of September 2026, ESA's list has only 13 objects that were discovered before impact. The first was 2008 TC3 in October 2008.") + '</p>')
     h.append(f'<h2>{S("Was wir selbst nachgerechnet haben", "What we checked ourselves")}</h2><ul><li>'
-             + S("<b>Blitz:</b> In der Originaldatei des Satelliten stehen 152 Einzelsignale in 0,62 Sekunden, praktisch an einem Punkt. Im Umkreis von 5 Grad gibt es in den 20 Sekunden dieser Datei kein weiteres Signal.",
-                 "<b>Flash:</b> The satellite's original file holds 152 single signals within 0.62 seconds, practically at one point. Within 5 degrees there is no other signal in the 20 seconds covered by this file.")
+             + S("<b>Blitz:</b> In der Originaldatei des Satelliten stehen 152 Einzelsignale in 0,62 Sekunden, praktisch an einem Punkt. Im Umkreis von 5 Grad, rund 550 km, war es zwischen 8:56 und 10:56 Uhr das einzige Ereignis. Ein Gewitter ist damit sehr unwahrscheinlich.",
+                 "<b>Flash:</b> The satellite's original file holds 152 single signals within 0.62 seconds, practically at one point. Within 5 degrees, about 550 km, it was the only event between 07:56 and 09:56. That makes a thunderstorm very unlikely.")
              + '</li><li>' + S("<b>Bahn:</b> Von 1000 möglichen Bahnen aus Scout treffen in unserer Rechnung 977 die Erde. Die am besten passende führt 41 km am Blitzort vorbei und ist 14 Sekunden früher dort, mit etwa 15 km/s.",
                                "<b>Orbit:</b> Of 1,000 possible orbits from Scout, 977 hit the Earth in our computation. The best match passes 41 km from the flash and arrives 14 seconds earlier, at about 15 km/s.")
              + '</li><li>' + S("<b>Schall:</b> Richtung und Laufzeit passen für beide Stationen, mit 0,28 bis 0,31 km/s. Die Schallaufzeichnungen selbst haben wir nicht ausgewertet.",
                                "<b>Sound:</b> Direction and travel time fit for both stations, at 0.28 to 0.31 km/s. We did not analyse the sound recordings themselves.") + '</li></ul><p>'
              + S("Die Bahn beruht auf nur vier Aufnahmen aus zehn Minuten, deshalb ist der Streifen auf der Karte so lang. Erst Blitz und Schall grenzen den Ort ein.",
                  "The orbit rests on only four images taken within ten minutes, which is why the band on the map is so long. Only the flash and the sound narrow down the place.") + '</p>')
+    h.append(f'<h2>{S("Wie sicher ist das?", "How certain is it?")}</h2><p>'
+             + S(f"Rob Seaman von der Catalina-Himmelsüberwachung nennt die Entdeckung {a(GL + '42533', 'echt und solide')}. Der Bahnexperte Bill Gray {a(GL + '42531', 'mahnt dagegen zur Vorsicht')}: Bei vier Beobachtungen aus zehn Minuten könne das Objekt am Ende noch als nicht existent gestrichen werden.",
+                 f"Rob Seaman of the Catalina Sky Survey calls the discovery {a(GL + '42533', 'real and solid')}. Orbit expert Bill Gray {a(GL + '42531', 'urges caution')}: with four observations from ten minutes, the object could still end up being struck off as non-existent.") + '</p><p>'
+             + S(f"Klarheit könnte eine weitere Aufnahme bringen. Ein zweites Teleskop in Arizona hat nach dem Objekt gesucht, und nach einer {a(GL + '42534', 'Rechnung von Paul Friend')} könnte es dort knapp am Bildrand liegen. Ob es wirklich zu sehen ist, ist noch offen.",
+                 f"Another image could settle the matter. A second telescope in Arizona looked for the object, and according to a {a(GL + '42534', 'calculation by Paul Friend')} it may lie just inside the edge of the frame. Whether it can actually be seen there is still open.") + '</p>')
     h.append(f'<h2>{S("Quellen", "Sources")}</h2><p>'
              + S(f"Auf das Objekt machten Fachleute und Amateure in der {a(GL + '42527', 'Mailingliste MPML')} aufmerksam. Den Blitz fand Paul Friend nach einem Hinweis von Hanjie Tan ({a(GL + '42528', 'Blitz')}, {a(GL + '42529', 'Infraschall')}), nach eigenen Angaben mit Hilfe der KI Claude. Auch unsere Nachrechnung und dieser Text sind mit Claude entstanden.",
                  f"Professionals and amateurs drew attention to the object on the {a(GL + '42527', 'MPML mailing list')}. Paul Friend found the flash following a suggestion by Hanjie Tan ({a(GL + '42528', 'flash')}, {a(GL + '42529', 'infrasound')}), by his own account with the help of the AI Claude. Our check and this text were also made with Claude.".replace("by his own account", "according to the post"))
@@ -77,7 +83,7 @@ def seite(m, lang):
     url = f"{m.BASIS}{PFAD}karte_{lang}.png?v={BILD_V}"
     meta = m.kopf_meta(KURZ[i], PFAD, f"en/{PFAD}", lang, typ="article", jsonld={
         "@context": "https://schema.org", "@type": "NewsArticle", "headline": TITEL[i], "description": KURZ[i], "inLanguage": lang,
-        "datePublished": STAND, "dateModified": STAND, "image": url, "author": {"@type": "Organization", "name": "Year in the Sky", "url": m.BASIS}})
+        "datePublished": STAND, "dateModified": GEAENDERT, "image": url, "author": {"@type": "Organization", "name": "Year in the Sky", "url": m.BASIS}})
     meta = re.sub(re.escape(m.BASIS) + r"og/news_\w\w\.png\?v=\w+", url, meta).replace('content="1200"', 'content="1600"').replace('content="630"', 'content="840"')
     meta = meta.replace(m.e_(m.OG_ALT[lang]), S("Karte des Nordpazifiks mit Blitzort und berechneten Eintrittsorten", "Map of the North Pacific with the flash and computed entry points"))
     css = ('<style>.meldung{max-width:52rem}.m-kurz{font-size:1.15rem}.m-stand{background:var(--hinweis);border:1px solid var(--hinweisrand);border-radius:8px;padding:.7rem .9rem}'

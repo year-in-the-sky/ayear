@@ -51,6 +51,10 @@ def seite(m, lang):
              "Map of the North Pacific: the flash lies north of Hawaii within the band of computed entry points. Dashed lines lead to the stations on Hawaii and Midway; the light curve of the flash is at the lower right.")
          + '"></a><figcaption class="leise">' + S("Orange: Eintrittsorte aus den möglichen Bahnen. Der Blitz liegt im dünner besetzten Teil des Streifens. Ein Klick vergrößert die Karte.",
                                                   "Orange: entry points from the possible orbits. The flash lies in the sparser part of the band. Click the map to enlarge it.") + '</figcaption></figure>']
+    h.insert(1, f'<h2>{S("Der Anflug als Animation", "The approach, animated")}</h2><div id="einschlag" class="einschlag" data-lang="{lang}" data-basis="{w0}{PFAD}" data-v="{BILD_V}" '
+             f'data-tag="{w0}sonnensystem/tex/erde_2k.jpg" data-nacht="{w0}sonnensystem/tex/erde_nacht_1k.jpg"><noscript>{S("Die Animation braucht JavaScript.", "The animation needs JavaScript.")}</noscript></div>'
+             f'<p class="leise m-klein">' + S("Ein möglicher Ablauf: Gezeigt ist eine Bahn, die zu den vier Messungen und zum Blitz passt. Ohne den Blitz läge der wahrscheinlichste Eintrittsort weiter südöstlich. Asteroid und Leuchten sind stark vergrößert, der Infraschall läuft mit 0,29 km/s.",
+                                      "A possible course of events: shown is an orbit that fits the four measurements and the flash. Without the flash, the most likely entry point would be further southeast. Asteroid and glow are greatly enlarged; the infrasound travels at 0.29 km/s.") + '</p>')
     h.append(f'<h2>{S("Was passiert ist", "What happened")}</h2><dl class="m-ablauf">' + "".join(
         f'<div><dt>{x[i]}</dt><dd>{m.e_(x[2 + i])}</dd></div>' for x in ABLAUF) + '</dl>')
     h.append(f'<h2>{S("War das gefährlich?", "Was it dangerous?")}</h2><p>'
@@ -64,6 +68,8 @@ def seite(m, lang):
                  "<b>Flash:</b> The satellite's original file holds 152 single signals within 0.62 seconds, practically at one point. Within 5 degrees, about 550 km, it was the only event between 07:56 and 09:56. That makes a thunderstorm very unlikely.")
              + '</li><li>' + S("<b>Bahn:</b> Von 1000 möglichen Bahnen aus Scout treffen in unserer Rechnung 977 die Erde. Die am besten passende führt 41 km am Blitzort vorbei und ist 14 Sekunden früher dort, mit etwa 15 km/s.",
                                "<b>Orbit:</b> Of 1,000 possible orbits from Scout, 977 hit the Earth in our computation. The best match passes 41 km from the flash and arrives 14 seconds earlier, at about 15 km/s.")
+             + '</li><li>' + S(f"<b>Eigene Bahnbestimmung:</b> Aus den vier Messungen allein ergibt sich ein Eintritt um 9:47:34 Uhr bei 23,9° Nord, 148,3° West. Eine {a(GL + '42530', 'unabhängige Rechnung')} kommt fast auf dasselbe. Zehn Minuten Beobachtung lassen aber viel Spielraum. Eine Bahn, die genau zum Blitz führt, ist ebenfalls möglich, passt jedoch schlechter zu den Messungen: Die mittlere Abweichung steigt von 0,4 auf 0,8 Bogensekunden.",
+                               f"<b>Our own orbit:</b> The four measurements alone give an entry at 08:47:34 at 23.9° north, 148.3° west. An {a(GL + '42530', 'independent computation')} arrives at almost the same result. But ten minutes of observation leave a lot of room. An orbit leading exactly to the flash is also possible, though it fits the measurements less well: the mean deviation rises from 0.4 to 0.8 arcseconds.")
              + '</li><li>' + S("<b>Schall:</b> Richtung und Laufzeit passen für beide Stationen, mit 0,28 bis 0,31 km/s. Die Schallaufzeichnungen selbst haben wir nicht ausgewertet.",
                                "<b>Sound:</b> Direction and travel time fit for both stations, at 0.28 to 0.31 km/s. We did not analyse the sound recordings themselves.") + '</li></ul><p>'
              + S("Die Bahn beruht auf nur vier Aufnahmen aus zehn Minuten, deshalb ist der Streifen auf der Karte so lang. Erst Blitz und Schall grenzen den Ort ein.",
@@ -88,9 +94,11 @@ def seite(m, lang):
     meta = meta.replace(m.e_(m.OG_ALT[lang]), S("Karte des Nordpazifiks mit Blitzort und berechneten Eintrittsorten", "Map of the North Pacific with the flash and computed entry points"))
     css = ('<style>.meldung{max-width:52rem}.m-kurz{font-size:1.15rem}.m-stand{background:var(--hinweis);border:1px solid var(--hinweisrand);border-radius:8px;padding:.7rem .9rem}'
            '.meldung figure{margin:1.2rem 0}.meldung img{display:block;width:100%;height:auto;border-radius:10px}.meldung figcaption{font-size:.9rem;margin-top:.4rem}'
-           '.m-ablauf{margin:0}.m-ablauf div{display:grid;grid-template-columns:8rem 1fr;gap:.2rem 1rem;padding:.5rem 0;border-top:1px solid var(--rand)}'
+           '.m-klein{font-size:.9rem;margin-top:.4rem}.m-ablauf{margin:0}.m-ablauf div{display:grid;grid-template-columns:8rem 1fr;gap:.2rem 1rem;padding:.5rem 0;border-top:1px solid var(--rand)}'
            '.m-ablauf dt{font-weight:600}.m-ablauf dd{margin:0}@media(max-width:560px){.m-ablauf div{grid-template-columns:1fr}}</style>\n')
-    return m.seite(f"{TITEL[i]} | Year in the Sky", lang, "".join(h), t, tiefe, meta, "", css)
+    css += f'<link rel="stylesheet" href="{w0}{PFAD}einschlag.css?v={BILD_V}">\n'
+    js = f'<script src="{w0}{PFAD}einschlag.js?v={BILD_V}" defer></script>'
+    return m.seite(f"{TITEL[i]} | Year in the Sky", lang, "".join(h), t, tiefe, meta, js, css)
 
 
 def hinweis(m, tiefe, lang, start=True):

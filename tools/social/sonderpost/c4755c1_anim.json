@@ -1,0 +1,27 @@
+{
+ "schluessel": "sonder-2027-01-02-c4755c1-anim",
+ "posts": [
+  {
+   "sprache": "de",
+   "text": "☄️ So kam Asteroid C4755C1 am Neujahrsmorgen: Wir haben seine Bahn aus vier Messungen und dem Satellitenblitz berechnet und animiert, vom Anflug bis nördlich von Hawaii.\n\nSehr wahrscheinlich ein Einschlag, aber noch nicht amtlich bestätigt.\n\nhttps://year-in-the-sky.github.io/news/asteroid-c4755c1/",
+   "mastodon_tags": "#Astronomie #Asteroid #C4755C1",
+   "bluesky_tags": "",
+   "bilder": [
+    {"datei": "c4755c1_anim/2_blitz_de.png", "alt": "Szene aus der Animation: heller Blitz über dem nächtlichen Nordpazifik nördlich von Hawaii. Eine gelbe Linie zeigt die Bahn des Asteroiden, orange Punkte mögliche Eintrittsorte."},
+    {"datei": "c4755c1_anim/1_anflug_de.png", "alt": "Szene aus der Animation: Der Asteroid C4755C1 nähert sich der Erde, seine weitere Bahn ist gestrichelt."},
+    {"datei": "c4755c1_anim/3_schall_de.png", "alt": "Szene aus der Animation: Ein Kreis zeigt, wie sich der Infraschall vom Blitzort bis Hawaii und Richtung Midway ausbreitet."}
+   ]
+  },
+  {
+   "sprache": "en",
+   "text": "☄️ How asteroid C4755C1 arrived on New Year's Day: we computed its orbit from four measurements and the satellite flash and animated it, from approach to north of Hawaii.\n\nVery probably an impact, but not yet officially confirmed.\n\nhttps://year-in-the-sky.github.io/en/news/asteroid-c4755c1/",
+   "mastodon_tags": "#Astronomy #Asteroid #C4755C1",
+   "bluesky_tags": "",
+   "bilder": [
+    {"datei": "c4755c1_anim/2_blitz_en.png", "alt": "Scene from the animation: a bright flash over the night-time North Pacific, north of Hawaii. A yellow line shows the asteroid's path, orange dots possible entry points."},
+    {"datei": "c4755c1_anim/1_anflug_en.png", "alt": "Scene from the animation: asteroid C4755C1 approaches the Earth; the rest of its path is dashed."},
+    {"datei": "c4755c1_anim/3_schall_en.png", "alt": "Scene from the animation: a circle shows infrasound spreading from the flash to Hawaii and towards Midway."}
+   ]
+  }
+ ]
+}
